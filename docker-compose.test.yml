@@ -1,0 +1,58 @@
+# Tasker — disposable cross-database test environment.
+#
+# Used by scripts/test-cross-db.sh to run the backend test matrix against the
+# two server engines. This file is separate from the production
+# docker-compose.yml: it publishes loopback-only ports on non-standard ports
+# so it can coexist with a local development stack, and every container is
+# disposable (no named volumes).
+#
+#   docker compose -f docker-compose.test.yml up -d
+#   ... run tests with TASKER_TEST_PG_URL / TASKER_TEST_MYSQL_URL ...
+#   docker compose -f docker-compose.test.yml down -v
+#
+# Credentials are test-only throwaways for containers that never leave the
+# loopback interface; they intentionally mirror the fixed test credentials in
+# .github/workflows/cross-db.yml. Never point this file at real data.
+
+name: tasker-test
+
+services:
+  tasker-test-postgres:
+    image: postgres:17
+    restart: no
+    environment:
+      POSTGRES_USER: tasker
+      POSTGRES_PASSWORD: tasker-test-pw
+      POSTGRES_DB: postgres
+    ports:
+      - "127.0.0.1:55432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tasker -d postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+    # tmpfs data directory: disposable, fast, nothing survives teardown.
+    tmpfs:
+      - /var/lib/postgresql/data
+
+  tasker-test-mysql:
+    image: mysql:8.4
+    restart: no
+    environment:
+      MYSQL_ROOT_PASSWORD: tasker-test-pw
+    ports:
+      - "127.0.0.1:53306:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -ptasker-test-pw --silent"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+      start_period: 15s
+    command:
+      # Tests exercise live behavior: default 8.4 settings plus a bounded
+      # general log is NOT enabled; only innodb defaults are left stock.
+      # (mysql_native_password's --default-authentication-plugin flag was
+      # removed in 8.4 and must NOT be passed here.)
+    tmpfs:
+      - /var/lib/mysql

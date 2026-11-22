@@ -144,6 +144,19 @@ impl Database {
     /// concurrent migrators via a driver-appropriate lock, in a single
     /// transaction per migration.
     pub async fn migrate(&self) -> Result<(), AppError> {
+        self.migrate_upto_impl(None).await
+    }
+
+    /// Apply pending migrations up to (and including) `upto`, leaving later
+    /// versions pending. Exists so the upgrade-path tests can build a
+    /// database at an earlier schema revision and then exercise
+    /// [`Database::migrate`] for the remaining sequence; production code
+    /// always uses [`Database::migrate`].
+    pub async fn migrate_upto(&self, upto: &str) -> Result<(), AppError> {
+        self.migrate_upto_impl(Some(upto)).await
+    }
+
+    async fn migrate_upto_impl(&self, upto: Option<&str>) -> Result<(), AppError> {
         let mut conn = self.pool.acquire().await.map_err(|e| {
             AppError::internal(format!("cannot acquire connection for migrations: {e}"))
         })?;
@@ -151,7 +164,7 @@ impl Database {
         let lock = MigrationLock::for_driver(self.driver);
         lock.acquire(&mut conn).await;
 
-        let result = run_pending_migrations(&mut conn, self.driver).await;
+        let result = run_pending_migrations(&mut conn, self.driver, upto).await;
 
         lock.release(&mut conn).await;
         result
@@ -574,6 +587,7 @@ pub fn migrations_for(driver: Driver) -> &'static [(&'static str, &'static str)]
 async fn run_pending_migrations(
     conn: &mut sqlx::AnyConnection,
     driver: Driver,
+    upto: Option<&str>,
 ) -> Result<(), AppError> {
     let create_table = match driver {
         Driver::MySql => {
