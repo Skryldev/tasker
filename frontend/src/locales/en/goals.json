@@ -1,1 +1,167 @@
-{}
+{
+  "page": {
+    "title": "Goals",
+    "subtitle": "Team objectives with measurable key results.",
+    "newGoal": "New goal",
+    "noTeam": "No team selected",
+    "noTeamHint": "Select a team to see its goals.",
+    "back": "Back",
+    "owner": "Owner: {{name}}",
+    "start": "Start {{date}}",
+    "due": "Due {{date}}",
+    "created": "Created {{when}}"
+  },
+  "filter": {
+    "aria": "Filter by status",
+    "all": "All"
+  },
+  "status": {
+    "draft": "Draft",
+    "active": "Active",
+    "completed": "Completed",
+    "cancelled": "Cancelled"
+  },
+  "card": {
+    "due": "Due {{date}}",
+    "keyResults_one": "{{count, number}} key result",
+    "keyResults_other": "{{count, number}} key results",
+    "noKeyResults": "No key results — progress undefined"
+  },
+  "empty": {
+    "none": "No goals yet",
+    "statusGoals": "No {{status}} goals",
+    "manageHint": "Create a team objective and measure it with key results.",
+    "memberHint": "Managers can create team objectives here."
+  },
+  "error": {
+    "load": "Could not load goals",
+    "unavailable": "Goal unavailable",
+    "unavailableDetail": "It may have been deleted, or you may not be a member of its team."
+  },
+  "progress": {
+    "title": "Measured progress (key results)",
+    "none": "No key results yet — overall progress is undefined."
+  },
+  "actions": {
+    "edit": "Edit",
+    "activate": "Activate",
+    "markCompleted": "Mark completed",
+    "reopen": "Reopen",
+    "cancelGoal": "Cancel goal",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "saving": "Saving…",
+    "saveChanges": "Save changes"
+  },
+  "confirm": {
+    "deleteGoalTitle": "Delete this goal?",
+    "deleteGoalDesc": "\"{{title}}\" is deleted together with its key results and associations.",
+    "deleteGoalLabel": "Delete goal",
+    "deleteKrTitle": "Delete this key result?",
+    "deleteKrDesc": "\"{{title}}\" is removed from the goal.",
+    "deleteKrLabel": "Delete key result"
+  },
+  "kr": {
+    "sectionAria": "Key results",
+    "count_one": "Key results ({{count, number}})",
+    "count_other": "Key results ({{count, number}})",
+    "add": "Add key result",
+    "emptyTitle": "No key results",
+    "emptyDesc": "Key results make this goal measurable. Add at least one before activating.",
+    "metricTooltip": "Metric: {{type}}",
+    "editAria": "Edit {{title}}",
+    "deleteAria": "Delete {{title}}",
+    "currentValue": "Current: {{value}}{{unit}}",
+    "fromValue": "· from {{value}}",
+    "targetValue": "· target {{value}}",
+    "editTitle": "Edit key result",
+    "newTitle": "New key result",
+    "dialogDesc": "A measurable outcome. Progress is computed from the values — it is never entered manually.",
+    "title": "Title",
+    "titlePlaceholder": "e.g. Active users 100 → 500",
+    "titleRequired": "Title is required",
+    "valuesRequired": "Start and target values are required",
+    "metricType": "Metric type",
+    "metricIncrease": "Increase (toward a higher target)",
+    "metricDecrease": "Decrease (toward a lower target)",
+    "metricBoolean": "Boolean (done or not)",
+    "achievedLabel": "Achieved?",
+    "notAchieved": "Not achieved (0%)",
+    "achieved": "Achieved (100%)",
+    "startLabel": "Start",
+    "currentLabel": "Current",
+    "targetLabel": "Target",
+    "unitLabel": "Unit (optional)",
+    "unitPlaceholder": "e.g. users, %, ms"
+  },
+  "work": {
+    "sectionAria": "Contributing work",
+    "title": "Contributing projects & tasks",
+    "addProject": "Add contributing project",
+    "addTask": "Add contributing task",
+    "none": "No projects or tasks associated yet.",
+    "projects": "Projects",
+    "tasks": "Tasks",
+    "removeProjectAria": "Remove {{name}} from goal",
+    "removeTaskAria": "Remove {{title}} from goal"
+  },
+  "execution": {
+    "title": "Task execution progress (not goal achievement)",
+    "summary_one": "{{count, number}} associated task · {{completed}} completed",
+    "summary_other": "{{count, number}} associated tasks · {{completed}} completed"
+  },
+  "activity": {
+    "sectionAria": "Goal activity",
+    "title": "Activity",
+    "someone": "Someone",
+    "none": "No activity yet.",
+    "goalCreated": "created this goal",
+    "goalUpdated": "updated this goal",
+    "statusChanged": "changed status",
+    "goalDeleted": "deleted this goal",
+    "krCreated": "added a key result",
+    "krUpdated": "updated a key result",
+    "krDeleted": "deleted a key result",
+    "projectAssociated": "associated a project",
+    "projectDisassociated": "removed a project association",
+    "taskAssociated": "associated a task",
+    "taskDisassociated": "removed a task association"
+  },
+  "form": {
+    "editTitle": "Edit goal",
+    "newTitle": "New goal",
+    "hint": "Objectives start in Draft. Add key results before activating.",
+    "title": "Title",
+    "titlePlaceholder": "e.g. Grow activation",
+    "titleRequired": "Title is required",
+    "description": "Description",
+    "startDate": "Start date",
+    "dueDate": "Due date",
+    "owner": "Owner",
+    "ownerYou": "{{name}} (you)",
+    "ownerMe": "Me",
+    "create": "Create goal"
+  },
+  "toast": {
+    "updated": "Goal updated",
+    "created": "Goal created",
+    "saveFailed": "Could not save goal",
+    "statusUpdated": "Goal status updated",
+    "transitionRejected": "Transition rejected",
+    "deleted": "Goal deleted",
+    "deleteFailed": "Could not delete goal",
+    "krDeleted": "Key result deleted",
+    "krDeleteFailed": "Could not delete key result",
+    "krUpdated": "Key result updated",
+    "krAdded": "Key result added",
+    "krSaveFailed": "Could not save key result",
+    "projectLinked": "Project linked to goal",
+    "projectLinkFailed": "Could not link project",
+    "projectRemoved": "Project removed from goal",
+    "projectRemoveFailed": "Could not remove project",
+    "taskLinked": "Task linked to goal",
+    "taskLinkFailed": "Could not link task",
+    "taskRemoved": "Task removed from goal",
+    "taskRemoveFailed": "Could not remove task"
+  }
+}

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -44,29 +45,31 @@ import { ContributionPicker } from "@/components/app/ContributionPicker";
 
 type KrMetricType = "increase" | "decrease" | "boolean";
 
+/** Metric + activity labels as i18n keys; rendered via t() inside the components. */
 const METRIC_LABELS: Record<KrMetricType, string> = {
-  increase: "Increase (toward a higher target)",
-  decrease: "Decrease (toward a lower target)",
-  boolean: "Boolean (done or not)",
+  increase: "kr.metricIncrease",
+  decrease: "kr.metricDecrease",
+  boolean: "kr.metricBoolean",
 };
 
 const EVENT_LABELS: Record<string, string> = {
-  goal_created: "created this goal",
-  goal_updated: "updated this goal",
-  goal_status_changed: "changed status",
-  goal_deleted: "deleted this goal",
-  goal_key_result_created: "added a key result",
-  goal_key_result_updated: "updated a key result",
-  goal_key_result_deleted: "deleted a key result",
-  goal_project_associated: "associated a project",
-  goal_project_disassociated: "removed a project association",
-  goal_task_associated: "associated a task",
-  goal_task_disassociated: "removed a task association",
+  goal_created: "activity.goalCreated",
+  goal_updated: "activity.goalUpdated",
+  goal_status_changed: "activity.statusChanged",
+  goal_deleted: "activity.goalDeleted",
+  goal_key_result_created: "activity.krCreated",
+  goal_key_result_updated: "activity.krUpdated",
+  goal_key_result_deleted: "activity.krDeleted",
+  goal_project_associated: "activity.projectAssociated",
+  goal_project_disassociated: "activity.projectDisassociated",
+  goal_task_associated: "activity.taskAssociated",
+  goal_task_disassociated: "activity.taskDisassociated",
 };
 
 /** Goal detail: metadata, lifecycle controls, key results, associations,
  *  execution stats (clearly separated from key-result progress). */
 export function GoalDetailPage() {
+  const { t } = useTranslation("goals");
   const { goalId } = useParams<{ goalId: string }>();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -99,21 +102,21 @@ export function GoalDetailPage() {
   const transition = useMutation({
     mutationFn: (status: string) => api.transitionGoal(goalId!, status),
     onSuccess: () => {
-      push("success", "Goal status updated");
+      push("success", t("toast.statusUpdated"));
       invalidate();
     },
     onError: (err) =>
-      push("error", "Transition rejected", err instanceof Error ? err.message : undefined),
+      push("error", t("toast.transitionRejected"), err instanceof Error ? err.message : undefined),
   });
 
   const removeKr = useMutation({
     mutationFn: (krId: string) => api.deleteKeyResult(krId),
     onSuccess: () => {
-      push("info", "Key result deleted");
+      push("info", t("toast.krDeleted"));
       invalidate();
     },
     onError: (err) =>
-      push("error", "Could not delete key result", err instanceof Error ? err.message : undefined),
+      push("error", t("toast.krDeleteFailed"), err instanceof Error ? err.message : undefined),
   });
 
   // Bug 6: association mutations — the API existed but had no UI. Success
@@ -148,8 +151,8 @@ export function GoalDetailPage() {
     return (
       <div className="mx-auto max-w-3xl p-6">
         <ErrorState
-          title="Goal unavailable"
-          detail="It may have been deleted, or you may not be a member of its team."
+          title={t("error.unavailable")}
+          detail={t("error.unavailableDetail")}
           onRetry={() => void detail.refetch()}
         />
       </div>
@@ -165,12 +168,12 @@ export function GoalDetailPage() {
     api
       .deleteGoal(goal.id)
       .then(() => {
-        push("info", "Goal deleted");
+        push("info", t("toast.deleted"));
         void qc.invalidateQueries({ queryKey: ["goals"] });
         navigate(`/teams/${goal.team_id}/goals`);
       })
       .catch((err) =>
-        push("error", "Could not delete goal", err instanceof Error ? err.message : undefined),
+        push("error", t("toast.deleteFailed"), err instanceof Error ? err.message : undefined),
       );
   };
 
@@ -179,7 +182,7 @@ export function GoalDetailPage() {
       {confirmElement}
       <div className="mb-4">
         <Button variant="ghost" size="sm" onClick={() => navigate(-1)}>
-          <ArrowLeft className="rtl:rotate-180" /> Back
+          <ArrowLeft className="rtl:rotate-180" /> {t("page.back")}
         </Button>
       </div>
 
@@ -195,25 +198,29 @@ export function GoalDetailPage() {
         <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
           {goal.owner ? (
             <span className="inline-flex items-center gap-1.5">
-              <Avatar name={goal.owner.display_name} size="xs" /> Owner:{" "}
-              {goal.owner.display_name}
+              <Avatar name={goal.owner.display_name} size="xs" />{" "}
+              {t("page.owner", { name: goal.owner.display_name })}
             </span>
           ) : null}
-          {goal.start_date ? <span>Start {formatJalaliDate(goal.start_date)}</span> : null}
-          {goal.due_date ? <span>Due {formatJalaliDate(goal.due_date)}</span> : null}
-          <span>Created {timeAgo(goal.created_at)}</span>
+          {goal.start_date ? (
+            <span>{t("page.start", { date: formatJalaliDate(goal.start_date) })}</span>
+          ) : null}
+          {goal.due_date ? (
+            <span>{t("page.due", { date: formatJalaliDate(goal.due_date) })}</span>
+          ) : null}
+          <span>{t("page.created", { when: timeAgo(goal.created_at) })}</span>
         </div>
 
         {/* Measured progress — distinct from task execution stats below */}
         <div className="mt-4 rounded-sg border p-3.5" data-testid="goal-progress-section">
           <p className="mb-2 text-2xs font-medium uppercase tracking-wide text-muted-foreground">
-            Measured progress (key results)
+            {t("progress.title")}
           </p>
           {goal.progress !== undefined && goal.progress !== null ? (
             <ProgressBar progress={goal.progress} />
           ) : (
             <p className="text-xs italic text-muted-foreground">
-              No key results yet — overall progress is undefined.
+              {t("progress.none")}
             </p>
           )}
         </div>
@@ -221,7 +228,7 @@ export function GoalDetailPage() {
         {canManage ? (
           <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="goal-lifecycle">
             <Button variant="outline" size="sm" onClick={() => setEditOpen(true)} data-testid="edit-goal">
-              <Pencil /> Edit
+              <Pencil /> {t("actions.edit")}
             </Button>
             {goal.status === "draft" ? (
               <Button
@@ -230,7 +237,7 @@ export function GoalDetailPage() {
                 disabled={transition.isPending}
                 data-testid="activate-goal"
               >
-                Activate
+                {t("actions.activate")}
               </Button>
             ) : null}
             {goal.status === "active" ? (
@@ -241,7 +248,7 @@ export function GoalDetailPage() {
                 disabled={transition.isPending}
                 data-testid="complete-goal"
               >
-                <CheckCircle2 /> Mark completed
+                <CheckCircle2 /> {t("actions.markCompleted")}
               </Button>
             ) : null}
             {goal.status === "completed" || goal.status === "cancelled" ? (
@@ -252,7 +259,7 @@ export function GoalDetailPage() {
                 disabled={transition.isPending}
                 data-testid="reopen-goal"
               >
-                Reopen
+                {t("actions.reopen")}
               </Button>
             ) : null}
             {(goal.status === "draft" || goal.status === "active") ? (
@@ -264,7 +271,7 @@ export function GoalDetailPage() {
                 className="text-destructive hover:bg-destructive/10"
                 data-testid="cancel-goal"
               >
-                <XCircle /> Cancel goal
+                <XCircle /> {t("actions.cancelGoal")}
               </Button>
             ) : null}
             <Button
@@ -273,15 +280,15 @@ export function GoalDetailPage() {
               className="ms-auto text-destructive hover:bg-destructive/10"
               onClick={() =>
                 confirm({
-                  title: "Delete this goal?",
-                  description: `"${goal.title}" is deleted together with its key results and associations.`,
-                  confirmLabel: "Delete goal",
+                  title: t("confirm.deleteGoalTitle"),
+                  description: t("confirm.deleteGoalDesc", { title: goal.title }),
+                  confirmLabel: t("confirm.deleteGoalLabel"),
                   action: confirmDelete,
                 })
               }
               data-testid="delete-goal"
             >
-              <Trash2 /> Delete
+              <Trash2 /> {t("actions.delete")}
             </Button>
           </div>
         ) : null}
@@ -290,9 +297,9 @@ export function GoalDetailPage() {
       <Separator className="mb-6" />
 
       {/* ---------------- Key results ---------------- */}
-      <section aria-label="Key results" className="mb-8">
+      <section aria-label={t("kr.sectionAria")} className="mb-8">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-semibold">Key results ({krs.length})</h2>
+          <h2 className="text-sm font-semibold">{t("kr.count", { count: krs.length })}</h2>
           {canManage ? (
             <Button
               variant="outline"
@@ -303,15 +310,15 @@ export function GoalDetailPage() {
               }}
               data-testid="add-kr"
             >
-              <Plus /> Add key result
+              <Plus /> {t("kr.add")}
             </Button>
           ) : null}
         </div>
         {krs.length === 0 ? (
           <EmptyState
             icon={<Target className="h-6 w-6" />}
-            title="No key results"
-            description="Key results make this goal measurable. Add at least one before activating."
+            title={t("kr.emptyTitle")}
+            description={t("kr.emptyDesc")}
           />
         ) : (
           <ul className="flex flex-col gap-3" data-testid="kr-list">
@@ -327,7 +334,7 @@ export function GoalDetailPage() {
                           ? "bg-info/10 text-info"
                           : "bg-status-in-review/10 text-status-in-review",
                     )}
-                    title={`Metric: ${kr.metric_type}`}
+                    title={t("kr.metricTooltip", { type: kr.metric_type })}
                   >
                     {kr.metric_type === "increase" ? (
                       <TrendingUp className="h-3 w-3" />
@@ -343,7 +350,7 @@ export function GoalDetailPage() {
                     <span className="flex shrink-0 gap-1">
                       <button
                         type="button"
-                        aria-label={`Edit ${kr.title}`}
+                        aria-label={t("kr.editAria", { title: kr.title })}
                         className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
                         onClick={() => {
                           setEditingKr(kr);
@@ -355,13 +362,13 @@ export function GoalDetailPage() {
                       </button>
                       <button
                         type="button"
-                        aria-label={`Delete ${kr.title}`}
+                        aria-label={t("kr.deleteAria", { title: kr.title })}
                         className="rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                         onClick={() =>
                           confirm({
-                            title: "Delete this key result?",
-                            description: `"${kr.title}" is removed from the goal.`,
-                            confirmLabel: "Delete key result",
+                            title: t("confirm.deleteKrTitle"),
+                            description: t("confirm.deleteKrDesc", { title: kr.title }),
+                            confirmLabel: t("confirm.deleteKrLabel"),
                             action: () => removeKr.mutate(kr.id),
                           })
                         }
@@ -377,13 +384,15 @@ export function GoalDetailPage() {
                 ) : null}
                 <ProgressBar progress={kr.progress} />
                 <p className="mt-1.5 text-2xs text-muted-foreground">
-                  Current: {kr.current_value}
-                  {kr.unit ? ` ${kr.unit}` : ""}
+                  {t("kr.currentValue", {
+                    value: kr.current_value,
+                    unit: kr.unit ? ` ${kr.unit}` : "",
+                  })}
                   {kr.start_value !== null && kr.start_value !== undefined
-                    ? ` · from ${kr.start_value}`
+                    ? ` ${t("kr.fromValue", { value: kr.start_value })}`
                     : ""}
                   {kr.target_value !== null && kr.target_value !== undefined
-                    ? ` · target ${kr.target_value}`
+                    ? ` ${t("kr.targetValue", { value: kr.target_value })}`
                     : ""}
                 </p>
               </li>
@@ -395,21 +404,21 @@ export function GoalDetailPage() {
       <Separator className="mb-6" />
 
       {/* ---------------- Associations + execution ---------------- */}
-      <section aria-label="Contributing work" className="mb-8">
+      <section aria-label={t("work.sectionAria")} className="mb-8">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold">Contributing projects &amp; tasks</h2>
+          <h2 className="text-sm font-semibold">{t("work.title")}</h2>
           {canManage ? (
             <div className="flex items-center gap-2">
               <ContributionPicker
                 teamId={goal.team_id}
                 kind="projects"
                 excludedIds={new Set(data.projects.map((p) => p.id))}
-                label="Add contributing project"
+                label={t("work.addProject")}
                 onPick={(projectId) =>
                   associateProject.mutateAsync(projectId).then(
-                    () => push("success", "Project linked to goal"),
+                    () => push("success", t("toast.projectLinked")),
                     (error) =>
-                      push("error", "Could not link project", error instanceof Error ? error.message : undefined),
+                      push("error", t("toast.projectLinkFailed"), error instanceof Error ? error.message : undefined),
                   )
                 }
               />
@@ -417,12 +426,12 @@ export function GoalDetailPage() {
                 teamId={goal.team_id}
                 kind="tasks"
                 excludedIds={new Set(data.tasks.map((t) => t.id))}
-                label="Add contributing task"
+                label={t("work.addTask")}
                 onPick={(taskId) =>
                   associateTask.mutateAsync(taskId).then(
-                    () => push("success", "Task linked to goal"),
+                    () => push("success", t("toast.taskLinked")),
                     (error) =>
-                      push("error", "Could not link task", error instanceof Error ? error.message : undefined),
+                      push("error", t("toast.taskLinkFailed"), error instanceof Error ? error.message : undefined),
                   )
                 }
               />
@@ -435,11 +444,13 @@ export function GoalDetailPage() {
           data-testid="execution-summary"
         >
           <p className="text-2xs font-medium uppercase tracking-wide text-muted-foreground">
-            Task execution progress (not goal achievement)
+            {t("execution.title")}
           </p>
           <p className="mt-1 text-sm">
-            {execution.total} associated task{execution.total === 1 ? "" : "s"} ·{" "}
-            {execution.completed} completed
+            {t("execution.summary", {
+              count: execution.total,
+              completed: execution.completed,
+            })}
             {execution.completion_percent !== null &&
             execution.completion_percent !== undefined
               ? ` (${Math.round(execution.completion_percent)}%)`
@@ -459,13 +470,13 @@ export function GoalDetailPage() {
 
         {data.projects.length === 0 && data.tasks.length === 0 ? (
           <p className="text-xs text-muted-foreground">
-            No projects or tasks associated yet.
+            {t("work.none")}
           </p>
         ) : null}
         {data.projects.length > 0 ? (
           <>
             <h3 className="mb-2 text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Projects
+              {t("work.projects")}
             </h3>
             <ul className="mb-4 flex flex-col gap-1.5" data-testid="goal-project-list">
               {data.projects.map((p) => (
@@ -487,12 +498,12 @@ export function GoalDetailPage() {
                       type="button"
                       variant="ghost"
                       size="icon-sm"
-                      aria-label={`Remove ${p.name} from goal`}
+                      aria-label={t("work.removeProjectAria", { name: p.name })}
                       onClick={() =>
                         removeProject.mutateAsync(p.id).then(
-                          () => push("success", "Project removed from goal"),
+                          () => push("success", t("toast.projectRemoved")),
                           (error) =>
-                            push("error", "Could not remove project", error instanceof Error ? error.message : undefined),
+                            push("error", t("toast.projectRemoveFailed"), error instanceof Error ? error.message : undefined),
                         )
                       }
                       data-testid={`remove-goal-project-${p.id}`}
@@ -508,21 +519,21 @@ export function GoalDetailPage() {
         {data.tasks.length > 0 ? (
           <>
             <h3 className="mb-2 text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Tasks
+              {t("work.tasks")}
             </h3>
             <ul className="flex flex-col gap-1.5" data-testid="goal-task-list">
-              {data.tasks.map((t) => (
-                <li key={t.id} className="group flex items-center gap-2">
+              {data.tasks.map((task) => (
+                <li key={task.id} className="group flex items-center gap-2">
                   <Link
-                    to={`/tasks/${t.id}`}
+                    to={`/tasks/${task.id}`}
                     className="flex min-w-0 flex-1 items-center justify-between rounded-md border px-3 py-2 text-sm hover:bg-accent"
                   >
-                    <span className="truncate">{t.title}</span>
+                    <span className="truncate">{task.title}</span>
                     <span
                       className="rounded-full border bg-muted/50 px-2 py-0.5 text-2xs text-muted-foreground"
-                      data-status={t.status}
+                      data-status={task.status}
                     >
-                      {t.status.replaceAll("_", " ")}
+                      {task.status.replaceAll("_", " ")}
                     </span>
                   </Link>
                   {canManage ? (
@@ -530,15 +541,15 @@ export function GoalDetailPage() {
                       type="button"
                       variant="ghost"
                       size="icon-sm"
-                      aria-label={`Remove ${t.title} from goal`}
+                      aria-label={t("work.removeTaskAria", { title: task.title })}
                       onClick={() =>
-                        removeTask.mutateAsync(t.id).then(
-                          () => push("success", "Task removed from goal"),
+                        removeTask.mutateAsync(task.id).then(
+                          () => push("success", t("toast.taskRemoved")),
                           (error) =>
-                            push("error", "Could not remove task", error instanceof Error ? error.message : undefined),
+                            push("error", t("toast.taskRemoveFailed"), error instanceof Error ? error.message : undefined),
                         )
                       }
-                      data-testid={`remove-goal-task-${t.id}`}
+                      data-testid={`remove-goal-task-${task.id}`}
                     >
                       <Trash2 className="h-3.5 w-3.5 text-muted-foreground hover:text-destructive" />
                     </Button>
@@ -553,15 +564,17 @@ export function GoalDetailPage() {
       <Separator className="mb-6" />
 
       {/* ---------------- Activity ---------------- */}
-      <section aria-label="Goal activity">
+      <section aria-label={t("activity.sectionAria")}>
         <h2 className="mb-3 flex items-center gap-1.5 text-sm font-semibold">
-          <History className="h-4 w-4" /> Activity
+          <History className="h-4 w-4" /> {t("activity.title")}
         </h2>
         {activity.isLoading ? (
           <Skeleton className="h-20 w-full" />
         ) : (
           <ol className="flex flex-col gap-2.5">
-            {(activity.data?.items ?? []).map((event) => (
+            {(activity.data?.items ?? []).map((event) => {
+              const eventLabel = EVENT_LABELS[event.event];
+              return (
               <li key={event.id} className="flex items-start gap-2.5 text-xs">
                 {event.actor ? (
                   <Avatar name={event.actor.display_name} size="xs" />
@@ -571,9 +584,11 @@ export function GoalDetailPage() {
                   </span>
                 )}
                 <div>
-                  <span className="font-medium">{event.actor?.display_name ?? "Someone"}</span>{" "}
+                  <span className="font-medium">
+                    {event.actor?.display_name ?? t("activity.someone")}
+                  </span>{" "}
                   <span className="text-muted-foreground">
-                    {EVENT_LABELS[event.event] ?? event.event}
+                    {eventLabel ? t(eventLabel) : event.event}
                   </span>
                   {event.new_value ? (
                     <div className="text-2xs text-muted-foreground">{event.new_value}</div>
@@ -581,9 +596,10 @@ export function GoalDetailPage() {
                   <div className="text-2xs text-muted-foreground">{timeAgo(event.created_at)}</div>
                 </div>
               </li>
-            ))}
+              );
+            })}
             {(activity.data?.items.length ?? 0) === 0 ? (
-              <li className="text-xs text-muted-foreground">No activity yet.</li>
+              <li className="text-xs text-muted-foreground">{t("activity.none")}</li>
             ) : null}
           </ol>
         )}
@@ -624,6 +640,7 @@ function KrDialog({
   goalId: string;
   existing: KeyResult | null;
 }) {
+  const { t } = useTranslation("goals");
   const { push } = useToast();
   const qc = useQueryClient();
   const [title, setTitle] = useState(existing?.title ?? "");
@@ -664,7 +681,7 @@ function KrDialog({
         : api.createKeyResult(goalId, body);
     },
     onSuccess: () => {
-      push("success", existing ? "Key result updated" : "Key result added");
+      push("success", existing ? t("toast.krUpdated") : t("toast.krAdded"));
       void qc.invalidateQueries({ queryKey: ["goal", goalId] });
       void qc.invalidateQueries({ queryKey: ["goals"] });
       onOpenChange(false);
@@ -675,7 +692,7 @@ function KrDialog({
         for (const e of err.problem.errors) map[e.field] = e.message;
         setErrors(map);
       } else {
-        push("error", "Could not save key result", err instanceof Error ? err.message : undefined);
+        push("error", t("toast.krSaveFailed"), err instanceof Error ? err.message : undefined);
       }
     },
   });
@@ -684,10 +701,9 @@ function KrDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{existing ? "Edit key result" : "New key result"}</DialogTitle>
+          <DialogTitle>{existing ? t("kr.editTitle") : t("kr.newTitle")}</DialogTitle>
           <DialogDescription>
-            A measurable outcome. Progress is computed from the values — it is
-            never entered manually.
+            {t("kr.dialogDesc")}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -696,11 +712,11 @@ function KrDialog({
             e.preventDefault();
             setErrors({});
             if (!title.trim()) {
-              setErrors({ title: "Title is required" });
+              setErrors({ title: t("kr.titleRequired") });
               return;
             }
             if (metricType !== "boolean" && (!startValue || !targetValue)) {
-              setErrors({ start_value: "Start and target values are required" });
+              setErrors({ start_value: t("kr.valuesRequired") });
               return;
             }
             save.mutate();
@@ -709,12 +725,12 @@ function KrDialog({
           data-testid="kr-form"
         >
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="kr-title">Title</Label>
+            <Label htmlFor="kr-title">{t("kr.title")}</Label>
             <Input
               id="kr-title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Active users 100 → 500"
+              placeholder={t("kr.titlePlaceholder")}
               autoFocus
             />
             {errors.title ? (
@@ -722,7 +738,7 @@ function KrDialog({
             ) : null}
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="kr-metric">Metric type</Label>
+            <Label htmlFor="kr-metric">{t("kr.metricType")}</Label>
             <Select
               value={metricType}
               onValueChange={(v) => setMetricType(v as KrMetricType)}
@@ -731,9 +747,9 @@ function KrDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {(Object.keys(METRIC_LABELS) as KrMetricType[]).map((t) => (
-                  <SelectItem key={t} value={t}>
-                    {METRIC_LABELS[t]}
+                {(Object.keys(METRIC_LABELS) as KrMetricType[]).map((m) => (
+                  <SelectItem key={m} value={m}>
+                    {t(METRIC_LABELS[m])}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -741,7 +757,7 @@ function KrDialog({
           </div>
           {metricType === "boolean" ? (
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="kr-achieved">Achieved?</Label>
+              <Label htmlFor="kr-achieved">{t("kr.achievedLabel")}</Label>
               <Select
                 value={currentValue === "1" ? "1" : "0"}
                 onValueChange={(v) => setCurrentValue(v)}
@@ -750,15 +766,15 @@ function KrDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="0">Not achieved (0%)</SelectItem>
-                  <SelectItem value="1">Achieved (100%)</SelectItem>
+                  <SelectItem value="0">{t("kr.notAchieved")}</SelectItem>
+                  <SelectItem value="1">{t("kr.achieved")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           ) : (
             <div className="grid grid-cols-3 gap-3">
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="kr-start">Start</Label>
+                <Label htmlFor="kr-start">{t("kr.startLabel")}</Label>
                 <Input
                   id="kr-start"
                   type="number"
@@ -771,7 +787,7 @@ function KrDialog({
                 ) : null}
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="kr-current">Current</Label>
+                <Label htmlFor="kr-current">{t("kr.currentLabel")}</Label>
                 <Input
                   id="kr-current"
                   type="number"
@@ -784,7 +800,7 @@ function KrDialog({
                 ) : null}
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="kr-target">Target</Label>
+                <Label htmlFor="kr-target">{t("kr.targetLabel")}</Label>
                 <Input
                   id="kr-target"
                   type="number"
@@ -799,12 +815,12 @@ function KrDialog({
             </div>
           )}
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="kr-unit">Unit (optional)</Label>
+            <Label htmlFor="kr-unit">{t("kr.unitLabel")}</Label>
             <Input
               id="kr-unit"
               value={unit}
               onChange={(e) => setUnit(e.target.value)}
-              placeholder="e.g. users, %, ms"
+              placeholder={t("kr.unitPlaceholder")}
             />
             {errors.unit ? (
               <p className="text-2xs text-destructive" role="alert">{errors.unit}</p>
@@ -812,10 +828,10 @@ function KrDialog({
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t("actions.cancel")}
             </Button>
             <Button type="submit" disabled={save.isPending} data-testid="kr-submit">
-              {save.isPending ? "Saving…" : existing ? "Save changes" : "Add key result"}
+              {save.isPending ? t("actions.saving") : existing ? t("actions.saveChanges") : t("kr.add")}
             </Button>
           </DialogFooter>
         </form>

@@ -46,7 +46,7 @@ pub struct ChecklistItem {
     pub updated_at: i64,
 }
 
-const CHECKLIST_COLUMNS: &str = "id, task_id, title, is_checked, position, created_at, updated_at";
+const CHECKLIST_COLUMNS: &str = "id, task_id, title, CASE WHEN is_checked THEN 1 ELSE 0 END AS is_checked, position, created_at, updated_at";
 
 fn row_to_item(row: &sqlx::any::AnyRow) -> Result<ChecklistItem, AppError> {
     Ok(ChecklistItem {

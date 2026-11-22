@@ -35,7 +35,7 @@
 //! There are no numeric fields in the initial registry, hence no numeric
 //! comparison operators.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use uuid::Uuid;
 
@@ -68,10 +68,13 @@ pub enum Field {
     IntegrationRepository,
     IntegrationActor,
     IntegrationCommitCount,
+    ScheduleScheduleId,
+    ScheduleOccurrenceAt,
+    ScheduleFiring,
 }
 
 impl Field {
-    fn parse(s: &str) -> Option<Self> {
+    pub(crate) fn parse(s: &str) -> Option<Self> {
         match s {
             "task.status" => Some(Self::TaskStatus),
             "task.priority" => Some(Self::TaskPriority),
@@ -88,6 +91,9 @@ impl Field {
             "integration.repository" => Some(Self::IntegrationRepository),
             "integration.actor" => Some(Self::IntegrationActor),
             "integration.commit_count" => Some(Self::IntegrationCommitCount),
+            "schedule.schedule_id" => Some(Self::ScheduleScheduleId),
+            "schedule.occurrence_at" => Some(Self::ScheduleOccurrenceAt),
+            "schedule.firing" => Some(Self::ScheduleFiring),
             _ => None,
         }
     }
@@ -110,21 +116,69 @@ impl Field {
             Self::IntegrationRepository => "integration.repository",
             Self::IntegrationActor => "integration.actor",
             Self::IntegrationCommitCount => "integration.commit_count",
+            Self::ScheduleScheduleId => "schedule.schedule_id",
+            Self::ScheduleOccurrenceAt => "schedule.occurrence_at",
+            Self::ScheduleFiring => "schedule.firing",
+        }
+    }
+
+    /// Every registry field allowed in a trigger namespace (closed list;
+    /// used by the dry-run sample validator).
+    #[must_use]
+    pub fn all_for_namespace(namespace: super::events::TriggerNamespace) -> &'static [Field] {
+        const TASK: &[Field] = &[
+            Field::TaskStatus,
+            Field::TaskPriority,
+            Field::TaskAssigneeId,
+            Field::TaskReporterId,
+            Field::EventActorId,
+            Field::EventPreviousStatus,
+            Field::EventNewStatus,
+            Field::EventPreviousPriority,
+            Field::EventNewPriority,
+        ];
+        const INTEGRATION: &[Field] = &[
+            Field::IntegrationProvider,
+            Field::IntegrationEventType,
+            Field::IntegrationBranch,
+            Field::IntegrationRepository,
+            Field::IntegrationActor,
+            Field::IntegrationCommitCount,
+        ];
+        const SCHEDULE: &[Field] = &[
+            Field::ScheduleScheduleId,
+            Field::ScheduleOccurrenceAt,
+            Field::ScheduleFiring,
+        ];
+        match namespace {
+            super::events::TriggerNamespace::Integration => INTEGRATION,
+            super::events::TriggerNamespace::Schedule => SCHEDULE,
+            _ => TASK,
         }
     }
 
     /// Whether the field belongs to the integration namespace.
     #[must_use]
     pub fn is_integration(self) -> bool {
-        matches!(
-            self,
+        self.namespace() == super::events::TriggerNamespace::Integration
+    }
+
+    /// Which condition namespace the field belongs to (Increment 20: the
+    /// schedule namespace joins task and integration).
+    #[must_use]
+    pub fn namespace(self) -> super::events::TriggerNamespace {
+        match self {
             Self::IntegrationProvider
-                | Self::IntegrationEventType
-                | Self::IntegrationBranch
-                | Self::IntegrationRepository
-                | Self::IntegrationActor
-                | Self::IntegrationCommitCount
-        )
+            | Self::IntegrationEventType
+            | Self::IntegrationBranch
+            | Self::IntegrationRepository
+            | Self::IntegrationActor
+            | Self::IntegrationCommitCount => super::events::TriggerNamespace::Integration,
+            Self::ScheduleScheduleId
+            | Self::ScheduleOccurrenceAt
+            | Self::ScheduleFiring => super::events::TriggerNamespace::Schedule,
+            _ => super::events::TriggerNamespace::Task,
+        }
     }
 
     /// The value domain a field draws from; operands are type-checked
@@ -143,7 +197,10 @@ impl Field {
             | Self::IntegrationBranch
             | Self::IntegrationRepository
             | Self::IntegrationActor
-            | Self::IntegrationCommitCount => ValueKind::Text,
+            | Self::IntegrationCommitCount
+            | Self::ScheduleScheduleId
+            | Self::ScheduleOccurrenceAt
+            | Self::ScheduleFiring => ValueKind::Text,
         }
     }
 }
@@ -376,11 +433,7 @@ fn build_compare(
     // Namespace consistency: task triggers validate against task fields,
     // integration triggers against integration fields. A mixed condition is
     // rejected at write time — it could never be evaluated.
-    let field_namespace = if field.is_integration() {
-        super::events::TriggerNamespace::Integration
-    } else {
-        super::events::TriggerNamespace::Task
-    };
+    let field_namespace = field.namespace();
     if field_namespace != namespace {
         return Err(fe(format!(
             "field `{}` belongs to the {} namespace and cannot be used by a {} rule",
@@ -388,10 +441,12 @@ fn build_compare(
             match field_namespace {
                 super::events::TriggerNamespace::Task => "task",
                 super::events::TriggerNamespace::Integration => "integration",
+                super::events::TriggerNamespace::Schedule => "schedule",
             },
             match namespace {
                 super::events::TriggerNamespace::Task => "task",
                 super::events::TriggerNamespace::Integration => "integration",
+                super::events::TriggerNamespace::Schedule => "schedule",
             },
         )));
     }
@@ -618,15 +673,116 @@ impl Condition {
     /// Deterministic, side-effect-free evaluation. Infallible by design:
     /// every field/operator/value combination the validator admits has a
     /// defined boolean result (see the module docs for the semantics).
+    ///
+    /// Delegates to [`Self::evaluate_traced`]: one semantic source for both
+    /// the boolean result and the dry-run trace (Increment 19), so the two
+    /// can never diverge. The trace allocation is bounded by the validated
+    /// node cap (100) and negligible next to the surrounding DB transaction.
     #[must_use]
     pub fn evaluate(&self, ctx: &EvalContext<'_>) -> bool {
+        self.evaluate_traced(ctx).0
+    }
+
+    /// Registry field keys referenced anywhere in the tree (insertion
+    /// order, duplicates kept for warning completeness).
+    #[must_use]
+    pub fn referenced_fields(&self) -> Vec<&'static str> {
+        let mut out = Vec::new();
+        self.collect_fields(&mut out);
+        out
+    }
+
+    fn collect_fields(&self, out: &mut Vec<&'static str>) {
         match self {
-            Self::All(inner) => inner.iter().all(|c| c.evaluate(ctx)),
-            Self::Any(inner) => inner.iter().any(|c| c.evaluate(ctx)),
-            Self::Not(inner) => !inner.evaluate(ctx),
-            Self::Compare(c) => c.evaluate(ctx),
+            Self::All(inner) | Self::Any(inner) => {
+                for c in inner {
+                    c.collect_fields(out);
+                }
+            }
+            Self::Not(inner) => inner.collect_fields(out),
+            Self::Compare(c) => out.push(c.field.as_str()),
         }
     }
+
+    /// Evaluation with a per-node explanation of the outcome. Identical
+    /// short-circuiting semantics to [`Self::evaluate`].
+    #[must_use]
+    pub fn evaluate_traced(&self, ctx: &EvalContext<'_>) -> (bool, EvalTrace) {
+        match self {
+            Self::All(inner) => {
+                let mut result = true;
+                let mut children = Vec::with_capacity(inner.len());
+                for c in inner {
+                    let (matched, trace) = c.evaluate_traced(ctx);
+                    children.push(trace);
+                    if !matched {
+                        result = false;
+                        break;
+                    }
+                }
+                (result, EvalTrace::All { result, children })
+            }
+            Self::Any(inner) => {
+                let mut result = false;
+                let mut children = Vec::with_capacity(inner.len());
+                for c in inner {
+                    let (matched, trace) = c.evaluate_traced(ctx);
+                    children.push(trace);
+                    if matched {
+                        result = true;
+                        break;
+                    }
+                }
+                (result, EvalTrace::Any { result, children })
+            }
+            Self::Not(inner) => {
+                let (matched, child) = inner.evaluate_traced(ctx);
+                (false_on_negate(matched), EvalTrace::Not {
+                    result: !matched,
+                    child: Box::new(child),
+                })
+            }
+            Self::Compare(c) => c.evaluate_traced(ctx),
+        }
+    }
+}
+
+/// `NOT` of a possibly short-circuited child. Kept as a function to make
+/// the (trivial) inversion explicit at both call sites.
+fn false_on_negate(matched: bool) -> bool {
+    !matched
+}
+
+/// Per-node evaluation trace (Increment 19 dry run). Mirrors the condition
+/// tree; `result` is the node's boolean outcome under the simulation
+/// context. Compare leaves carry the resolved context value so the UI can
+/// show *why* a comparison matched or missed — no payload content, only
+/// registry field values (bounded text).
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum EvalTrace {
+    All {
+        result: bool,
+        children: Vec<EvalTrace>,
+    },
+    Any {
+        result: bool,
+        children: Vec<EvalTrace>,
+    },
+    Not {
+        result: bool,
+        child: Box<EvalTrace>,
+    },
+    Compare {
+        result: bool,
+        field: &'static str,
+        op: &'static str,
+        /// What the operand side of the comparison holds.
+        operand: Option<String>,
+        values: Option<Vec<String>>,
+        /// The value the simulation context resolved for the field.
+        context: Option<String>,
+    },
 }
 
 fn single(key: &str, value: Value) -> Map<String, Value> {
@@ -687,6 +843,67 @@ impl Compare {
     }
 }
 
+impl Compare {
+    fn evaluate_traced(&self, ctx: &EvalContext<'_>) -> (bool, EvalTrace) {
+        let result = self.evaluate(ctx);
+        let context = ctx
+            .field_value(self.field)
+            .map(std::string::ToString::to_string);
+        let (operand, values) = match &self.operand {
+            // `Scalar::as_str` is None for Null, which serializes as a null operand.
+            Operand::One(scalar) => (scalar.as_str().map(std::string::ToString::to_string), None),
+            Operand::Many(list) => (
+                None,
+                Some(
+                    list.iter()
+                        .filter_map(|s| s.as_str().map(std::string::ToString::to_string))
+                        .collect::<Vec<_>>(),
+                ),
+            ),
+        };
+        (
+            result,
+            EvalTrace::Compare {
+                result,
+                field: self.field.as_str(),
+                op: self.op.as_str(),
+                operand,
+                values,
+                context,
+            },
+        )
+    }
+}
+
+/// The `schedule.*` condition values for one scheduled occurrence
+/// (Increment 20). `firing` is the constant `"true"` so a schedule rule can
+/// express always-fire as an ordinary comparison; `occurrence_at` is the
+/// ISO-8601 UTC instant the occurrence represents.
+#[derive(Debug, Clone, Copy)]
+pub struct ScheduleEvalContext<'a> {
+    pub schedule_id: &'a str,
+    pub occurrence_at: &'a str,
+    pub firing: &'a str,
+}
+
+/// Owned counterpart for the dry-run simulation context.
+#[derive(Debug, Clone)]
+pub struct ScheduleEvalOwned {
+    pub schedule_id: String,
+    pub occurrence_at: String,
+}
+
+impl ScheduleEvalOwned {
+    #[must_use]
+    pub fn borrow(&self) -> ScheduleEvalContext<'_> {
+        ScheduleEvalContext {
+            schedule_id: &self.schedule_id,
+            occurrence_at: &self.occurrence_at,
+            firing: "true",
+        }
+    }
+}
+
 /// The immutable facts a rule evaluation observes. All strings are canonical
 /// database values; optional fields are `None` when absent (nullable column
 /// or not applicable to the event's trigger type).
@@ -708,12 +925,43 @@ pub struct EvalContext<'a> {
     /// integration-event evaluation path, where namespace-consistency
     /// validation guarantees integration rules never read task fields.
     pub integration: Option<IntegrationEvalContext<'a>>,
+    /// Scheduled-occurrence context (Increment 20): present ONLY on the
+    /// scheduler firing path, where namespace-consistency validation
+    /// guarantees schedule rules never read task or integration fields.
+    pub schedule: Option<ScheduleEvalContext<'a>>,
 }
 
 /// The `integration.*` condition values for one integration event, resolved
 /// from the normalized snapshot the webhook worker persisted. Numeric fields
 /// (`commit_count`) arrive as their string form — condition scalars are
 /// bounded text.
+/// Owned counterpart of [`IntegrationEvalContext`] for the dry-run
+/// simulation context (the sample outlives the borrow differently than the
+/// engine's event snapshot).
+#[derive(Debug, Clone)]
+pub struct IntegrationEvalOwned {
+    pub provider: String,
+    pub event_type: String,
+    pub branch: Option<String>,
+    pub repository: Option<String>,
+    pub actor: Option<String>,
+    pub commit_count: Option<String>,
+}
+
+impl IntegrationEvalOwned {
+    #[must_use]
+    pub fn borrow(&self) -> IntegrationEvalContext<'_> {
+        IntegrationEvalContext {
+            provider: &self.provider,
+            event_type: &self.event_type,
+            branch: self.branch.as_deref(),
+            repository: self.repository.as_deref(),
+            actor: self.actor.as_deref(),
+            commit_count: self.commit_count.as_deref(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy)]
 pub struct IntegrationEvalContext<'a> {
     pub provider: &'a str,
@@ -745,6 +993,9 @@ impl EvalContext<'_> {
             Field::IntegrationRepository => self.integration.as_ref().and_then(|i| i.repository),
             Field::IntegrationActor => self.integration.as_ref().and_then(|i| i.actor),
             Field::IntegrationCommitCount => self.integration.as_ref().and_then(|i| i.commit_count),
+            Field::ScheduleScheduleId => self.schedule.as_ref().map(|s| s.schedule_id),
+            Field::ScheduleOccurrenceAt => self.schedule.as_ref().map(|s| s.occurrence_at),
+            Field::ScheduleFiring => self.schedule.as_ref().map(|s| s.firing),
         }
     }
 }
@@ -772,6 +1023,7 @@ mod tests {
             event_origin: super::super::EventOrigin::User,
             event_causing_execution_id: None,
             integration: None,
+            schedule: None,
         }
     }
 
@@ -1098,6 +1350,67 @@ mod tests {
         // Canonical form is compact: strictly shorter than the spaced input.
         assert!(canonical.chars().count() < json.chars().count());
     }
+    /// Single-source proof (Increment 19): the traced path and the plain
+    /// boolean path agree for every battery condition/context pair, so the
+    /// dry-run trace can never diverge from production evaluation.
+    #[test]
+    fn traced_evaluation_matches_plain_evaluation() {
+        let conditions = vec![
+            Condition::from_json_str(r#"{"field":"task.status","op":"EQ","value":"todo"}"#)
+                .expect("valid"),
+            Condition::from_json_str(
+                r#"{"all":[{"field":"task.status","op":"IN","values":["todo","in_progress"]},{"not":{"field":"task.priority","op":"EQ","value":"low"}}]}"#,
+            )
+            .expect("valid"),
+            Condition::from_json_str(
+                r#"{"any":[{"field":"task.assignee_id","op":"EQ","value":null},{"field":"event.new_status","op":"EQ","value":"in_review"}]}"#,
+            )
+            .expect("valid"),
+            Condition::from_json_str(
+                r#"{"not":{"any":[{"field":"task.reporter_id","op":"EQ","value":null},{"all":[{"field":"task.priority","op":"NEQ","value":"urgent"},{"field":"task.status","op":"NOT_IN","values":["closed"]}]}]}}"#,
+            )
+            .expect("valid"),
+        ];
+        for condition in &conditions {
+            let (result, trace) = condition.evaluate_traced(&ctx());
+            assert_eq!(result, condition.evaluate(&ctx()));
+            assert_eq!(trace_result(&trace), result, "trace root must agree");
+        }
+        // Integration namespace conditions evaluate identically through the
+        // traced path (the dry-run surface).
+        let integration_condition = Condition::from_json_str_for(
+            r#"{"all":[{"field":"integration.branch","op":"EQ","value":"main"},{"field":"integration.commit_count","op":"NEQ","value":null}]}"#,
+            crate::rules::events::TriggerNamespace::Integration,
+        )
+        .expect("valid integration condition");
+        let owned = IntegrationEvalOwned {
+            provider: "github".into(),
+            event_type: "git_push".into(),
+            branch: Some("main".into()),
+            repository: Some("octocat/tasker".into()),
+            actor: Some("octocat".into()),
+            commit_count: Some("3".into()),
+        };
+        let base = ctx();
+        let ictx = EvalContext {
+            integration: Some(owned.borrow()),
+            ..base
+        };
+        let (result, trace) = integration_condition.evaluate_traced(&ictx);
+        assert_eq!(result, integration_condition.evaluate(&ictx));
+        assert!(result);
+        assert_eq!(trace_result(&trace), true);
+    }
+
+    fn trace_result(trace: &EvalTrace) -> bool {
+        match trace {
+            EvalTrace::All { result, .. }
+            | EvalTrace::Any { result, .. }
+            | EvalTrace::Not { result, .. }
+            | EvalTrace::Compare { result, .. } => *result,
+        }
+    }
+
 }
 
 #[cfg(test)]
@@ -1170,6 +1483,7 @@ mod namespace_tests {
             event_trigger: super::super::TriggerType::TaskStatusChanged, // unused on this path
             event_origin: super::super::EventOrigin::Integration,
             event_causing_execution_id: None,
+            schedule: None,
             integration: Some(IntegrationEvalContext {
                 provider: "github",
                 event_type: "push",
@@ -1255,6 +1569,7 @@ mod namespace_tests {
             event_origin: super::super::EventOrigin::User,
             event_causing_execution_id: None,
             integration: None,
+            schedule: None,
         };
         assert!(!c.evaluate(&task_ctx));
     }

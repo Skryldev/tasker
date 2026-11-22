@@ -30,10 +30,7 @@ pub fn routes() -> Router<AppState> {
             "/tasks/{task_id}/dependencies/{dep_id}",
             axum::routing::delete(remove_dependency),
         )
-        .route(
-            "/tasks/{task_id}/dependencies/graph",
-            get(dependency_graph),
-        )
+        .route("/tasks/{task_id}/dependencies/graph", get(dependency_graph))
         // Workload
         .route("/teams/{team_id}/workload", get(workload))
         .route("/teams/{team_id}/capacity", get(capacity))
@@ -106,8 +103,7 @@ fn dep_edge_from_row(r: &sqlx::any::AnyRow) -> Result<DependencyEdge, AppError> 
         dep_type: r.try_get::<String, _>("type")?,
         auto_schedule: r
             .try_get::<i64, _>("auto_schedule")
-            .map(|v| v != 0)
-            .unwrap_or(false),
+            .is_ok_and(|v| v != 0),
         created_at: r.try_get("created_at")?,
     })
 }
@@ -200,8 +196,7 @@ async fn create_dependency(
     }
 
     let mut conn = state.db.begin().await?;
-    let (to_task, actor) =
-        crate::tasks::require_task_access(&mut conn, &task_id, &user.id).await?;
+    let (to_task, actor) = crate::tasks::require_task_access(&mut conn, &task_id, &user.id).await?;
     if actor.is_guest() {
         return Err(deny_guest());
     }
@@ -217,7 +212,10 @@ async fn create_dependency(
     let mut args = Args::new();
     args.s(&from_task).s(&to_task.project_id);
     let from_row = conn
-        .fetch_optional("SELECT team_id FROM tasks WHERE id = ? AND project_id = ?", args)
+        .fetch_optional(
+            "SELECT team_id FROM tasks WHERE id = ? AND project_id = ?",
+            args,
+        )
         .await?
         .ok_or_else(|| {
             AppError::validation(
@@ -285,9 +283,9 @@ async fn create_dependency(
                 .await?;
             if let Some(row) = dep_due {
                 let dep_due_date: Option<String> = row.try_get("due_date").ok();
-                if let Some(dep_due) = dep_due_date {
-                    if let Some(my_due) = &to_task.due_date {
-                        if my_due.as_str() < dep_due.as_str() {
+                if let Some(dep_due) = dep_due_date
+                    && let Some(my_due) = &to_task.due_date
+                        && my_due.as_str() < dep_due.as_str() {
                             let mut a = Args::new();
                             a.s(&dep_due).i(util::now_ms()).s(&task_id);
                             conn.execute(
@@ -296,8 +294,6 @@ async fn create_dependency(
                             )
                             .await?;
                         }
-                    }
-                }
             }
         }
     } else {
@@ -331,8 +327,7 @@ async fn remove_dependency(
     Path((task_id, dep_id)): Path<(String, String)>,
 ) -> Result<StatusCode, AppError> {
     let mut conn = state.db.begin().await?;
-    let (_, actor) =
-        crate::tasks::require_task_access(&mut conn, &task_id, &user.id).await?;
+    let (_, actor) = crate::tasks::require_task_access(&mut conn, &task_id, &user.id).await?;
     if actor.is_guest() {
         return Err(deny_guest());
     }
@@ -352,8 +347,8 @@ async fn remove_dependency(
 }
 
 /// Grouped dependency listing: for `task_id`, `blocked_by` = edges whose
-/// to_task_id is this task (other tasks this one depends on), `blocking` =
-/// edges whose from_task_id is this task (other tasks depending on it).
+/// `to_task_id` is this task (other tasks this one depends on), `blocking` =
+/// edges whose `from_task_id` is this task (other tasks depending on it).
 async fn list_dependencies(
     State(state): State<AppState>,
     user: AuthedUser,
@@ -467,7 +462,6 @@ async fn dependency_graph(
         "blocking": node_json(&down_rows)?,
     })))
 }
-
 
 // ===========================================================================
 // Workload (team-scoped SQL aggregation)
@@ -1181,48 +1175,42 @@ async fn search_team_tasks(
         .map(crate::util::escape_like)
         .map(|q| format!("%{q}%"));
 
-    let total: i64 = match &like {
-        Some(pattern) => {
-            let mut args = Args::new();
-            args.s(&team_id).s(pattern.clone());
-            conn.fetch_optional(
-                "SELECT COUNT(*) AS n FROM tasks t                  JOIN projects p ON p.id = t.project_id AND p.deleted_at IS NULL                  WHERE t.team_id = ? AND t.title LIKE ? ESCAPE '|'                    AND t.parent_task_id IS NULL",
-                args,
-            )
-            .await?
-            .map_or(0, |r| r.try_get("n").unwrap_or(0))
-        }
-        None => {
-            let mut args = Args::new();
-            args.s(&team_id);
-            conn.fetch_optional(
-                "SELECT COUNT(*) AS n FROM tasks t                  JOIN projects p ON p.id = t.project_id AND p.deleted_at IS NULL                  WHERE t.team_id = ? AND t.parent_task_id IS NULL",
-                args,
-            )
-            .await?
-            .map_or(0, |r| r.try_get("n").unwrap_or(0))
-        }
+    let total: i64 = if let Some(pattern) = &like {
+        let mut args = Args::new();
+        args.s(&team_id).s(pattern.clone());
+        conn.fetch_optional(
+            "SELECT COUNT(*) AS n FROM tasks t                  JOIN projects p ON p.id = t.project_id AND p.deleted_at IS NULL                  WHERE t.team_id = ? AND t.title LIKE ? ESCAPE '|'                    AND t.parent_task_id IS NULL",
+            args,
+        )
+        .await?
+        .map_or(0, |r| r.try_get("n").unwrap_or(0))
+    } else {
+        let mut args = Args::new();
+        args.s(&team_id);
+        conn.fetch_optional(
+            "SELECT COUNT(*) AS n FROM tasks t                  JOIN projects p ON p.id = t.project_id AND p.deleted_at IS NULL                  WHERE t.team_id = ? AND t.parent_task_id IS NULL",
+            args,
+        )
+        .await?
+        .map_or(0, |r| r.try_get("n").unwrap_or(0))
     };
 
-    let rows = match &like {
-        Some(pattern) => {
-            let mut args = Args::new();
-            args.s(&team_id).s(pattern.clone()).i(page_size).i(offset);
-            conn.fetch_all(
-                "SELECT t.id, t.title, t.status, t.project_id, p.name AS project_name                  FROM tasks t                  JOIN projects p ON p.id = t.project_id AND p.deleted_at IS NULL                  WHERE t.team_id = ? AND t.title LIKE ? ESCAPE '|'                    AND t.parent_task_id IS NULL                  ORDER BY t.updated_at DESC LIMIT ? OFFSET ?",
-                args,
-            )
-            .await?
-        }
-        None => {
-            let mut args = Args::new();
-            args.s(&team_id).i(page_size).i(offset);
-            conn.fetch_all(
-                "SELECT t.id, t.title, t.status, t.project_id, p.name AS project_name                  FROM tasks t                  JOIN projects p ON p.id = t.project_id AND p.deleted_at IS NULL                  WHERE t.team_id = ? AND t.parent_task_id IS NULL                  ORDER BY t.updated_at DESC LIMIT ? OFFSET ?",
-                args,
-            )
-            .await?
-        }
+    let rows = if let Some(pattern) = &like {
+        let mut args = Args::new();
+        args.s(&team_id).s(pattern.clone()).i(page_size).i(offset);
+        conn.fetch_all(
+            "SELECT t.id, t.title, t.status, t.project_id, p.name AS project_name                  FROM tasks t                  JOIN projects p ON p.id = t.project_id AND p.deleted_at IS NULL                  WHERE t.team_id = ? AND t.title LIKE ? ESCAPE '|'                    AND t.parent_task_id IS NULL                  ORDER BY t.updated_at DESC LIMIT ? OFFSET ?",
+            args,
+        )
+        .await?
+    } else {
+        let mut args = Args::new();
+        args.s(&team_id).i(page_size).i(offset);
+        conn.fetch_all(
+            "SELECT t.id, t.title, t.status, t.project_id, p.name AS project_name                  FROM tasks t                  JOIN projects p ON p.id = t.project_id AND p.deleted_at IS NULL                  WHERE t.team_id = ? AND t.parent_task_id IS NULL                  ORDER BY t.updated_at DESC LIMIT ? OFFSET ?",
+            args,
+        )
+        .await?
     };
 
     let items: Vec<serde_json::Value> = rows
@@ -1379,10 +1367,10 @@ pub struct FromTemplateRequest {
     pub assignee_id: Option<String>,
     #[serde(default)]
     pub due_date: Option<String>,
-    /// Overrides the template deadline (must be >= due_date when both set).
+    /// Overrides the template deadline (must be >= `due_date` when both set).
     #[serde(default)]
     pub deadline: Option<String>,
-    /// Overrides the creation status (backlog/todo/in_progress only).
+    /// Overrides the creation status (`backlog/todo/in_progress` only).
     #[serde(default)]
     pub status: Option<String>,
     /// Overrides the template's default label set.

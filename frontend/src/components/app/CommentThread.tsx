@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { Comment, Task } from "@/api/client";
 import { avatarUrl } from "@/lib/avatar-version";
 import { Avatar } from "@/components/ui/avatar";
@@ -64,6 +65,7 @@ export function CommentThread({
   onDelete: (comment: Comment) => void;
 }) {
   const { parent, replies } = thread;
+  const { t } = useTranslation("tasks");
   const [replyOpen, setReplyOpen] = useState(false);
   const [replyDraft, setReplyDraft] = useState("");
   const [showAll, setShowAll] = useState(false);
@@ -89,7 +91,7 @@ export function CommentThread({
 
       {/* Replies: nested list, 32px indent with a left rule. */}
       {replies.length > 0 ? (
-        <ul className="ms-8 border-s ps-3" aria-label={`Replies to ${parent.author.display_name}`}>
+        <ul className="ms-8 border-s ps-3" aria-label={t("comments.repliesTo", { name: parent.author.display_name })}>
           {visibleReplies.map((reply) => (
             <li key={reply.id} className="py-2 first:pt-1" data-testid={`reply-${reply.id}`}>
               <CommentRow
@@ -114,8 +116,7 @@ export function CommentThread({
           onClick={() => setShowAll(true)}
           data-testid="show-replies"
         >
-          Show {replies.length - COLLAPSE_REPLIES_AT} more repl
-          {replies.length - COLLAPSE_REPLIES_AT === 1 ? "y" : "ies"}
+          {t("comments.showMore", { count: replies.length - COLLAPSE_REPLIES_AT })}
         </button>
       ) : null}
 
@@ -155,7 +156,7 @@ export function CommentThread({
                 disabled={replyPending || !replyDraft.trim()}
                 data-testid={`reply-submit-${parent.id}`}
               >
-                Reply
+                {t("comments.reply")}
               </Button>
               <Button
                 type="button"
@@ -166,7 +167,7 @@ export function CommentThread({
                   setReplyDraft("");
                 }}
               >
-                Cancel
+                {t("comments.cancel")}
               </Button>
             </div>
           </form>
@@ -199,6 +200,7 @@ function CommentRow({
   onDelete: (comment: Comment) => void;
   onReplyClick?: () => void;
 }) {
+  const { t } = useTranslation("tasks");
   return (
     <>
       <header className="flex items-center gap-2 text-xs">
@@ -215,7 +217,7 @@ function CommentRow({
           <Timestamp value={comment.created_at} />
         </span>
         {comment.created_at !== comment.updated_at ? (
-          <span className="text-muted-foreground">(edited)</span>
+          <span className="text-muted-foreground">{t("comments.edited")}</span>
         ) : null}
         <span className="ms-auto flex gap-1 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100">
           {onReplyClick ? (
@@ -223,7 +225,7 @@ function CommentRow({
               type="button"
               className="rounded px-1 text-muted-foreground hover:bg-accent hover:text-foreground"
               onClick={onReplyClick}
-              aria-label={`Reply to ${comment.author.display_name}`}
+              aria-label={t("comments.replyToAria", { name: comment.author.display_name })}
               data-testid={`reply-to-${comment.id}`}
             >
               <Reply className="h-3 w-3" />
@@ -236,7 +238,7 @@ function CommentRow({
               setEditingComment(comment.id);
               setEditDraft(comment.body);
             }}
-            aria-label="Edit comment"
+            aria-label={t("comments.editAria")}
           >
             <Pencil className="h-3 w-3" />
           </button>
@@ -244,7 +246,7 @@ function CommentRow({
             type="button"
             className="rounded px-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
             onClick={() => onDelete(comment)}
-            aria-label="Delete comment"
+            aria-label={t("comments.deleteAria")}
           >
             <Trash2 className="h-3 w-3" />
           </button>
@@ -258,7 +260,7 @@ function CommentRow({
             onSubmit={() => void onEdit(comment.id, editDraft)}
             onCancel={() => setEditingComment(null)}
             rows={2}
-            ariaLabel="Edit comment"
+            ariaLabel={t("comments.editAria")}
           />
           <div className="mt-1 flex gap-2">
             <Button
@@ -267,10 +269,10 @@ function CommentRow({
               onClick={() => void onEdit(comment.id, editDraft)}
               data-testid="comment-edit-save"
             >
-              Save
+              {t("comments.save")}
             </Button>
             <Button type="button" size="sm" variant="ghost" onClick={() => setEditingComment(null)}>
-              Cancel
+              {t("comments.cancel")}
             </Button>
           </div>
         </div>

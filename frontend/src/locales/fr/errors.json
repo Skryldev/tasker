@@ -1,1 +1,14 @@
-{}
+{
+  "types": {
+    "unauthenticated": "Vous devez vous connecter pour continuer.",
+    "forbidden": "Vous n'avez pas l'autorisation de faire cela.",
+    "not-found": "Cet élément n'existe pas ou vous n'avez pas accès.",
+    "bad-request": "La requête n'a pas pu être traitée.",
+    "validation-failed": "Les informations saisies ne sont pas valides.",
+    "conflict": "Ceci est en conflit avec l'état actuel — actualisez puis réessayez.",
+    "rate-limited": "Trop de requêtes. Veuillez patienter un instant.",
+    "busy": "Le serveur est occupé. Veuillez réessayer sous peu.",
+    "internal-error": "Une erreur est survenue de notre côté.",
+    "unknown": "Une erreur est survenue."
+  }
+}

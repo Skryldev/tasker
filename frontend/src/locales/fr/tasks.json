@@ -1,1 +1,679 @@
-{}
+{
+  "status": {
+    "backlog": "Backlog",
+    "todo": "À faire",
+    "in_progress": "En cours",
+    "resolved": "Résolu",
+    "in_review": "En revue",
+    "closed": "Fermé",
+    "currentStatus": "C'est le statut actuel",
+    "moveTo": "Déplacer vers",
+    "closedTerminal": "« Fermé » est un état final",
+    "serverValidates": "Le serveur valide chaque transition selon le flux de travail et votre rôle.",
+    "pickUp": "Prendre en charge",
+    "startWork": "Démarrer le travail",
+    "markResolved": "Marquer comme résolu",
+    "submitForReview": "Soumettre pour revue",
+    "acceptClose": "Accepter et fermer",
+    "reject": {
+      "title": "Rejeter ce travail ?",
+      "desc": "La tâche repasse « En cours » et l'assigné est notifié avec votre motif.",
+      "reasonLabel": "Motif",
+      "reasonPlaceholder": "Que faut-il modifier avant que ceci puisse être accepté ?",
+      "reasonRequired": "Un motif de rejet est requis.",
+      "cancel": "Annuler",
+      "rejecting": "Rejet…",
+      "confirm": "Rejeter et renvoyer"
+    },
+    "overlapWarning": "Cette tâche a le même assigné et rapporteur ; le flux de travail exige des utilisateurs distincts.",
+    "aria": {
+      "menu": "Statut : {'}}{{status}}{'}. Ouvrir le menu de transition"
+    },
+    "blocker": {
+      "onlyReporterAccept": "Seul le rapporteur peut accepter cette tâche",
+      "onlyReporterSubmit": "Seul le rapporteur peut soumettre cette tâche pour revue",
+      "onlyReporterReject": "Seul le rapporteur peut rejeter cette tâche",
+      "onlyAssignee": "Seul l'assigné peut effectuer cette transition"
+    },
+    "toast": {
+      "notAllowed": "Action non autorisée",
+      "stateChanged": "L'état de la tâche a peut-être changé ; actualisez puis réessayez."
+    },
+    "accept": {
+      "title": "Accepter et fermer cette tâche ?",
+      "descNamed": "Ceci fermera la tâche — {{name}} sera notifié.",
+      "descUnnamed": "Ceci fermera la tâche ; l'assigné sera notifié.",
+      "descClosed": "Les tâches fermées ne peuvent pas être rouvertes, mais restent visibles dans l'historique du projet.",
+      "cancel": "Annuler",
+      "closing": "Fermeture…"
+    },
+    "blockers": {
+      "title": "Des dépendances ouvertes bloquent cette fermeture",
+      "desc": "Cette tâche est bloquée par des dépendances ouvertes.",
+      "reasonPrompt": "Fournissez un motif pour fermer malgré tout — la dérogation est consignée dans la piste d'audit.",
+      "overrideReason": "Motif de dérogation",
+      "overridePlaceholder": "Pourquoi est-il sûr de fermer cette tâche avant ses dépendances ?",
+      "overrideRequired": "Un motif de dérogation est requis et est consigné dans la piste d'audit.",
+      "cancel": "Annuler",
+      "closing": "Fermeture…",
+      "closeWithOverride": "Fermer avec dérogation"
+    }
+  },
+  "priority": {
+    "none": "Aucune",
+    "low": "Basse",
+    "medium": "Moyenne",
+    "high": "Haute",
+    "urgent": "Urgente",
+    "critical": "Critique"
+  },
+  "resolution": {
+    "accepted": "Accepté",
+    "rejected": "Rejeté"
+  },
+  "dialog": {
+    "title": {
+      "edit": "Modifier la tâche",
+      "newSubtask": "Nouvelle sous-tâche",
+      "new": "Nouvelle tâche"
+    },
+    "desc": {
+      "edit": "Les modifications sont consignées dans l'historique de la tâche.",
+      "new": "Renseignez les détails de la tâche."
+    },
+    "template": {
+      "label": "Depuis un modèle (facultatif)",
+      "placeholder": "Commencez vierge ou choisissez un modèle",
+      "startBlank": "Commencer vierge"
+    },
+    "fields": {
+      "title": "Titre",
+      "titlePlaceholder": "Résumé court et actionnable",
+      "description": "Description",
+      "descriptionPlaceholder": "Contexte, liens, critères d'acceptation…",
+      "status": "Statut",
+      "priority": "Priorité",
+      "assignee": "Assigné",
+      "unassigned": "Non assigné",
+      "reporter": "Rapporteur",
+      "reporterYou": "{{name}} (vous)",
+      "reporterMe": "Moi (créateur)",
+      "dueDate": "Date d'échéance",
+      "deadline": "Date butoir",
+      "deadlinePlaceholder": "Définir la date butoir",
+      "deadlineHint": "Limite stricte ; doit être postérieure ou égale à la date d'échéance.",
+      "labels": "Étiquettes"
+    },
+    "errors": {
+      "titleRequired": "Le titre est requis",
+      "deadlineAfterDue": "La date butoir doit être postérieure ou égale à la date d'échéance"
+    },
+    "cancel": "Annuler",
+    "saving": "Enregistrement…",
+    "saveChanges": "Enregistrer les modifications",
+    "createTask": "Créer la tâche",
+    "toast": {
+      "updated": "Tâche mise à jour",
+      "subtaskCreated": "Sous-tâche créée",
+      "created": "Tâche créée",
+      "saveFailed": "Impossible d'enregistrer la tâche"
+    }
+  },
+  "detail": {
+    "empty": "Sélectionnez une tâche pour voir ses détails.",
+    "taskId": "Tâche · {{id}}",
+    "locked": "Verrouillée",
+    "aria": {
+      "openFullPage": "Ouvrir la tâche en pleine page",
+      "openFullPageTitle": "Ouvrir en pleine page (⌘⇧O)",
+      "taskActions": "Actions sur la tâche"
+    },
+    "menu": {
+      "openFullPage": "Ouvrir en pleine page",
+      "editFields": "Modifier les champs…",
+      "copyLink": "Copier le lien",
+      "deleteTask": "Supprimer la tâche",
+      "duplicate": "Dupliquer la tâche"
+    },
+    "toast": {
+      "deleted": "Tâche supprimée",
+      "deleteFailed": "Impossible de supprimer la tâche",
+      "linkCopied": "Lien copié",
+      "copyLinkFailed": "Impossible de copier le lien",
+      "updateFailed": "Impossible de mettre à jour la tâche",
+      "commentAddFailed": "Impossible d'ajouter le commentaire",
+      "replyPosted": "Réponse publiée",
+      "replyFailed": "Impossible de répondre",
+      "commentUpdateFailed": "Impossible de mettre à jour le commentaire",
+      "commentDeleteFailed": "Impossible de supprimer le commentaire",
+      "fileAttached": "Fichier joint",
+      "uploadFailed": "Impossible de téléverser le fichier",
+      "attachmentDeleteFailed": "Impossible de supprimer la pièce jointe",
+      "checklistAddFailed": "Impossible d'ajouter l'élément de checklist",
+      "checklistUpdateFailed": "Impossible de mettre à jour l'élément de checklist",
+      "checklistDeleteFailed": "Impossible de supprimer l'élément de checklist"
+    },
+    "delete": {
+      "title": "Supprimer cette tâche ?",
+      "desc": "« {{title}} » et ses sous-tâches sont supprimés définitivement."
+    },
+    "fromTemplate": "Depuis le modèle : {{name}}",
+    "templateFallback": "modèle",
+    "acceptedBy": "Accepté par {{name}}",
+    "rejectedWithNote": "Rejeté — « {{note}} »",
+    "subtasks": {
+      "aria": "Sous-tâches",
+      "title": "Sous-tâches ({{count, number}})"
+    },
+    "description": {
+      "editAria": "Modifier la description",
+      "add": "Ajouter une description…"
+    },
+    "comments": {
+      "aria": "Commentaires",
+      "title": "Commentaires ({{count, number}})",
+      "locked": "Cette tâche est fermée ; les commentaires sont désactivés."
+    },
+    "checklist": {
+      "aria": "Checklist",
+      "title": "Vérifications",
+      "progressAria": "Avancement de la tâche",
+      "placeholder": "Ajouter un élément de checklist…",
+      "newItemAria": "Nouvel élément de checklist",
+      "addAria": "Ajouter un élément de checklist",
+      "toggleAria": "Basculer {{title}}",
+      "deleteAria": "Supprimer {{title}}"
+    },
+    "attachments": {
+      "aria": "Pièces jointes",
+      "title": "Pièces jointes ({{count, number}})",
+      "uploadAria": "Téléverser une pièce jointe",
+      "emptyReadOnly": "Aucun fichier joint.",
+      "empty": "Déposez des fichiers via le bouton + ci-dessus.",
+      "deleteAria": "Supprimer {{name}}"
+    },
+    "deleteReplies": {
+      "title_one": "Supprimer ce commentaire et sa {{count, number}} réponse ?",
+      "title_many": "Supprimer ce commentaire et ses {{count, number}} réponses ?",
+      "title_other": "Supprimer ce commentaire et ses {{count, number}} réponses ?",
+      "desc": "Supprimer le parent supprime aussi ses réponses. Action irréversible.",
+      "confirm": "Tout supprimer"
+    },
+    "chips": {
+      "labelsUpdated": "Étiquettes mises à jour",
+      "noReporter": "Aucun rapporteur",
+      "reporterUpdated": "Rapporteur mis à jour",
+      "unassigned": "Non assigné",
+      "assign": "Assigner",
+      "assigneeCleared": "Assignation effacée",
+      "assigneeUpdated": "Assigné mis à jour",
+      "priorityUpdated": "Priorité mise à jour",
+      "dueUpdated": "Date d'échéance mise à jour",
+      "dueCleared": "Date d'échéance effacée",
+      "editDueAria": "Modifier la date d'échéance",
+      "cancelDueAria": "Annuler la modification de la date d'échéance",
+      "dueTitle": "Échéance {{date}}",
+      "setDue": "Définir une date d'échéance",
+      "dueDate": "Date d'échéance",
+      "deadlineUpdated": "Date butoir mise à jour",
+      "deadlineCleared": "Date butoir effacée",
+      "editDeadlineAria": "Modifier la date butoir",
+      "cancelDeadlineAria": "Annuler la modification de la date butoir",
+      "deadlineTitle": "Date butoir {{date}}",
+      "setDeadline": "Définir une date butoir",
+      "deadline": "Date butoir",
+      "noLabels": "Aucune étiquette dans cette équipe pour le moment",
+      "label": "Étiquette"
+    },
+    "activity": {
+      "aria": "Historique d'activité",
+      "title": "Activité",
+      "task_created": "a créé cette tâche",
+      "task_updated": "a mis à jour cette tâche",
+      "task_status_changed": "a changé le statut",
+      "task_priority_changed": "a changé la priorité",
+      "task_assignee_changed": "a changé l'assigné",
+      "task_due_date_changed": "a changé la date d'échéance",
+      "comment_added": "a commenté",
+      "comment_edited": "a modifié un commentaire",
+      "comment_deleted": "a supprimé un commentaire",
+      "someone": "Quelqu'un",
+      "none": "aucun",
+      "empty": "Aucune activité pour le moment.",
+      "showAll": "Afficher les {{count, number}} événements"
+    },
+    "page": {
+      "unavailableTitle": "Cette tâche n'est plus disponible",
+      "unavailableDesc": "Elle a peut-être été supprimée, ou vous n'avez plus accès à son équipe.",
+      "projectFallback": "Projet",
+      "titleUpdated": "Titre mis à jour",
+      "renameFailed": "Impossible de renommer la tâche",
+      "copySuffix": "(copie)",
+      "duplicated": "Tâche dupliquée",
+      "duplicateFailed": "Impossible de dupliquer la tâche",
+      "backAria": "Retour au projet",
+      "breadcrumbAria": "Fil d'Ariane",
+      "team": "Équipe",
+      "titleAria": "Titre de la tâche",
+      "saveTitleAria": "Enregistrer le titre",
+      "renameAria": "Renommer la tâche",
+      "metadataAria": "Métadonnées de la tâche",
+      "status": "Statut",
+      "created": "Créée",
+      "updated": "Mise à jour"
+    }
+  },
+  "workflow": {
+    "theReporter": "le rapporteur",
+    "awaitingReview": "En attente de revue par {{name}}.",
+    "pickUp": "Prendre en charge",
+    "startWork": "Démarrer le travail",
+    "resolving": "Résolution…",
+    "markResolved": "Marquer comme résolu",
+    "submitting": "Soumission…",
+    "submitForReview": "Soumettre pour revue",
+    "acceptClose": "Accepter et fermer",
+    "reject": "Rejeter",
+    "rejectTitle": "Rejeter ce travail ?",
+    "rejectDesc": "La tâche repasse « En cours » et l'assigné est notifié avec votre motif.",
+    "reasonLabel": "Motif",
+    "reasonPlaceholder": "Que faut-il modifier avant que ceci puisse être accepté ?",
+    "reasonRequired": "Un motif de rejet est requis.",
+    "cancel": "Annuler",
+    "rejecting": "Rejet…",
+    "rejectTask": "Rejeter la tâche",
+    "toast": {
+      "notAllowed": "Action non autorisée",
+      "stateChanged": "L'état de la tâche a peut-être changé ; actualisez puis réessayez."
+    }
+  },
+  "board": {
+    "card": {
+      "roleDesc": "Tâche déplaçable",
+      "ariaAssigned": "{{title}} priorité {{priority}}",
+      "ariaUnassigned": "{{title}} priorité {{priority}} non assigné",
+      "deadlineTitle": "Date butoir {{date}}",
+      "unassigned": "Non assigné",
+      "subtasksTitle": "{{closed, number}} sous-tâches fermées sur {{total, number}}"
+    },
+    "column": {
+      "aria": "Colonne {{status}}",
+      "addAria": "Ajouter une tâche à {{status}}"
+    },
+    "lane": {
+      "unassigned": "Non assigné",
+      "noLabel": "Aucune étiquette"
+    },
+    "showEmptyLanes": "Afficher les couloirs vides",
+    "noTasksInMode": "Aucune tâche dans ce mode de regroupement.",
+    "toast": {
+      "moveFailed": "Impossible de déplacer la tâche",
+      "restored": "Le tableau a été rétabli dans son état précédent."
+    }
+  },
+  "table": {
+    "col": {
+      "selected": "Sélectionnée",
+      "task": "Tâche",
+      "status": "Statut",
+      "priority": "Priorité",
+      "assignee": "Assigné",
+      "due": "Échéance"
+    },
+    "due": {
+      "overdueDays": "{{days, number}} j de retard",
+      "today": "Échéance aujourd'hui",
+      "tomorrow": "Demain",
+      "inDays": "dans {{days, number}} j",
+      "title": "Échéance {{date}}"
+    },
+    "deadlineTitle": "Date butoir {{date}}",
+    "selectedAria": "Tâche sélectionnée",
+    "subtasksTitle": "{{closed, number}} sous-tâches fermées sur {{total, number}}",
+    "showing": "{{count, number}} tâches affichées sur {{total, number}}"
+  },
+  "badges": {
+    "priorityTitle": "Priorité : {{priority}}"
+  },
+  "deps": {
+    "aria": "Dépendances",
+    "title": "Dépendances",
+    "openBlockers_one": "{{count, number}} bloqueur ouvert",
+    "openBlockers_many": "{{count, number}} bloqueurs ouverts",
+    "openBlockers_other": "{{count, number}} bloqueurs ouverts",
+    "graph": "Graphe",
+    "add": "Ajouter",
+    "link": "Lier",
+    "none": "Aucune dépendance.",
+    "dependsOn": "Dépend de ({{count, number}})",
+    "blocking": "Tâches en attente de celle-ci ({{count, number}})",
+    "atRisk": "À risque",
+    "mustFinishFirst": "doit finir avant",
+    "waitsOnThis": "attend celle-ci",
+    "removeAria": "Supprimer la dépendance",
+    "typeAria": "Type de dépendance",
+    "autoSchedule": "Planification automatique : avancer la date d'échéance de cette tâche quand celle de la dépendance est repoussée",
+    "type": {
+      "blocks": "Bloque",
+      "blocksDesc": "Doit finir avant cette tâche (prévient les cycles, alimente la planification).",
+      "relates_to": "Liée à",
+      "relates_toDesc": "Lien informatif ; aucun effet sur la planification.",
+      "duplicates": "Double",
+      "duplicatesDesc": "Suit le même travail qu'une autre tâche.",
+      "causes": "Provoque",
+      "causesDesc": "Le résultat de cette tâche entraîne l'autre."
+    },
+    "card": {
+      "statusClosed": "fermée",
+      "statusNotClosed": "non fermée"
+    },
+    "picker": {
+      "searchAria": "Rechercher une tâche",
+      "listAria": "Tâches candidates",
+      "noMatch": "Aucune tâche correspondante.",
+      "placeholder": "Rechercher la tâche à laquelle celle-ci est liée…"
+    },
+    "toast": {
+      "added": "Dépendance ajoutée",
+      "addFailed": "Impossible d'ajouter la dépendance",
+      "checkSelection": "Vérifiez la sélection de tâche.",
+      "removeFailed": "Impossible de supprimer la dépendance"
+    },
+    "links": {
+      "workload": "Charge de travail",
+      "guests": "Invités"
+    }
+  },
+  "graph": {
+    "aria": "Graphe de dépendances pour {{title}}",
+    "title": "Graphe de dépendances",
+    "closeAria": "Fermer le graphe",
+    "emptyBefore": "Aucune",
+    "emptyAfter": "dépendance « bloque » à dessiner pour le moment.",
+    "blocksThisTask": "Bloque cette tâche",
+    "thisTaskBlocks": "Cette tâche bloque",
+    "arrowsBefore": "Les flèches vont de la dépendance vers la dépendante — un prédécesseur doit finir avant que la flèche le quitte. Seules les arêtes",
+    "arrowsAfter": "participent."
+  },
+  "timeline": {
+    "unavailableTitle": "Chronologie indisponible",
+    "unavailableDesc": "Sélectionnez un projet valide.",
+    "emptyTitle": "Chronologie vide",
+    "emptyDesc": "Les tâches apparaîtront ici dès que le projet aura du travail.",
+    "projectFallback": "Projet",
+    "dragHint": "{{project}} — déplacez une barre pour replanifier.",
+    "zoomAria": "Zoom de la chronologie",
+    "zoom": {
+      "day": "jour",
+      "week": "semaine",
+      "month": "mois"
+    },
+    "groupAria": "Grouper la chronologie par",
+    "group": {
+      "none": "Aucun regroupement",
+      "assignee": "Grouper par assigné",
+      "priority": "Grouper par priorité"
+    },
+    "unassigned": "Non assigné",
+    "allTasks": "Toutes les tâches",
+    "today": "Aujourd'hui",
+    "noDueDate": "sans échéance",
+    "barAria": "{{title}}, {{status}}, échéance {{due}}",
+    "barTitle": "{{title}} — échéance {{due}}",
+    "deadlineTitle": "Date butoir {{date}}",
+    "reschedule": {
+      "title": "Replanifier cette tâche ?",
+      "desc_one": "« {{title}} » est déplacée {{direction}} de {{count, number}} jour.",
+      "desc_many": "« {{title}} » est déplacée {{direction}} de {{count, number}} jours.",
+      "desc_other": "« {{title}} » est déplacée {{direction}} de {{count, number}} jours.",
+      "later": "plus tard",
+      "earlier": "plus tôt",
+      "confirm": "Replanifier",
+      "cancel": "Annuler"
+    },
+    "toast": {
+      "rescheduled": "Tâche replanifiée",
+      "dueDetail": "Échéance {{date}}",
+      "rescheduleFailed": "Impossible de replanifier"
+    }
+  },
+  "comments": {
+    "repliesTo": "Réponses à {{name}}",
+    "showMore_one": "Afficher {{count, number}} réponse de plus",
+    "showMore_many": "Afficher {{count, number}} réponses de plus",
+    "showMore_other": "Afficher {{count, number}} réponses de plus",
+    "reply": "Répondre",
+    "cancel": "Annuler",
+    "edited": "(modifié)",
+    "replyToAria": "Répondre à {{name}}",
+    "editAria": "Modifier le commentaire",
+    "deleteAria": "Supprimer le commentaire",
+    "save": "Enregistrer"
+  },
+  "mentions": {
+    "composerPlaceholder": "Laisser un commentaire… utilisez @ pour mentionner un coéquipier",
+    "composerAria": "Commentaire",
+    "listAria": "Mentionner un membre de l'équipe",
+    "sending": "Envoi…",
+    "submit": "Commenter"
+  },
+  "editor": {
+    "bold": "Gras (Ctrl+B)",
+    "italic": "Italique (Ctrl+I)",
+    "strike": "Barré (Ctrl+Shift+X)",
+    "inlineCode": "Code en ligne",
+    "heading": "Titre",
+    "bulletList": "Liste à puces",
+    "numberedList": "Liste numérotée",
+    "taskList": "Liste de tâches",
+    "blockquote": "Citation",
+    "link": "Lien",
+    "slash": {
+      "h1": "Titre 1",
+      "h2": "Titre 2",
+      "h3": "Titre 3",
+      "bullet": "Liste à puces",
+      "numbered": "Liste numérotée",
+      "task": "Liste de tâches",
+      "quote": "Citation",
+      "code": "Code en ligne",
+      "codeblock": "Bloc de code"
+    },
+    "formattingAria": "Mise en forme",
+    "slashAria": "Insérer un bloc markdown",
+    "hint": "Markdown pris en charge · / pour les blocs · Ctrl+Entrée pour enregistrer · Échap pour annuler"
+  },
+  "templates": {
+    "aria": "Modèles de tâches",
+    "title": "Modèles de tâches",
+    "desc": "Valeurs par défaut réutilisables pour les nouvelles tâches. Modifier un modèle ne change jamais les tâches créées à partir de lui.",
+    "newTemplate": "Nouveau modèle",
+    "empty": "Aucun modèle pour le moment.",
+    "withDescription": " · avec description",
+    "deleteAria": "Supprimer {{name}}",
+    "edit": "Modifier",
+    "confirm": {
+      "title": "Supprimer ce modèle ?",
+      "desc": "« {{name}} » est supprimé définitivement.",
+      "confirmLabel": "Supprimer le modèle"
+    },
+    "editor": {
+      "editTitle": "Modifier le modèle",
+      "desc": "Valeurs par défaut appliquées quand un membre démarre une tâche depuis ce modèle. Toute la validation d'une tâche s'applique toujours à la création."
+    },
+    "form": {
+      "name": "Nom du modèle",
+      "namePlaceholder": "ex. Rapport de bogue",
+      "defaultTitle": "Titre de tâche par défaut",
+      "titlePlaceholder": "[Bogue] ",
+      "defaultDescription": "Description par défaut",
+      "descriptionPlaceholder": "Description préremplie (modifiable par tâche)",
+      "defaultPriority": "Priorité par défaut",
+      "defaultLabels": "Étiquettes par défaut"
+    },
+    "errors": {
+      "nameRequired": "Le nom du modèle est requis.",
+      "titleRequired": "Le titre par défaut est requis."
+    },
+    "saveError": "Impossible d'enregistrer le modèle.",
+    "cancel": "Annuler",
+    "saving": "Enregistrement…",
+    "saveChanges": "Enregistrer les modifications",
+    "create": "Créer le modèle",
+    "toast": {
+      "updated": "Modèle mis à jour",
+      "created": "Modèle créé",
+      "deleted": "Modèle supprimé",
+      "deleteFailed": "Impossible de supprimer le modèle",
+      "createdFromTemplate": "Tâche créée depuis le modèle",
+      "createFailed": "Impossible de créer la tâche"
+    },
+    "use": "Utiliser",
+    "useDialog": {
+      "title": "Nouvelle tâche depuis « {{name}} »",
+      "desc": "Préremplie depuis le modèle — modifiez librement avant de créer.",
+      "titleLabel": "Titre",
+      "descriptionLabel": "Description",
+      "priorityLabel": "Priorité",
+      "labelsAttached_one": "{{count, number}} étiquette sera jointe.",
+      "labelsAttached_many": "{{count, number}} étiquettes seront jointes.",
+      "labelsAttached_other": "{{count, number}} étiquettes seront jointes.",
+      "creating": "Création…",
+      "create": "Créer la tâche"
+    }
+  },
+  "sidebar": {
+    "showAria": "Afficher le panneau de détails",
+    "hideAria": "Masquer le panneau de détails (⌘.)",
+    "resizeAria": "Redimensionner le panneau",
+    "regionAria": "Détails de la tâche"
+  },
+  "contribution": {
+    "searchProjects": "Rechercher des projets…",
+    "searchTasks": "Rechercher des tâches…",
+    "closeAria": "Fermer le sélecteur",
+    "loadProjectsFailed": "Impossible de charger les projets.",
+    "loadTasksFailed": "Impossible de charger les tâches.",
+    "retry": "Réessayer",
+    "noMatchProjects": "Aucun projet ne correspond — essayez une autre recherche.",
+    "noMatchTasks": "Aucune tâche ne correspond — essayez une autre recherche."
+  },
+  "dashboard": {
+    "noTeamTitle": "Aucune équipe sélectionnée",
+    "noTeamDesc": "Choisissez une équipe pour voir son tableau de bord.",
+    "forbiddenTitle": "Accès responsable requis",
+    "forbiddenDesc": "Le tableau de bord est réservé aux responsables et administrateurs de cette équipe.",
+    "errorTitle": "Tableau de bord indisponible",
+    "errorDesc": "Réessayez dans un instant.",
+    "title": "Tableau de bord de l'équipe",
+    "windowAria": "Fenêtre du tableau de bord",
+    "window": {
+      "7d": "7 derniers jours",
+      "30d": "30 derniers jours",
+      "90d": "90 derniers jours"
+    },
+    "deltaNew": "nouveau",
+    "noPrevData": "pas de données de la fenêtre précédente",
+    "throughputDelta": "{{pct}} par rapport aux {{days, number}} jours précédents",
+    "kpi": {
+      "throughput": "Débit",
+      "cycle": "Temps de cycle",
+      "lead": "Délai de traitement",
+      "wip": "Travail en cours",
+      "overdue": "En retard",
+      "deadlineRisk": "Risque sur date butoir",
+      "reviewLoad": "Charge de revue",
+      "capacity": "Capacité"
+    },
+    "sub": {
+      "cycle": "début → fermeture, tâches fermées",
+      "lead": "création → fermeture",
+      "wip": "en cours ou en revue",
+      "overdue": "tâches ouvertes en retard",
+      "deadlineRisk": "date butoir sous 7 jours",
+      "reviewLoad": "en attente de revue",
+      "capacity": "ouvertes assignées / capacité"
+    },
+    "throughputChartAria": "Graphique de débit",
+    "throughputHeading": "Débit — actuel vs précédent",
+    "throughputEmptyAria": "Aucune tâche fermée durant cette période ni la précédente",
+    "noDataPeriod": "Aucune donnée pour cette période",
+    "throughputBarsAria": "Graphique en barres : {{current}} fermées dans cette fenêtre contre {{previous}} dans la précédente",
+    "current": "actuel",
+    "previous": "précédent",
+    "priorityMixAria": "Répartition par priorité",
+    "priorityMixHeading": "Tâches ouvertes par priorité",
+    "noOpenTasks": "Aucune tâche ouverte.",
+    "reviewAria": "Charge de revue par rapporteur",
+    "reviewHeading": "Tâches en attente de revue, par rapporteur",
+    "nothingInReview": "Rien en revue.",
+    "col": {
+      "reporter": "Rapporteur",
+      "inReview": "En revue"
+    }
+  },
+  "workload": {
+    "noTeamTitle": "Aucune équipe sélectionnée",
+    "noTeamDesc": "Sélectionnez une équipe pour voir sa charge de travail.",
+    "teamFallback": "Équipe",
+    "title": "Charge de travail — {{team}}",
+    "desc": "Répartition des tâches ouvertes par membre. Le nombre de tâches n'est ni de l'effort, ni de la productivité, ni de la capacité.",
+    "filterProjectAria": "Filtrer par projet",
+    "allProjects": "Tous les projets",
+    "dueAfterAria": "Échéance à partir du",
+    "dueBeforeAria": "Échéance jusqu'au",
+    "errorTitle": "Impossible de charger la charge de travail",
+    "errorDesc": "Vous n'êtes peut-être pas membre de cette équipe.",
+    "emptyTitle": "Rien d'assigné",
+    "emptyDesc": "Aucune tâche ouverte ne correspond aux filtres actuels.",
+    "col": {
+      "member": "Membre",
+      "overdue": "En retard",
+      "total": "Total"
+    },
+    "countTitle": "{{count, number}} {{status}} pour {{name}}",
+    "unassigned": "Non assigné"
+  },
+  "capacity": {
+    "unavailableTitle": "Capacité indisponible",
+    "unavailableDesc": "Sélectionnez une équipe valide ou demandez l'accès à un administrateur — la capacité est une vue pour responsables.",
+    "title": "Capacité",
+    "desc": "Le travail que chaque membre peut prendre dans la fenêtre à venir, par rapport à sa limite personnelle.",
+    "windowAria": "Fenêtre de capacité",
+    "thisWeek": "Cette semaine",
+    "thisMonth": "Ce mois-ci",
+    "sortAria": "Trier les membres",
+    "sort": {
+      "utilization": "Trier par utilisation",
+      "overdue": "Trier par retard",
+      "name": "Trier par nom"
+    },
+    "summary": {
+      "openTasks": "Tâches ouvertes",
+      "totalCapacity": "Capacité totale",
+      "utilization": "Utilisation"
+    },
+    "noMembersTitle": "Aucun membre à mesurer",
+    "noMembersDesc": "Ajoutez des membres à l'équipe pour voir la capacité.",
+    "noOpenTasksTitle": "Aucune tâche ouverte",
+    "noOpenTasksDesc": "Aucune tâche ouverte sur cette fenêtre — tout le monde a de la marge.",
+    "col": {
+      "member": "Membre",
+      "open": "Ouvertes",
+      "overdue": "En retard",
+      "dueThisWeek": "Échéance cette semaine",
+      "dueThisMonth": "Échéance ce mois-ci",
+      "capacity": "Capacité",
+      "utilization": "Utilisation"
+    },
+    "noMembers": "Aucun membre à mesurer",
+    "noOpenTasks": "Aucune tâche ouverte",
+    "colMember": "Membre",
+    "colOpen": "Ouvertes",
+    "colOverdue": "En retard",
+    "colDueWeek": "Échéance cette semaine",
+    "colDueMonth": "Échéance ce mois-ci",
+    "colCapacity": "Capacité",
+    "colUtilization": "Utilisation"
+  }
+}

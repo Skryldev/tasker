@@ -292,16 +292,19 @@ async fn list_teams(
 ) -> Result<Json<serde_json::Value>, AppError> {
     let mut conn = state.db.conn();
     let mut args = Args::new();
-    args.s(&user.id);
+    // The user id is bound once per `?` occurrence: numbered `?N` placeholders
+    // are SQLite-only (PostgreSQL/MySQL bind positionally through the app's
+    // adapter).
+    args.s(&user.id).s(&user.id).s(&user.id);
     let rows = conn
         .fetch_all(
             "SELECT t.id, t.name, t.description, t.timezone, t.archived_at, t.created_at, t.updated_at, \
                     COALESCE(tm.role, 'guest') AS role \
              FROM teams t \
-             LEFT JOIN team_members tm ON tm.team_id = t.id AND tm.user_id = ?1 \
-             WHERE tm.user_id = ?1 \
+             LEFT JOIN team_members tm ON tm.team_id = t.id AND tm.user_id = ? \
+             WHERE tm.user_id = ? \
                 OR EXISTS (SELECT 1 FROM team_guests g \
-                           WHERE g.team_id = t.id AND g.user_id = ?1 AND g.revoked_at IS NULL) \
+                           WHERE g.team_id = t.id AND g.user_id = ? AND g.revoked_at IS NULL) \
              ORDER BY t.created_at",
             args,
         )
@@ -586,57 +589,51 @@ async fn eligible_members(
         .map(|q| format!("%{q}%"));
 
     let sql_where = "FROM users u          WHERE u.is_active            AND NOT EXISTS (SELECT 1 FROM team_members tm                            WHERE tm.team_id = ? AND tm.user_id = u.id)";
-    let total: i64 = match &like {
-        Some(pattern) => {
-            let mut args = Args::new();
-            args.s(&team_id).s(pattern.clone());
-            conn.fetch_optional(
-                &format!("SELECT COUNT(*) AS n {sql_where}                           AND (u.email LIKE ? ESCAPE '|' OR u.display_name LIKE ? ESCAPE '|' OR u.username LIKE ? ESCAPE '|')"),
-                {
-                    let mut a = Args::new();
-                    a.s(&team_id).s(pattern.clone()).s(pattern.clone()).s(pattern.clone());
-                    a
-                },
-            )
+    let total: i64 = if let Some(pattern) = &like {
+        let mut args = Args::new();
+        args.s(&team_id).s(pattern.clone());
+        conn.fetch_optional(
+            &format!("SELECT COUNT(*) AS n {sql_where}                           AND (u.email LIKE ? ESCAPE '|' OR u.display_name LIKE ? ESCAPE '|' OR u.username LIKE ? ESCAPE '|')"),
+            {
+                let mut a = Args::new();
+                a.s(&team_id).s(pattern.clone()).s(pattern.clone()).s(pattern.clone());
+                a
+            },
+        )
+        .await?
+        .map_or(0, |r| r.try_get("n").unwrap_or(0))
+    } else {
+        let mut args = Args::new();
+        args.s(&team_id);
+        conn.fetch_optional(&format!("SELECT COUNT(*) AS n {sql_where}"), args)
             .await?
             .map_or(0, |r| r.try_get("n").unwrap_or(0))
-        }
-        None => {
-            let mut args = Args::new();
-            args.s(&team_id);
-            conn.fetch_optional(&format!("SELECT COUNT(*) AS n {sql_where}"), args)
-                .await?
-                .map_or(0, |r| r.try_get("n").unwrap_or(0))
-        }
     };
 
-    let rows = match &like {
-        Some(pattern) => {
-            let mut args = Args::new();
-            args.s(&team_id)
-                .s(pattern.clone())
-                .s(pattern.clone())
-                .s(pattern.clone());
-            args.i(page_size).i(offset);
-            conn.fetch_all(
-                &format!(
-                    "SELECT u.id, u.email, u.display_name, u.username {sql_where}                      AND (u.email LIKE ? ESCAPE '|' OR u.display_name LIKE ? ESCAPE '|' OR u.username LIKE ? ESCAPE '|')                      ORDER BY u.display_name LIMIT ? OFFSET ?"
-                ),
-                args,
-            )
-            .await?
-        }
-        None => {
-            let mut args = Args::new();
-            args.s(&team_id).i(page_size).i(offset);
-            conn.fetch_all(
-                &format!(
-                    "SELECT u.id, u.email, u.display_name, u.username {sql_where}                      ORDER BY u.display_name LIMIT ? OFFSET ?"
-                ),
-                args,
-            )
-            .await?
-        }
+    let rows = if let Some(pattern) = &like {
+        let mut args = Args::new();
+        args.s(&team_id)
+            .s(pattern.clone())
+            .s(pattern.clone())
+            .s(pattern.clone());
+        args.i(page_size).i(offset);
+        conn.fetch_all(
+            &format!(
+                "SELECT u.id, u.email, u.display_name, u.username {sql_where}                      AND (u.email LIKE ? ESCAPE '|' OR u.display_name LIKE ? ESCAPE '|' OR u.username LIKE ? ESCAPE '|')                      ORDER BY u.display_name LIMIT ? OFFSET ?"
+            ),
+            args,
+        )
+        .await?
+    } else {
+        let mut args = Args::new();
+        args.s(&team_id).i(page_size).i(offset);
+        conn.fetch_all(
+            &format!(
+                "SELECT u.id, u.email, u.display_name, u.username {sql_where}                      ORDER BY u.display_name LIMIT ? OFFSET ?"
+            ),
+            args,
+        )
+        .await?
     };
 
     let items: Vec<serde_json::Value> = rows
@@ -1139,10 +1136,10 @@ async fn create_label(
             "color must be a hex value like #6366f1",
         ));
     }
-    if let Some(icon) = &body.icon {
-        if !validate_label_icon(icon) {
-            return Err(AppError::validation("icon", "unknown label icon"));
-        }
+    if let Some(icon) = &body.icon
+        && !validate_label_icon(icon)
+    {
+        return Err(AppError::validation("icon", "unknown label icon"));
     }
 
     let id = util::new_id();
@@ -1179,7 +1176,7 @@ async fn create_label(
     ))
 }
 
-/// Update a team label (name/color/icon). Reuses the CreateLabel capability:
+/// Update a team label (name/color/icon). Reuses the `CreateLabel` capability:
 /// label management is an owner/admin action.
 #[derive(Deserialize)]
 pub struct UpdateLabelRequest {

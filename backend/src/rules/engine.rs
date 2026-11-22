@@ -67,7 +67,7 @@ fn rule_definition_error(err: &RuleError) -> AppError {
 /// Deterministic delivery-intent key (sha-256 hex, 64 chars) over the
 /// (event, rule version, action index) tuple — the dedup anchor for the
 /// outbox and, later, for provider-side idempotency.
-fn idempotency_key(event_id: &str, rule_id: &str, rule_version: i64, index: usize) -> String {
+pub(crate) fn idempotency_key(event_id: &str, rule_id: &str, rule_version: i64, index: usize) -> String {
     let mut hasher = Sha256::new();
     hasher.update(event_id.as_bytes());
     hasher.update(b"|");
@@ -81,7 +81,7 @@ fn idempotency_key(event_id: &str, rule_id: &str, rule_version: i64, index: usiz
 
 /// Compact, bounded summary of the planned actions for the execution record:
 /// `[{"index":0,"action_type":"add_comment"}, ...]` (≤5 entries).
-fn planned_actions_json(actions: &[ActionDef]) -> String {
+pub(crate) fn planned_actions_json(actions: &[ActionDef]) -> String {
     let items: Vec<serde_json::Value> = actions
         .iter()
         .enumerate()
@@ -220,6 +220,7 @@ pub async fn capture_and_evaluate(
             event_origin: origin,
             event_causing_execution_id: None,
             integration: None,
+            schedule: None,
         };
         if !condition.evaluate(&ctx) {
             // Non-matching rules produce no records (Task 3 spec §5).
@@ -473,6 +474,7 @@ pub async fn evaluate_integration_event(
             event_origin: EventOrigin::Integration,
             event_causing_execution_id: None,
             integration: Some(integration),
+            schedule: None,
         };
         if !condition.evaluate(&eval_ctx) {
             // Non-matching rules produce no records (same as the task path).

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Activity,
   CalendarClock,
@@ -16,17 +17,17 @@ import { EmptyState } from "@/components/app/EmptyState";
 import { Skeleton } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/lib/workspace";
-import { cn, PRIORITY_LABELS, type Priority } from "@/lib/utils";
+import { cn, priorityKey } from "@/lib/utils";
 
 /**
  * Phase 12 WS14: team dashboard. Server-computed KPIs (Manager+ only) with
  * window selection, hand-rolled SVG charts, and a review-load table.
  */
 
-const WINDOWS: { id: DashboardWindow; label: string }[] = [
-  { id: "7d", label: "Last 7 days" },
-  { id: "30d", label: "Last 30 days" },
-  { id: "90d", label: "Last 90 days" },
+const WINDOWS: { id: DashboardWindow; labelKey: string }[] = [
+  { id: "7d", labelKey: "dashboard.window.7d" },
+  { id: "30d", labelKey: "dashboard.window.30d" },
+  { id: "90d", labelKey: "dashboard.window.90d" },
 ];
 
 function delta(current: number, previous: number): { pct: string; up: boolean } | null {
@@ -76,6 +77,7 @@ function KpiCard({
 export default function DashboardPage({ teamId: teamIdProp }: { teamId?: string }) {
   const { teamId: workspaceTeamId } = useWorkspace();
   const teamId = teamIdProp ?? workspaceTeamId;
+  const { t } = useTranslation("tasks");
   const [window, setWindow] = useState<DashboardWindow>("7d");
   const { data, isLoading, isError, error } = useDashboard(teamId, window);
 
@@ -84,8 +86,8 @@ export default function DashboardPage({ teamId: teamIdProp }: { teamId?: string 
       <div className="p-6">
         <EmptyState
           icon={<Gauge className="h-6 w-6" />}
-          title="No team selected"
-          description="Pick a team to see its dashboard."
+          title={t("dashboard.noTeamTitle")}
+          description={t("dashboard.noTeamDesc")}
         />
       </div>
     );
@@ -107,11 +109,11 @@ export default function DashboardPage({ teamId: teamIdProp }: { teamId?: string 
       <div className="p-6">
         <EmptyState
           icon={<Gauge className="h-6 w-6" />}
-          title={status === 403 ? "Manager access required" : "Dashboard unavailable"}
+          title={status === 403 ? t("dashboard.forbiddenTitle") : t("dashboard.errorTitle")}
           description={
             status === 403
-              ? "The dashboard is available to managers and admins of this team."
-              : "Try again in a moment."
+              ? t("dashboard.forbiddenDesc")
+              : t("dashboard.errorDesc")
           }
         />
       </div>
@@ -127,8 +129,8 @@ export default function DashboardPage({ teamId: teamIdProp }: { teamId?: string 
   return (
     <div className="mx-auto w-full max-w-5xl p-4" data-testid="dashboard-page">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-lg font-semibold">Team dashboard</h1>
-        <div className="flex gap-1" role="tablist" aria-label="Dashboard window">
+        <h1 className="text-lg font-semibold">{t("dashboard.title")}</h1>
+        <div className="flex gap-1" role="tablist" aria-label={t("dashboard.windowAria")}>
           {WINDOWS.map((w) => (
             <Button
               key={w.id}
@@ -139,7 +141,7 @@ export default function DashboardPage({ teamId: teamIdProp }: { teamId?: string 
               onClick={() => setWindow(w.id)}
               data-testid={`dashboard-window-${w.id}`}
             >
-              {w.label}
+              {t(w.labelKey)}
             </Button>
           ))}
         </div>
@@ -149,7 +151,7 @@ export default function DashboardPage({ teamId: teamIdProp }: { teamId?: string 
         <KpiCard
           testId="kpi-throughput"
           icon={<Activity className="h-3 w-3" />}
-          label="Throughput"
+          label={t("dashboard.kpi.throughput")}
           value={String(k.throughput)}
           tone={k.throughput >= k.throughput_prev ? "positive" : "neutral"}
           sub={
@@ -160,72 +162,75 @@ export default function DashboardPage({ teamId: teamIdProp }: { teamId?: string 
                 ) : (
                   <TrendingDown className="h-3 w-3 text-destructive" aria-hidden />
                 )}
-                {throughputDelta.pct} vs previous {window === "7d" ? "7" : window === "30d" ? "30" : "90"} days
+                {t("dashboard.throughputDelta", {
+                  pct: throughputDelta.pct === "new" ? t("dashboard.deltaNew") : throughputDelta.pct,
+                  days: window === "7d" ? "7" : window === "30d" ? "30" : "90",
+                })}
               </span>
             ) : (
-              "no previous-window data"
+              t("dashboard.noPrevData")
             )
           }
         />
         <KpiCard
           testId="kpi-cycle"
           icon={<Timer className="h-3 w-3" />}
-          label="Cycle time"
+          label={t("dashboard.kpi.cycle")}
           value={k.cycle_time_days !== null ? `${k.cycle_time_days}d` : "—"}
-          sub="start → close, closed tasks"
+          sub={t("dashboard.sub.cycle")}
         />
         <KpiCard
           testId="kpi-lead"
           icon={<Hourglass className="h-3 w-3" />}
-          label="Lead time"
+          label={t("dashboard.kpi.lead")}
           value={k.lead_time_days !== null ? `${k.lead_time_days}d` : "—"}
-          sub="creation → close"
+          sub={t("dashboard.sub.lead")}
         />
         <KpiCard
           testId="kpi-wip"
           icon={<ListChecks className="h-3 w-3" />}
-          label="WIP"
+          label={t("dashboard.kpi.wip")}
           value={String(k.wip)}
-          sub="in progress or in review"
+          sub={t("dashboard.sub.wip")}
         />
         <KpiCard
           testId="kpi-overdue"
           icon={<CalendarClock className="h-3 w-3" />}
-          label="Overdue"
+          label={t("dashboard.kpi.overdue")}
           value={String(k.overdue)}
           tone={k.overdue > 0 ? "negative" : "positive"}
-          sub="open tasks past due"
+          sub={t("dashboard.sub.overdue")}
         />
         <KpiCard
           testId="kpi-deadline-risk"
           icon={<CalendarClock className="h-3 w-3" />}
-          label="Deadline risk"
+          label={t("dashboard.kpi.deadlineRisk")}
           value={String(k.deadline_risk)}
           tone={k.deadline_risk > 0 ? "negative" : undefined}
-          sub="deadline within 7 days"
+          sub={t("dashboard.sub.deadlineRisk")}
         />
         <KpiCard
           testId="kpi-review-load"
           icon={<Inbox className="h-3 w-3" />}
-          label="Review load"
+          label={t("dashboard.kpi.reviewLoad")}
           value={String(k.review_load)}
-          sub="awaiting review"
+          sub={t("dashboard.sub.reviewLoad")}
         />
         <KpiCard
           testId="kpi-capacity"
           icon={<Gauge className="h-3 w-3" />}
-          label="Capacity"
+          label={t("dashboard.kpi.capacity")}
           value={cap !== null ? `${Math.round(cap * 100)}%` : "—"}
           tone={cap !== null && cap > 1 ? "negative" : undefined}
-          sub="assigned open / capacity"
+          sub={t("dashboard.sub.capacity")}
         />
       </div>
 
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         {/* Throughput: current vs previous window, hand-rolled SVG. */}
-        <section className="rounded-sg border bg-card p-4" aria-label="Throughput chart" data-testid="dashboard-throughput">
+        <section className="rounded-sg border bg-card p-4" aria-label={t("dashboard.throughputChartAria")} data-testid="dashboard-throughput">
           <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Throughput — current vs previous
+            {t("dashboard.throughputHeading")}
           </h2>
           {/* Bug 6 (Phase 13.5): all-zero data renders an honest empty state —
               baseline axis + muted label — instead of invisible zero bars. */}
@@ -234,13 +239,13 @@ export default function DashboardPage({ teamId: teamIdProp }: { teamId?: string 
               className="flex h-24 flex-col items-center justify-center gap-1"
               data-testid="throughput-empty"
             >
-              <svg viewBox="0 0 220 24" className="h-6 w-full" role="img" aria-label="No tasks were closed in this period or the previous one">
+              <svg viewBox="0 0 220 24" className="h-6 w-full" role="img" aria-label={t("dashboard.throughputEmptyAria")}>
                 <line x1={10} y1={18} x2={210} y2={18} className="stroke-border" strokeWidth={1} />
               </svg>
-              <p className="text-2xs text-muted-foreground">No data for this period</p>
+              <p className="text-2xs text-muted-foreground">{t("dashboard.noDataPeriod")}</p>
             </div>
           ) : (
-            <svg viewBox="0 0 220 90" className="h-24 w-full" role="img" aria-label={`Bar chart: ${k.throughput} closed in this window versus ${k.throughput_prev} in the previous one`}>
+            <svg viewBox="0 0 220 90" className="h-24 w-full" role="img" aria-label={t("dashboard.throughputBarsAria", { current: k.throughput, previous: k.throughput_prev })}>
               <line x1={10} y1={70.5} x2={210} y2={70.5} className="stroke-border" strokeWidth={1} />
               {[k.throughput, k.throughput_prev].map((v, i) => {
                 const max = Math.max(1, k.throughput, k.throughput_prev);
@@ -250,7 +255,7 @@ export default function DashboardPage({ teamId: teamIdProp }: { teamId?: string 
                   <g key={i}>
                     <rect x={x} y={70 - h} width={44} height={Math.max(h, v > 0 ? 2 : 0)} rx={4} className="fill-primary" opacity={i === 0 ? 1 : 0.45} />
                     <text x={x + 22} y={82} textAnchor="middle" className="fill-muted-foreground text-[8px]">
-                      {i === 0 ? "current" : "previous"}
+                      {i === 0 ? t("dashboard.current") : t("dashboard.previous")}
                     </text>
                     <text x={x + 22} y={70 - h - 4} textAnchor="middle" className="fill-foreground text-[9px] font-semibold">
                       {v}
@@ -263,15 +268,15 @@ export default function DashboardPage({ teamId: teamIdProp }: { teamId?: string 
         </section>
 
         {/* Priority mix: horizontal bars. */}
-        <section className="rounded-sg border bg-card p-4" aria-label="Priority mix" data-testid="dashboard-priority-mix">
+        <section className="rounded-sg border bg-card p-4" aria-label={t("dashboard.priorityMixAria")} data-testid="dashboard-priority-mix">
           <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Open tasks by priority
+            {t("dashboard.priorityMixHeading")}
           </h2>
           <div className="flex flex-col gap-1.5">
             {mixEntries.map(([p, n]) => (
               <div key={p} className="flex items-center gap-2 text-2xs">
                 <span className="w-14 shrink-0 text-muted-foreground">
-                  {PRIORITY_LABELS[p as Priority] ?? p}
+                  {t(priorityKey(p))}
                 </span>
                 <span className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
                   <span
@@ -283,25 +288,25 @@ export default function DashboardPage({ teamId: teamIdProp }: { teamId?: string 
               </div>
             ))}
             {mixEntries.every(([, n]) => n === 0) ? (
-              <p className="text-2xs text-muted-foreground">No open tasks.</p>
+              <p className="text-2xs text-muted-foreground">{t("dashboard.noOpenTasks")}</p>
             ) : null}
           </div>
         </section>
       </div>
 
       {/* Review load per reporter. */}
-      <section className="mt-4 rounded-sg border bg-card p-4" aria-label="Review load per reporter" data-testid="dashboard-review-table">
+      <section className="mt-4 rounded-sg border bg-card p-4" aria-label={t("dashboard.reviewAria")} data-testid="dashboard-review-table">
         <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Tasks awaiting review, by reporter
+          {t("dashboard.reviewHeading")}
         </h2>
         {data.review_by_reporter.length === 0 ? (
-          <p className="text-2xs text-muted-foreground">Nothing in review.</p>
+          <p className="text-2xs text-muted-foreground">{t("dashboard.nothingInReview")}</p>
         ) : (
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b text-start text-2xs uppercase tracking-wide text-muted-foreground">
-                <th className="py-1.5 pe-3 font-medium">Reporter</th>
-                <th className="py-1.5 font-medium">In review</th>
+                <th className="py-1.5 pe-3 font-medium">{t("dashboard.col.reporter")}</th>
+                <th className="py-1.5 font-medium">{t("dashboard.col.inReview")}</th>
               </tr>
             </thead>
             <tbody>

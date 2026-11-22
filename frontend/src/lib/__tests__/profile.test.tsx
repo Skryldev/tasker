@@ -30,10 +30,12 @@ describe("formatInstant (profile timezone display)", () => {
   const instant = Date.UTC(2026, 2, 1, 12, 0, 0);
 
   it("renders the same instant differently per timezone", () => {
+    // Phase 15: the format follows the active document locale (en → 12h).
+    document.documentElement.lang = "en";
     const tehran = formatInstant(instant, "Asia/Tehran");
     const newYork = formatInstant(instant, "America/New_York");
-    expect(tehran).toContain("15:30");
-    expect(newYork).toContain("07:00");
+    expect(tehran).toContain("3:30");
+    expect(newYork).toContain("7:00");
     expect(tehran).not.toEqual(newYork);
   });
 

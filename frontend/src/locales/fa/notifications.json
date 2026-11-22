@@ -1,1 +1,63 @@
-{}
+{
+  "bell": {
+    "title": "اعلان‌ها",
+    "ariaUnread_one": "اعلان‌ها ({{count, number}} خوانده‌نشده)",
+    "ariaUnread_other": "اعلان‌ها ({{count, number}} خوانده‌نشده)"
+  },
+  "tabs": {
+    "all": "همه",
+    "unread": "خوانده‌نشده",
+    "mentions": "اشاره‌ها",
+    "assigned": "واگذارشده",
+    "activity": "فعالیت تسک‌ها",
+    "filterAria": "پالایه اعلان"
+  },
+  "search": {
+    "placeholder": "جست‌وجوی اعلان‌ها…",
+    "aria": "جست‌وجوی اعلان‌ها"
+  },
+  "groups": {
+    "today": "امروز",
+    "yesterday": "دیروز",
+    "thisWeek": "این هفته",
+    "earlier": "پیش‌تر"
+  },
+  "pinned": {
+    "title": "سنجاق‌شده"
+  },
+  "actions": {
+    "markAllRead": "علامت‌گذاری همه به‌عنوان خوانده‌شده",
+    "reply": "پاسخ",
+    "replyTitle": "پاسخ در گفت‌وگو",
+    "reschedule": "زمان‌بندی دوباره",
+    "rescheduleTitle": "زمان‌بندی دوبارهٔ تسک",
+    "viewTask": "نمایش تسک",
+    "viewTaskTitle": "باز کردن تسک",
+    "pin": "سنجاق",
+    "unpin": "برداشتن سنجاق",
+    "pinTitle": "سنجاق کردن اعلان",
+    "unpinTitle": "برداشتن سنجاق اعلان"
+  },
+  "batch": {
+    "moreAria_one": "{{count, number}} مورد دیگر در این گروه",
+    "moreAria_other": "{{count, number}} مورد دیگر در این گروه",
+    "showMore_one": "نمایش {{count, number}} مورد دیگر",
+    "showMore_other": "نمایش {{count, number}} مورد دیگر"
+  },
+  "list": {
+    "loadMore_one": "بارگذاری بیشتر ({{count, number}} باقی‌مانده)",
+    "loadMore_other": "بارگذاری بیشتر ({{count, number}} باقی‌مانده)"
+  },
+  "empty": {
+    "noMatches": "موردی مطابقت ندارد",
+    "caughtUp": "همه‌چیز مرتب است",
+    "hint": "واگذاری‌ها، اشاره‌ها و درخواست‌های بازبینی اینجا نمایش داده می‌شوند."
+  },
+  "error": {
+    "loadFailed": "بارگذاری اعلان‌ها ممکن نشد.",
+    "retry": "تلاش دوباره"
+  },
+  "row": {
+    "unread": "خوانده‌نشده"
+  }
+}

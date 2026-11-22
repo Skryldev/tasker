@@ -149,8 +149,8 @@ pub struct Task {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub resolved_at: Option<i64>,
     pub due_date: Option<String>,
-    /// Hard, non-negotiable cutoff (Phase 12 WS3). Distinct from due_date;
-    /// app enforces deadline >= due_date when both are set.
+    /// Hard, non-negotiable cutoff (Phase 12 WS3). Distinct from `due_date`;
+    /// app enforces deadline >= `due_date` when both are set.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub deadline: Option<String>,
     pub position: f64,
@@ -583,7 +583,7 @@ pub struct CreateTaskRequest {
     pub reporter_id: Option<String>,
     #[serde(default)]
     pub due_date: Option<String>,
-    /// Hard cutoff (Phase 12 WS3); must be >= due_date when both are set.
+    /// Hard cutoff (Phase 12 WS3); must be >= `due_date` when both are set.
     #[serde(default)]
     pub deadline: Option<String>,
     #[serde(default)]
@@ -649,14 +649,13 @@ pub(crate) async fn create_task_inner(
         body.due_date.as_deref(),
         body.deadline.as_deref(),
     )?;
-    if let (Some(dd), Some(dl)) = (&input.due_date, &input.deadline) {
-        if dl < dd {
+    if let (Some(dd), Some(dl)) = (&input.due_date, &input.deadline)
+        && dl < dd {
             return Err(AppError::validation(
                 "deadline",
                 "deadline must be on or after the due date",
             ));
         }
-    }
     // New work always starts in an actionable state: reaching `resolved`,
     // `in_review` or `closed` requires the corresponding lifecycle transition
     // (resolve by the assignee, submission and acceptance by the reporter).
@@ -1352,7 +1351,7 @@ pub struct UpdateTaskRequest {
     pub reporter_id: Option<String>,
     #[serde(default)]
     pub due_date: Option<String>,
-    /// Hard cutoff (Phase 12 WS3); must be >= due_date when both are set.
+    /// Hard cutoff (Phase 12 WS3); must be >= `due_date` when both are set.
     #[serde(default)]
     pub deadline: Option<String>,
     #[serde(default)]
@@ -1744,14 +1743,13 @@ async fn update_task(
         body.due_date.as_deref().or(task.due_date.as_deref()),
         body.deadline.as_deref().or(task.deadline.as_deref()),
     )?;
-    if let (Some(dd), Some(dl)) = (&input.due_date, &input.deadline) {
-        if dl < dd {
+    if let (Some(dd), Some(dl)) = (&input.due_date, &input.deadline)
+        && dl < dd {
             return Err(AppError::validation(
                 "deadline",
                 "deadline must be on or after the due date",
             ));
         }
-    }
 
     // Assignee rules: privileged roles assign freely; plain members may only
     // claim a task for themselves. Clearing an assignment is allowed when the
@@ -2081,8 +2079,10 @@ async fn run_transition(
         if !open_blockers.is_empty() {
             let override_given = reason.is_some();
             if !override_given {
-                let titles: Vec<String> =
-                    open_blockers.iter().map(|(_, t)| format!("\"{t}\"")).collect();
+                let titles: Vec<String> = open_blockers
+                    .iter()
+                    .map(|(_, t)| format!("\"{t}\""))
+                    .collect();
                 return Err(AppError::Conflict(format!(
                     "this task is blocked by {} open dependenc{}: {}; provide an override reason to close it anyway",
                     open_blockers.len(),
@@ -2261,59 +2261,56 @@ async fn set_task_position(
         return Err(AppError::Conflict("archived projects are read-only".into()));
     }
 
-    let new_position = match body.before_task_id.as_deref().filter(|s| !s.is_empty()) {
-        Some(before_id) => {
-            let mut args = Args::new();
-            args.s(before_id).s(&task.project_id).s(&task.status);
-            let row = conn
-                .fetch_optional(
-                    "SELECT position, created_at, id FROM tasks                      WHERE id = ? AND project_id = ? AND status = ?",
-                    args,
-                )
-                .await?
-                .ok_or_else(|| {
-                    AppError::validation(
-                        "before_task_id",
-                        "the reference task must be in the same status column",
-                    )
-                })?;
-            let before_pos: f64 = row.try_get("position")?;
-            if before_id == task_id {
-                return Err(AppError::validation(
+    let new_position = if let Some(before_id) = body.before_task_id.as_deref().filter(|s| !s.is_empty()) {
+        let mut args = Args::new();
+        args.s(before_id).s(&task.project_id).s(&task.status);
+        let row = conn
+            .fetch_optional(
+                "SELECT position, created_at, id FROM tasks                      WHERE id = ? AND project_id = ? AND status = ?",
+                args,
+            )
+            .await?
+            .ok_or_else(|| {
+                AppError::validation(
                     "before_task_id",
-                    "a task cannot be placed before itself",
-                ));
-            }
-            // Position of the sibling above the reference (or 0 when the
-            // reference is the first row): midpoint insertion.
-            let mut upper_args = Args::new();
-            upper_args
-                .s(&task.project_id)
-                .s(&task.status)
-                .f(before_pos)
-                .s(before_id);
-            let upper = conn
-                .fetch_optional(
-                    "SELECT position FROM tasks                      WHERE project_id = ? AND status = ? AND position < ? AND id != ?                      ORDER BY position DESC, created_at DESC, id DESC LIMIT 1",
-                    upper_args,
+                    "the reference task must be in the same status column",
                 )
-                .await?
-                .map_or(0.0, |r| r.try_get::<f64, _>("position").unwrap_or(0.0));
-            (upper + before_pos) / 2.0
+            })?;
+        let before_pos: f64 = row.try_get("position")?;
+        if before_id == task_id {
+            return Err(AppError::validation(
+                "before_task_id",
+                "a task cannot be placed before itself",
+            ));
         }
-        None => {
-            let mut args = Args::new();
-            args.s(&task.project_id).s(&task.status).s(&task_id);
-            let row = conn
-                .fetch_optional(
-                    "SELECT COALESCE(MAX(position), 0) AS max_pos FROM tasks                      WHERE project_id = ? AND status = ? AND id != ?",
-                    args,
-                )
-                .await?;
-            row.map_or(1024.0, |r| {
-                r.try_get::<f64, _>("max_pos").unwrap_or(0.0) + 1024.0
-            })
-        }
+        // Position of the sibling above the reference (or 0 when the
+        // reference is the first row): midpoint insertion.
+        let mut upper_args = Args::new();
+        upper_args
+            .s(&task.project_id)
+            .s(&task.status)
+            .f(before_pos)
+            .s(before_id);
+        let upper = conn
+            .fetch_optional(
+                "SELECT position FROM tasks                      WHERE project_id = ? AND status = ? AND position < ? AND id != ?                      ORDER BY position DESC, created_at DESC, id DESC LIMIT 1",
+                upper_args,
+            )
+            .await?
+            .map_or(0.0, |r| r.try_get::<f64, _>("position").unwrap_or(0.0));
+        f64::midpoint(upper, before_pos)
+    } else {
+        let mut args = Args::new();
+        args.s(&task.project_id).s(&task.status).s(&task_id);
+        let row = conn
+            .fetch_optional(
+                "SELECT COALESCE(MAX(position), 0) AS max_pos FROM tasks                      WHERE project_id = ? AND status = ? AND id != ?",
+                args,
+            )
+            .await?;
+        row.map_or(1024.0, |r| {
+            r.try_get::<f64, _>("max_pos").unwrap_or(0.0) + 1024.0
+        })
     };
 
     let mut args = Args::new();

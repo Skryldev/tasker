@@ -15,7 +15,16 @@
     "markResolved": "Mark resolved",
     "submitForReview": "Submit for review",
     "acceptClose": "Accept & Close",
-    "reject": "Reject",
+    "reject": {
+      "title": "Reject this work?",
+      "desc": "The task returns to In Progress and the assignee is notified with your reason.",
+      "reasonLabel": "Reason",
+      "reasonPlaceholder": "What needs to change before this can be accepted?",
+      "reasonRequired": "A rejection reason is required.",
+      "cancel": "Cancel",
+      "rejecting": "Rejecting…",
+      "confirm": "Reject & send back"
+    },
     "overlapWarning": "This task has overlapping assignee and reporter; the workflow needs distinct users.",
     "aria": {
       "menu": "Status: {{status}}. Open transition menu"
@@ -48,16 +57,6 @@
       "cancel": "Cancel",
       "closing": "Closing…",
       "closeWithOverride": "Close with override"
-    },
-    "reject": {
-      "title": "Reject this work?",
-      "desc": "The task returns to In Progress and the assignee is notified with your reason.",
-      "reasonLabel": "Reason",
-      "reasonPlaceholder": "What needs to change before this can be accepted?",
-      "reasonRequired": "A rejection reason is required.",
-      "cancel": "Cancel",
-      "rejecting": "Rejecting…",
-      "confirm": "Reject & send back"
     }
   },
   "priority": {
@@ -164,7 +163,7 @@
     "rejectedWithNote": "Rejected — \"{{note}}\"",
     "subtasks": {
       "aria": "Subtasks",
-      "title": "Subtasks ({{count}})"
+      "title": "Subtasks ({{count, number}})"
     },
     "description": {
       "editAria": "Edit description",
@@ -172,7 +171,7 @@
     },
     "comments": {
       "aria": "Comments",
-      "title": "Comments ({{count}})",
+      "title": "Comments ({{count, number}})",
       "locked": "This task is closed; commenting is disabled."
     },
     "checklist": {
@@ -187,15 +186,15 @@
     },
     "attachments": {
       "aria": "Attachments",
-      "title": "Attachments ({{count}})",
+      "title": "Attachments ({{count, number}})",
       "uploadAria": "Upload attachment",
       "emptyReadOnly": "No files were attached.",
       "empty": "Drop in files via the + button above.",
       "deleteAria": "Delete {{name}}"
     },
     "deleteReplies": {
-      "title_one": "Delete this comment and its {{count}} reply?",
-      "title_other": "Delete this comment and its {{count}} replies?",
+      "title_one": "Delete this comment and its {{count, number}} reply?",
+      "title_other": "Delete this comment and its {{count, number}} replies?",
       "desc": "Deleting the parent removes its replies too. This cannot be undone.",
       "confirm": "Delete all"
     },
@@ -240,7 +239,7 @@
       "someone": "Someone",
       "none": "none",
       "empty": "No activity yet.",
-      "showAll": "Show all {{count}} events"
+      "showAll": "Show all {{count, number}} events"
     },
     "page": {
       "unavailableTitle": "This task is no longer available",
@@ -294,7 +293,7 @@
       "ariaUnassigned": "{{title}} {{priority}} priority unassigned",
       "deadlineTitle": "Deadline {{date}}",
       "unassigned": "Unassigned",
-      "subtasksTitle": "{{closed}} of {{total}} subtasks closed"
+      "subtasksTitle": "{{closed, number}} of {{total, number}} subtasks closed"
     },
     "column": {
       "aria": "{{status}} column",
@@ -321,16 +320,16 @@
       "due": "Due"
     },
     "due": {
-      "overdueDays": "{{days}}d overdue",
+      "overdueDays": "{{days, number}}d overdue",
       "today": "Due today",
       "tomorrow": "Tomorrow",
-      "inDays": "in {{days}}d",
+      "inDays": "in {{days, number}}d",
       "title": "Due {{date}}"
     },
     "deadlineTitle": "Deadline {{date}}",
     "selectedAria": "Selected task",
-    "subtasksTitle": "{{closed}} of {{total}} subtasks closed",
-    "showing": "Showing {{count}} of {{total}} tasks"
+    "subtasksTitle": "{{closed, number}} of {{total, number}} subtasks closed",
+    "showing": "Showing {{count, number}} of {{total, number}} tasks"
   },
   "badges": {
     "priorityTitle": "Priority: {{priority}}"
@@ -338,14 +337,14 @@
   "deps": {
     "aria": "Dependencies",
     "title": "Dependencies",
-    "openBlockers_one": "{{count}} open blocker",
-    "openBlockers_other": "{{count}} open blockers",
+    "openBlockers_one": "{{count, number}} open blocker",
+    "openBlockers_other": "{{count, number}} open blockers",
     "graph": "Graph",
     "add": "Add",
     "link": "Link",
     "none": "No dependencies.",
-    "dependsOn": "Depends on ({{count}})",
-    "blocking": "Other tasks waiting on this ({{count}})",
+    "dependsOn": "Depends on ({{count, number}})",
+    "blocking": "Other tasks waiting on this ({{count, number}})",
     "atRisk": "At Risk",
     "mustFinishFirst": "must finish first",
     "waitsOnThis": "waits on this",
@@ -422,8 +421,8 @@
     "deadlineTitle": "Deadline {{date}}",
     "reschedule": {
       "title": "Reschedule this task?",
-      "desc_one": "\"{{title}}\" moves {{direction}} by {{count}} day.",
-      "desc_other": "\"{{title}}\" moves {{direction}} by {{count}} days.",
+      "desc_one": "\"{{title}}\" moves {{direction}} by {{count, number}} day.",
+      "desc_other": "\"{{title}}\" moves {{direction}} by {{count, number}} days.",
       "later": "later",
       "earlier": "earlier",
       "confirm": "Reschedule",
@@ -437,8 +436,8 @@
   },
   "comments": {
     "repliesTo": "Replies to {{name}}",
-    "showMore_one": "Show {{count}} more reply",
-    "showMore_other": "Show {{count}} more replies",
+    "showMore_one": "Show {{count, number}} more reply",
+    "showMore_other": "Show {{count, number}} more replies",
     "reply": "Reply",
     "cancel": "Cancel",
     "edited": "(edited)",
@@ -521,7 +520,9 @@
       "updated": "Template updated",
       "created": "Template created",
       "deleted": "Template deleted",
-      "deleteFailed": "Could not delete template"
+      "deleteFailed": "Could not delete template",
+      "createdFromTemplate": "Task created from template",
+      "createFailed": "Could not create task"
     },
     "use": "Use",
     "useDialog": {
@@ -530,8 +531,8 @@
       "titleLabel": "Title",
       "descriptionLabel": "Description",
       "priorityLabel": "Priority",
-      "labelsAttached_one": "{{count}} label will be attached.",
-      "labelsAttached_other": "{{count}} labels will be attached.",
+      "labelsAttached_one": "{{count, number}} label will be attached.",
+      "labelsAttached_other": "{{count, number}} labels will be attached.",
       "creating": "Creating…",
       "create": "Create task"
     }
@@ -568,7 +569,7 @@
     },
     "deltaNew": "new",
     "noPrevData": "no previous-window data",
-    "throughputDelta": "{{pct}} vs previous {{days}} days",
+    "throughputDelta": "{{pct}} vs previous {{days, number}} days",
     "kpi": {
       "throughput": "Throughput",
       "cycle": "Cycle time",
@@ -625,7 +626,7 @@
       "overdue": "Overdue",
       "total": "Total"
     },
-    "countTitle": "{{count}} {{status}} for {{name}}",
+    "countTitle": "{{count, number}} {{status}} for {{name}}",
     "unassigned": "Unassigned"
   },
   "capacity": {
@@ -659,6 +660,15 @@
       "dueThisMonth": "Due this month",
       "capacity": "Capacity",
       "utilization": "Utilization"
-    }
+    },
+    "noMembers": "No members to measure",
+    "noOpenTasks": "No open tasks",
+    "colMember": "Member",
+    "colOpen": "Open",
+    "colOverdue": "Overdue",
+    "colDueWeek": "Due this week",
+    "colDueMonth": "Due this month",
+    "colCapacity": "Capacity",
+    "colUtilization": "Utilization"
   }
 }

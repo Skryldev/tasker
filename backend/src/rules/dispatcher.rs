@@ -50,6 +50,20 @@ pub async fn run_once(
     semaphore: &Arc<Semaphore>,
 ) -> Result<usize, crate::error::AppError> {
     let now = util::now_ms();
+    // Durable scheduler materialization (Increment 20) runs FIRST in each
+    // poll cycle: due occurrences become domain events + executions + outbox
+    // intents through the standard pipeline, then the claim batch below
+    // delivers them. One pipeline, one worker.
+    match super::scheduler::run_once(db, config, worker_id, metrics).await {
+        Ok(n) if n > 0 => {
+            tracing::debug!(worker_id, schedules = n, "scheduler processed due schedules");
+        }
+        Ok(_) => {}
+        Err(err) => {
+            // A scheduler failure must not starve intent delivery.
+            tracing::warn!(worker_id, error = %err, "scheduler cycle failed");
+        }
+    }
     // Recover crashed claims before claiming, with explicit observability:
     // a persistent nonzero recovery count is the crash-loop signal.
     let recovered = {

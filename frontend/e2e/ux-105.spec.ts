@@ -122,7 +122,7 @@ test("keyboard shortcuts: C, /, G+T, ?", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Keyboard shortcuts" })).toBeEnabled();
   await page.keyboard.press("g");
   await page.keyboard.press("t");
-  await expect(page).toHaveURL(/\/$|\/\?team=/);
+  await expect(page).toHaveURL(/\/(fa|en|fr)(\/|\?|$)/);
   await expect(page.getByRole("heading", { name: "My Tasks" })).toBeVisible();
 
   // "?" opens the cheatsheet.

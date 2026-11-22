@@ -1,0 +1,89 @@
+{
+  "title": "یکپارچه‌سازی‌ها",
+  "create": "یکپارچه‌سازی جدید",
+  "createTitle": "ایجاد یکپارچه‌سازی",
+  "noTeam": "برای مدیریت یکپارچه‌سازی‌ها یک تیم انتخاب کنید.",
+  "empty": "هنوز یکپارچه‌سازی‌ای پیکربندی نشده است.",
+  "name": "نام",
+  "provider": "ارائه‌دهنده",
+  "status": "وضعیت",
+  "secretVersion": "نسخه رمز",
+  "webhookUrl": "نشانی وب‌هوک",
+  "confirmArchive": "بایگانی این یکپارچه‌سازی؟ یکپارچه‌سازی‌های بایگانی‌شده فقط‌خواندنی هستند و قابل فعال‌سازی مجدد نیستند.",
+  "cancel": "انصراف",
+  "done": "انجام شد",
+  "states": {
+    "enabled": "فعال",
+    "disabled": "غیرفعال",
+    "archived": "بایگانی‌شده",
+    "revoked": "رمز لغو شده"
+  },
+  "actions": {
+    "disable": "غیرفعال‌سازی",
+    "enable": "فعال‌سازی",
+    "rotateSecret": "چرخش رمز",
+    "revokeSecret": "لغو رمز",
+    "reProvision": "صدور مجدد رمز",
+    "sync": "همگام‌سازی مخزن‌ها",
+    "archive": "بایگانی",
+    "replay": "ارسال مجدد"
+  },
+  "deliveries": {
+    "title": "تحویل‌های وب‌هوک",
+    "allStatuses": "همه وضعیت‌ها",
+    "empty": "هنوز تحویلی ثبت نشده است.",
+    "deliveryId": "شناسه تحویل",
+    "event": "رویداد",
+    "status": "وضعیت",
+    "attempts": "تلاش‌ها",
+    "lastError": "آخرین خطا",
+    "prev": "قبلی",
+    "next": "بعدی"
+  },
+  "statuses": {
+    "pending": "در انتظار",
+    "processing": "در حال پردازش",
+    "processed": "پردازش‌شده",
+    "retryable_failed": "برنامه‌ریزی تلاش مجدد",
+    "dead_letter": "نامه مرده",
+    "unsupported": "پشتیبانی‌نشده"
+  },
+  "secret": {
+    "title": "رمز وب‌هوک",
+    "warning": "این رمز فقط یک بار نمایش داده می‌شود — اکنون آن را در تنظیمات وب‌هوک ارائه‌دهنده ذخیره کنید. بعداً قابل بازیابی نیست.",
+    "copy": "کپی"
+  },
+  "replay": {
+    "title": "ارسال مجدد تحویل",
+    "confirmPrefix": "ارسال مجدد تحویل نامه‌مرده",
+    "reasonPlaceholder": "دلیل (اختیاری، در گزارش حسابرسی ثبت می‌شود)"
+  },
+  "development": {
+    "title": "توسعه",
+    "empty": "هنوز فعالیت توسعه‌ای پیوند خورده است.",
+    "pr": "درخواست ادغام",
+    "merged": "ادغام‌شده",
+    "workflow": "گردش‌کار",
+    "release": "انتشار",
+    "prerelease": "پیش‌انتشار",
+    "openExternal": "مشاهده در ارائه‌دهنده",
+    "conclusion.success": "موفق",
+    "conclusion.failure": "ناموفق",
+    "conclusion.cancelled": "لغو شده",
+    "conclusion.timed_out": "خارج از زمان",
+    "conclusion.skipped": "رد شده",
+    "conclusion.neutral": "خنثی",
+    "conclusion.unknown": "نامعلوم"
+  },
+  "analytics": {
+    "prCreated": "درخواست‌های ادغام ایجادشده",
+    "prMerged": "درخواست‌های ادغام‌شده",
+    "prOpen": "درخواست‌های باز",
+    "mergeTime": "زمان ادغام",
+    "median": "میانه",
+    "ciSuccessRate": "نرخ موفقیت CI",
+    "releasesPublished": "انتشارهای منتشرشده",
+    "tasksLinked": "تسک‌های با PR پیوندی",
+    "withMergedPr": "با PR ادغام‌شده"
+  }
+}

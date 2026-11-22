@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useTeams } from "@/api/hooks";
+import { stripLocalePrefix } from "@/i18n/locale";
 
 /**
  * Bug 3 (Phase 12.5): the URL is the single source of truth for the active
@@ -98,7 +99,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   // it still exists, else the first team. A URL that names a team is never
   // overridden — it is the authority (Bug 3).
   useEffect(() => {
-    if (window.location.pathname === "/teams/new") return;
+    if (stripLocalePrefix(window.location.pathname) === "/teams/new") return;
     if (requested) {
       writeLastTeamId(requested);
       return;

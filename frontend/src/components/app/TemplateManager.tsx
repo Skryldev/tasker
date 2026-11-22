@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileStack, Plus, Trash2, Wand2 } from "lucide-react";
@@ -22,7 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
-import { PRIORITIES, PRIORITY_LABELS } from "@/lib/utils";
+import { PRIORITIES, priorityKey } from "@/lib/utils";
 import { useLabels } from "@/api/hooks";
 import { useWorkspace } from "@/lib/workspace";
 
@@ -47,6 +48,7 @@ const EMPTY: TemplateFormState = {
 /** Project task template manager (Manager+): reusable defaults for new tasks.
  *  Templates are snapshots — editing one never changes created tasks. */
 export function TemplateManager({ projectId }: { projectId: string }) {
+  const { t } = useTranslation("tasks");
   const { myRole } = useWorkspace();
   const labels = useLabels(projectId);
   const qc = useQueryClient();
@@ -80,24 +82,24 @@ export function TemplateManager({ projectId }: { projectId: string }) {
         : api.createTemplate(projectId, body);
     },
     onSuccess: () => {
-      push("success", editing ? "Template updated" : "Template created");
+      push("success", editing ? t("templates.toast.updated") : t("templates.toast.created"));
       setEditorOpen(false);
       setEditing(null);
       setForm(EMPTY);
       invalidate();
     },
     onError: (err) =>
-      setError(err instanceof ApiError ? err.message : "Could not save the template."),
+      setError(err instanceof ApiError ? err.message : t("templates.saveError")),
   });
 
   const remove = useMutation({
     mutationFn: (id: string) => api.deleteTemplate(id),
     onSuccess: () => {
-      push("info", "Template deleted");
+      push("info", t("templates.toast.deleted"));
       invalidate();
     },
     onError: (err) =>
-      push("error", "Could not delete template", err instanceof Error ? err.message : undefined),
+      push("error", t("templates.toast.deleteFailed"), err instanceof Error ? err.message : undefined),
   });
 
   const openEditor = (template: TaskTemplate | null) => {
@@ -118,28 +120,27 @@ export function TemplateManager({ projectId }: { projectId: string }) {
   };
 
   const submit = () => {
-    if (!form.name.trim()) return setError("Template name is required.");
-    if (!form.default_title.trim()) return setError("Default title is required.");
+    if (!form.name.trim()) return setError(t("templates.errors.nameRequired"));
+    if (!form.default_title.trim()) return setError(t("templates.errors.titleRequired"));
     setError(null);
     save.mutate();
   };
 
   return (
-    <section aria-label="Task templates" className="mt-8" data-testid="template-manager">
+    <section aria-label={t("templates.aria")} className="mt-8" data-testid="template-manager">
       {confirmElement}
       <div className="mb-3 flex items-center justify-between">
         <div>
           <h2 className="flex items-center gap-1.5 text-sm font-semibold">
-            <FileStack className="h-4 w-4" /> Task templates
+            <FileStack className="h-4 w-4" /> {t("templates.title")}
           </h2>
           <p className="text-xs text-muted-foreground">
-            Reusable defaults for new tasks. Editing a template never changes
-            tasks created from it.
+            {t("templates.desc")}
           </p>
         </div>
         {canManage ? (
           <Button size="sm" variant="outline" onClick={() => openEditor(null)} data-testid="create-template">
-            <Plus /> New template
+            <Plus /> {t("templates.newTemplate")}
           </Button>
         ) : null}
       </div>
@@ -147,7 +148,7 @@ export function TemplateManager({ projectId }: { projectId: string }) {
       {templates.isLoading ? (
         <Skeleton className="h-16 w-full" />
       ) : (templates.data?.items.length ?? 0) === 0 ? (
-        <p className="text-xs text-muted-foreground">No templates yet.</p>
+        <p className="text-xs text-muted-foreground">{t("templates.empty")}</p>
       ) : (
         <ul className="flex flex-col gap-2" data-testid="template-list">
           {templates.data!.items.map((template) => (
@@ -159,28 +160,28 @@ export function TemplateManager({ projectId }: { projectId: string }) {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{template.name}</p>
                 <p className="truncate text-2xs text-muted-foreground">
-                  {template.default_title} · {PRIORITY_LABELS[
-                    template.default_priority as keyof typeof PRIORITY_LABELS
-                  ] ?? template.default_priority}
-                  {template.default_description ? " · with description" : ""}
+                  {template.default_title} · {(PRIORITIES as readonly string[]).includes(template.default_priority)
+                    ? t(priorityKey(template.default_priority))
+                    : template.default_priority}
+                  {template.default_description ? t("templates.withDescription") : ""}
                 </p>
               </div>
               <TemplateUseButton template={template} />
               {canManage ? (
                 <>
                   <Button variant="ghost" size="sm" onClick={() => openEditor(template)}>
-                    Edit
+                    {t("templates.edit")}
                   </Button>
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    aria-label={`Delete ${template.name}`}
+                    aria-label={t("templates.deleteAria", { name: template.name })}
                     className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                     onClick={() =>
                       confirm({
-                        title: "Delete this template?",
-                        description: `"${template.name}" is permanently removed.`,
-                        confirmLabel: "Delete template",
+                        title: t("templates.confirm.title"),
+                        description: t("templates.confirm.desc", { name: template.name }),
+                        confirmLabel: t("templates.confirm.confirmLabel"),
                         action: () => remove.mutate(template.id),
                       })
                     }
@@ -197,10 +198,9 @@ export function TemplateManager({ projectId }: { projectId: string }) {
       <Dialog open={editorOpen} onOpenChange={setEditorOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editing ? "Edit template" : "New template"}</DialogTitle>
+            <DialogTitle>{editing ? t("templates.editor.editTitle") : t("templates.newTemplate")}</DialogTitle>
             <DialogDescription>
-              Defaults applied when a member starts a task from this template.
-              All task validation still applies at creation time.
+              {t("templates.editor.desc")}
             </DialogDescription>
           </DialogHeader>
           <form
@@ -213,37 +213,37 @@ export function TemplateManager({ projectId }: { projectId: string }) {
             data-testid="template-form"
           >
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="template-name">Template name</Label>
+              <Label htmlFor="template-name">{t("templates.form.name")}</Label>
               <Input
                 id="template-name"
                 value={form.name}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                placeholder="e.g. Bug report"
+                placeholder={t("templates.form.namePlaceholder")}
                 autoFocus
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="template-title">Default task title</Label>
+              <Label htmlFor="template-title">{t("templates.form.defaultTitle")}</Label>
               <Input
                 id="template-title"
                 value={form.default_title}
                 onChange={(e) => setForm((f) => ({ ...f, default_title: e.target.value }))}
-                placeholder="[Bug] "
+                placeholder={t("templates.form.titlePlaceholder")}
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="template-description">Default description</Label>
+              <Label htmlFor="template-description">{t("templates.form.defaultDescription")}</Label>
               <Textarea
                 id="template-description"
                 value={form.default_description}
                 onChange={(e) => setForm((f) => ({ ...f, default_description: e.target.value }))}
-                placeholder="Pre-filled description (editable per task)"
+                placeholder={t("templates.form.descriptionPlaceholder")}
                 rows={3}
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="template-priority">Default priority</Label>
+                <Label htmlFor="template-priority">{t("templates.form.defaultPriority")}</Label>
                 <Select
                   value={form.default_priority}
                   onValueChange={(v) =>
@@ -256,14 +256,14 @@ export function TemplateManager({ projectId }: { projectId: string }) {
                   <SelectContent>
                     {PRIORITIES.map((p) => (
                       <SelectItem key={p} value={p}>
-                        {PRIORITY_LABELS[p]}
+                        {t(priorityKey(p))}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label>Default labels</Label>
+                <Label>{t("templates.form.defaultLabels")}</Label>
                 <div className="flex flex-wrap gap-1.5" data-testid="template-label-picker">
                   {(labels.data?.items ?? []).map((label) => {
                     const active = form.label_ids.includes(label.id);
@@ -300,10 +300,10 @@ export function TemplateManager({ projectId }: { projectId: string }) {
             {error ? <p className="text-2xs text-destructive" role="alert">{error}</p> : null}
             <DialogFooter>
               <Button variant="outline" onClick={() => setEditorOpen(false)}>
-                Cancel
+                {t("templates.cancel")}
               </Button>
               <Button type="submit" disabled={save.isPending} data-testid="template-submit">
-                {save.isPending ? "Saving…" : editing ? "Save changes" : "Create template"}
+                {save.isPending ? t("templates.saving") : editing ? t("templates.saveChanges") : t("templates.create")}
               </Button>
             </DialogFooter>
           </form>
@@ -316,6 +316,7 @@ export function TemplateManager({ projectId }: { projectId: string }) {
 /** Opens the standard TaskDialog pre-filled from the template. The created
  *  task is a fully independent, normally validated task. */
 function TemplateUseButton({ template }: { template: TaskTemplate }) {
+  const { t } = useTranslation("tasks");
   const { push } = useToast();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -329,14 +330,14 @@ function TemplateUseButton({ template }: { template: TaskTemplate }) {
         label_ids: values.label_ids.length > 0 ? values.label_ids : undefined,
       }),
     onSuccess: () => {
-      push("success", "Task created from template");
+      push("success", t("templates.toast.createdFromTemplate"));
       void qc.invalidateQueries({ queryKey: ["tasks"] });
       void qc.invalidateQueries({ queryKey: ["board"] });
       void qc.invalidateQueries({ queryKey: ["my-tasks"] });
       setOpen(false);
     },
     onError: (err) =>
-      push("error", "Could not create task", err instanceof ApiError ? err.message : undefined),
+      push("error", t("templates.toast.createFailed"), err instanceof ApiError ? err.message : undefined),
   });
 
   const [title, setTitle] = useState(template.default_title);
@@ -348,14 +349,14 @@ function TemplateUseButton({ template }: { template: TaskTemplate }) {
   return (
     <>
       <Button variant="ghost" size="sm" onClick={() => setOpen(true)} data-testid={`use-template-${template.id}`}>
-        <Wand2 /> Use
+        <Wand2 /> {t("templates.use")}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>New task from “{template.name}”</DialogTitle>
+            <DialogTitle>{t("templates.useDialog.title", { name: template.name })}</DialogTitle>
             <DialogDescription>
-              Pre-filled from the template — edit freely before creating.
+              {t("templates.useDialog.desc")}
             </DialogDescription>
           </DialogHeader>
           <form
@@ -369,11 +370,11 @@ function TemplateUseButton({ template }: { template: TaskTemplate }) {
             data-testid="use-template-form"
           >
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="use-title">Title</Label>
+              <Label htmlFor="use-title">{t("templates.useDialog.titleLabel")}</Label>
               <Input id="use-title" value={title} onChange={(e) => setTitle(e.target.value)} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="use-description">Description</Label>
+              <Label htmlFor="use-description">{t("templates.useDialog.descriptionLabel")}</Label>
               <Textarea
                 id="use-description"
                 value={description}
@@ -382,7 +383,7 @@ function TemplateUseButton({ template }: { template: TaskTemplate }) {
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="use-priority">Priority</Label>
+              <Label htmlFor="use-priority">{t("templates.useDialog.priorityLabel")}</Label>
               <Select
                 value={priority}
                 onValueChange={(v) => setPriority(v as Priority)}
@@ -393,7 +394,7 @@ function TemplateUseButton({ template }: { template: TaskTemplate }) {
                 <SelectContent>
                   {PRIORITIES.map((p) => (
                     <SelectItem key={p} value={p}>
-                      {PRIORITY_LABELS[p]}
+                      {t(priorityKey(p))}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -401,16 +402,15 @@ function TemplateUseButton({ template }: { template: TaskTemplate }) {
             </div>
             {template.label_ids.length > 0 ? (
               <p className="text-2xs text-muted-foreground">
-                {template.label_ids.length} label{template.label_ids.length === 1 ? "" : "s"} will be
-                attached.
+                {t("templates.useDialog.labelsAttached", { count: template.label_ids.length })}
               </p>
             ) : null}
             <DialogFooter>
               <Button variant="outline" onClick={() => setOpen(false)}>
-                Cancel
+                {t("templates.cancel")}
               </Button>
               <Button type="submit" disabled={create.isPending || !title.trim()} data-testid="use-template-submit">
-                {create.isPending ? "Creating…" : "Create task"}
+                {create.isPending ? t("templates.useDialog.creating") : t("templates.useDialog.create")}
               </Button>
             </DialogFooter>
           </form>

@@ -26,19 +26,11 @@ use tasker::integrations::store;
 use tasker::integrations::webhook::worker;
 use tasker::state::AppState;
 
+#[path = "common_db.rs"]
+mod common_db;
+
 const SECRET: &str = "gl-webhook-secret-1";
 const TEST_KEY: &[u8] = &[19u8; 32];
-
-fn test_db_urls() -> Vec<(String, String)> {
-    vec![(
-        "sqlite".to_string(),
-        format!(
-            "sqlite:{}/{}",
-            std::env::temp_dir().display(),
-            Uuid::now_v7()
-        ),
-    )]
-}
 
 fn test_config(database_url: String) -> Config {
     Config {
@@ -283,7 +275,7 @@ async fn fetch_domain_event(db: &Database, delivery_row_id: &str) -> Option<sqlx
     .expect("fetch domain event")
 }
 
-/// Drain claim cycles until the delivery is terminal (SQLite contention
+/// Drain claim cycles until the delivery is terminal (`SQLite` contention
 /// retries converge on DB truth).
 async fn run_until_terminal(
     app: &TestApp,
@@ -309,13 +301,13 @@ async fn run_until_terminal(
         )
         .await
         .unwrap_or(0);
-        if let Some(row) = fetch_delivery(&app.db, integration_id, delivery_id).await {
-            if matches!(
+        if let Some(row) = fetch_delivery(&app.db, integration_id, delivery_id).await
+            && matches!(
                 row.status.as_str(),
                 "processed" | "unsupported" | "dead_letter"
-            ) {
-                return row;
-            }
+            )
+        {
+            return row;
         }
         if claimed == 0 {
             tokio::time::sleep(std::time::Duration::from_millis(20)).await;
@@ -328,7 +320,7 @@ async fn run_until_terminal(
 
 #[tokio::test]
 async fn gitlab_webhook_end_to_end_matrix() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let suffix = Uuid::now_v7().simple().to_string();
         let integration_id = seed_gitlab_integration(&app, &suffix).await;

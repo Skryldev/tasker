@@ -18,10 +18,12 @@
 //! events enter the shared `domain_events` store with
 //! `origin = 'integration'` (see `rules::events::EventOrigin`).
 
+pub mod analytics;
 pub mod api;
 pub mod credentials;
 pub mod github;
 pub mod gitlab;
+pub mod links;
 pub mod store;
 pub mod webhook;
 
@@ -82,6 +84,9 @@ pub mod limits {
     /// Maximum webhook verification secret length (GitHub secrets up to 255
     /// chars; GitLab tokens similar) — enforced on provisioning/rotation.
     pub const WEBHOOK_SECRET_MAX_CHARS: usize = 255;
+    /// Maximum GitHub App private key (PEM) length — matches the encrypted
+    /// storage column (VARCHAR(5000) on `MySQL`, migration 0025).
+    pub const APP_PRIVATE_KEY_MAX_CHARS: usize = 5000;
 }
 
 /// Validate and normalize an integration name (trimmed, 1–120 characters).

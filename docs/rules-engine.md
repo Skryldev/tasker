@@ -613,3 +613,47 @@ Rules Engine's team scoping and `origin` policy apply unchanged.
 3. GitLab adapter (push/MR events) → normalized events.
 4. Rules integration: new trigger vocabulary + docs, reusing the entire
    evaluate → outbox → dispatch pipeline unchanged.
+
+---
+
+## Integration rule authoring (Task 6 completion, increment 16)
+
+The management API accepts **both** trigger vocabularies. `create` and
+`update` resolve the trigger string through `events::trigger_namespace`:
+
+- **Task namespace** (`task_status_changed`, `task_priority_changed`,
+  `task_assigned`) — unchanged Phase 8A path
+  (`RuleDefinition::from_json`, `task.*`/`event.*` fields, all three
+  actions).
+- **Integration namespace** (`git_push`, `git_pull_request_opened/merged/
+  closed`, `git_branch_created/deleted`, `git_release_published`) — the
+  condition is validated through `Condition::from_json_str_for(_, Integration)`
+  (only `integration.*` fields), and the actions pass the taskless
+  compatibility gate `validate_taskless_actions`:
+
+  | Action | Integration rules |
+  |---|---|
+  | `add_comment` | **422** — comments require a task |
+  | `send_notification` with `assignee`/`reporter` selectors | **422** — selectors resolve against task state |
+  | `send_notification` with explicit user ids | allowed (taskless execution) |
+  | `send_message` | allowed (durable intent for the future delivery service) |
+
+  The gate mirrors the dispatcher's execution-time classification, so a
+  rule that could only ever dead-letter is never stored. Mixed-namespace
+  conditions (a `task.*` field on a git rule, an `integration.*` field on a
+  task rule) are 422 in both directions, including when a PATCH switches a
+  rule's trigger across vocabularies — the *final* condition/actions are
+  validated against the *new* trigger's namespace.
+
+The list endpoint's `trigger_type` filter accepts the full vocabulary.
+Execution history rows for integration rules surface
+`event_type`/`event_origin: "integration"` (the OpenAPI `RuleExecution`
+schema enumerates both vocabularies plus the `integration` origin).
+Storage is unchanged: `rules.trigger_type` and `rule_versions.trigger_type`
+are plain strings, so no migration was required.
+
+`integration_rules_authoring_matrix` (tests/taskless_automation.rs) proves
+the whole path on every engine: API-created git rule → namespace/
+compatibility rejections → CAS update to v2 → real signed webhook delivery
+→ matched execution at exactly version 2 → dispatcher delivery → history
+with provenance.

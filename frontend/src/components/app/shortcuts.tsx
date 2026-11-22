@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Keyboard } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "react-i18next";
 import { useWorkspace } from "@/lib/workspace";
 import { getFullPageHandler, getSettingsHandler } from "./shortcut-refs";
 
@@ -124,7 +125,9 @@ export function useGlobalShortcuts(handlers: {
 const windowTeamIdRef = { current: undefined as string | undefined };
 
 export function ShortcutsManager() {
+  const { t } = useTranslation("common");
   const navigate = useNavigate();
+  const location = useLocation();
   const { teamId } = useWorkspace();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [cheatsheetOpen, setCheatsheetOpen] = useState(false);
@@ -151,18 +154,21 @@ export function ShortcutsManager() {
       onCreateTask: () => {
         // Preserve the current query (the ?team= workspace param) — dropping
         // it made the create dialog open against the defaulted team (Bug 3
-        // regression caught by E2E).
+        // regression caught by E2E). Phase 15: use the ROUTER pathname
+        // (basename-stripped) — window.location.pathname carries the locale
+        // prefix and would double it.
         const next = new URLSearchParams(window.location.search);
-        if (window.location.pathname.startsWith("/projects/")) {
+        const routerPathname = location.pathname;
+        if (routerPathname.startsWith("/projects/")) {
           next.set("new", "task");
-          navigate(`${window.location.pathname}?${next.toString()}`);
+          navigate(`${routerPathname}?${next.toString()}`);
         } else {
           next.set("new", "project");
           navigate(`/projects?${next.toString()}`);
         }
       },
       onFocusSearch: () => {
-        if (window.location.pathname !== "/") navigate("/");
+        if (location.pathname !== "/") navigate("/");
         window.dispatchEvent(new CustomEvent("tasker:focus-search"));
       },
       onNavigate: (path: string) => navigate(path),
@@ -180,8 +186,8 @@ export function ShortcutsManager() {
       <Button
         variant="ghost"
         size="icon-sm"
-        aria-label="Keyboard shortcuts"
-        title="Keyboard shortcuts (?)"
+        aria-label={t("shortcuts.title")}
+        title={t("shortcuts.title")}
         onClick={() => setCheatsheetOpen(true)}
         data-testid="shortcuts-help"
       >

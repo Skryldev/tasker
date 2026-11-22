@@ -1,9 +1,10 @@
+import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { Network, X } from "lucide-react";
 import { api, type DependencyGraphNode2, type Task } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/badge";
-import { cn, STATUS_LABELS, type TaskStatus } from "@/lib/utils";
+import { cn, statusKey, TASK_STATUSES } from "@/lib/utils";
 
 /**
  * Dependency graph modal (Phase 14 WS6, ADR-0023): a hand-written SVG of
@@ -33,6 +34,7 @@ function Column({
   nodes: DependencyGraphNode2[];
   align: "left" | "right";
 }) {
+  const { t } = useTranslation("tasks");
   if (nodes.length === 0) return null;
   return (
     <div className="flex min-w-[190px] flex-col gap-1">
@@ -55,7 +57,7 @@ function Column({
             <p className="line-clamp-2 text-xs font-medium leading-snug">{n.title}</p>
             <p className="mt-1 flex items-center gap-1 text-2xs text-muted-foreground">
               <span className={cn("h-1.5 w-1.5 rounded-full", statusDot(n.status))} aria-hidden />
-              {STATUS_LABELS[n.status as TaskStatus] ?? n.status}
+              {(TASK_STATUSES as readonly string[]).includes(n.status) ? t(statusKey(n.status)) : n.status}
             </p>
           </div>
         ))}
@@ -65,6 +67,7 @@ function Column({
 }
 
 export function DependencyGraphModal({ task, onClose }: { task: Task; onClose: () => void }) {
+  const { t } = useTranslation("tasks");
   const graph = useQuery({
     queryKey: ["dependency-graph", task.id],
     queryFn: () => api.dependencyGraph(task.id),
@@ -92,15 +95,15 @@ export function DependencyGraphModal({ task, onClose }: { task: Task; onClose: (
       <div
         role="dialog"
         aria-modal
-        aria-label={`Dependency graph for ${task.title}`}
+        aria-label={t("graph.aria", { title: task.title })}
         className="w-full max-w-2xl rounded-sg border bg-popover p-4 shadow-lg"
         data-testid="dependency-graph-modal"
       >
         <div className="mb-3 flex items-center justify-between">
           <h2 className="flex items-center gap-1.5 text-sm font-semibold">
-            <Network className="h-4 w-4" /> Dependency graph
+            <Network className="h-4 w-4" /> {t("graph.title")}
           </h2>
-          <Button variant="ghost" size="icon-sm" aria-label="Close graph" onClick={onClose}>
+          <Button variant="ghost" size="icon-sm" aria-label={t("graph.closeAria")} onClick={onClose}>
             <X />
           </Button>
         </div>
@@ -111,7 +114,7 @@ export function DependencyGraphModal({ task, onClose }: { task: Task; onClose: (
           </div>
         ) : up.length === 0 && down.length === 0 ? (
           <p className="py-6 text-center text-xs text-muted-foreground">
-            No <code>blocks</code> dependencies to draw yet.
+            {t("graph.emptyBefore")} <code>blocks</code> {t("graph.emptyAfter")}
           </p>
         ) : (
           <div className="overflow-x-auto scrollbar-thin">
@@ -174,22 +177,21 @@ export function DependencyGraphModal({ task, onClose }: { task: Task; onClose: (
                   <p className="line-clamp-2 text-xs font-semibold leading-snug">{task.title}</p>
                   <p className="mt-1 flex items-center gap-1 text-2xs text-muted-foreground">
                     <span className={cn("h-1.5 w-1.5 rounded-full", statusDot(task.status))} aria-hidden />
-                    {STATUS_LABELS[task.status as TaskStatus] ?? task.status}
+                    {(TASK_STATUSES as readonly string[]).includes(task.status) ? t(statusKey(task.status)) : task.status}
                   </p>
                 </div>
               </div>
               <div className="absolute" style={{ top: 0, left: 0 }}>
-                <Column title="Blocks this task" nodes={up} align="left" />
+                <Column title={t("graph.blocksThisTask")} nodes={up} align="left" />
               </div>
               <div className="absolute" style={{ top: 0, left: NODE_W + 2 * COL_GAP + NODE_W }}>
-                <Column title="This task blocks" nodes={down} align="right" />
+                <Column title={t("graph.thisTaskBlocks")} nodes={down} align="right" />
               </div>
             </div>
           </div>
         )}
         <p className="mt-3 text-2xs text-muted-foreground">
-          Arrows flow from dependency to dependent — a predecessor must finish before the arrow
-          leaves it. Only <code>blocks</code> edges participate.
+          {t("graph.arrowsBefore")} <code>blocks</code> {t("graph.arrowsAfter")}
         </p>
       </div>
     </div>

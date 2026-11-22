@@ -23,6 +23,7 @@ import {
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useTranslation } from "react-i18next";
+import { useApiErrorMessage } from "@/i18n/useApiError";
 import { useToast } from "@/components/ui/toast";
 import { EmptyState } from "@/components/app/EmptyState";
 import { useWorkspace } from "@/lib/workspace";
@@ -101,6 +102,7 @@ export function ProjectsPage() {
 
 function ProjectCard({ project }: { project: Project }) {
   const { t } = useTranslation("common");
+  const errorMessage = useApiErrorMessage();
   const { push } = useToast();
   const qc = useQueryClient();
   const archived = project.status === "archived";
@@ -111,7 +113,7 @@ function ProjectCard({ project }: { project: Project }) {
       void qc.invalidateQueries({ queryKey: ["projects"] });
     },
     onError: (error) =>
-      push("error", t("projects.changeFailed"), error instanceof Error ? error.message : undefined),
+      push("error", t("projects.changeFailed"), errorMessage(error)),
   });
 
   return (
@@ -159,6 +161,7 @@ function ProjectCardMenu({
   onToggleArchive: () => void;
 }) {
   const { t } = useTranslation("common");
+  const errorMessage = useApiErrorMessage();
   const { push } = useToast();
   const qc = useQueryClient();
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -178,7 +181,7 @@ function ProjectCardMenu({
                 push("success", t("projects.restored"));
               })
               .catch((error) =>
-                push("error", t("projects.restoreFailed"), error instanceof Error ? error.message : undefined),
+                push("error", t("projects.restoreFailed"), errorMessage(error)),
               );
           },
         },
@@ -186,7 +189,7 @@ function ProjectCardMenu({
       });
     },
     onError: (error) =>
-      push("error", t("projects.deleteFailed"), error instanceof Error ? error.message : undefined),
+      push("error", t("projects.deleteFailed"), errorMessage(error)),
   });
 
   return (

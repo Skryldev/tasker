@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Users } from "lucide-react";
@@ -15,13 +16,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { DateField } from "@/components/ui/date-field";
-import { PRIORITIES, PRIORITY_LABELS, STATUS_LABELS, TASK_STATUSES, cn } from "@/lib/utils";
+import { PRIORITIES, TASK_STATUSES, cn, priorityKey, statusKey } from "@/lib/utils";
 
 /** Team workload view: server-side aggregation of assigned open tasks by
  *  member. Counts are task distribution — not effort or capacity. */
 export function WorkloadPage() {
   const { teamId: routeTeam } = useParams<{ teamId: string }>();
   const { teamId: workspaceTeam } = useWorkspace();
+  const { t } = useTranslation("tasks");
   const teamId = routeTeam ?? workspaceTeam;
   const teams = useTeams();
   const projects = useQuery({
@@ -49,13 +51,13 @@ export function WorkloadPage() {
     return (
       <EmptyState
         icon={<Users className="h-8 w-8" />}
-        title="No team selected"
-        description="Select a team to see its workload."
+        title={t("workload.noTeamTitle")}
+        description={t("workload.noTeamDesc")}
       />
     );
   }
 
-  const teamName = teams.data?.items.find((t) => t.id === teamId)?.name ?? "Team";
+  const teamName = teams.data?.items.find((tm) => tm.id === teamId)?.name ?? t("workload.teamFallback");
 
   const taskLink = (userId: string | null, status: string | null) => {
     const params = new URLSearchParams();
@@ -69,20 +71,19 @@ export function WorkloadPage() {
   return (
     <div className="mx-auto max-w-4xl p-6" data-testid="workload-page">
       <header className="mb-5">
-        <h1 className="text-lg font-semibold">{teamName} workload</h1>
+        <h1 className="text-lg font-semibold">{t("workload.title", { team: teamName })}</h1>
         <p className="text-xs text-muted-foreground">
-          Distribution of open tasks per member. Task counts are not effort,
-          productivity, or capacity.
+          {t("workload.desc")}
         </p>
       </header>
 
       <div className="mb-4 flex flex-wrap items-center gap-2" data-testid="workload-filters">
         <Select value={projectId} onValueChange={setProjectId}>
-          <SelectTrigger className="w-auto min-w-[10rem]" aria-label="Filter by project">
-            <SelectValue placeholder="All projects" />
+          <SelectTrigger className="w-auto min-w-[10rem]" aria-label={t("workload.filterProjectAria")}>
+            <SelectValue placeholder={t("workload.allProjects")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All projects</SelectItem>
+            <SelectItem value="all">{t("workload.allProjects")}</SelectItem>
             {(projects.data?.items ?? []).map((p) => (
               <SelectItem key={p.id} value={p.id}>
                 {p.name}
@@ -93,13 +94,13 @@ export function WorkloadPage() {
         <DateField
           value={dueAfter || null}
           onChange={setDueAfter}
-          ariaLabel="Due on or after"
+          ariaLabel={t("workload.dueAfterAria")}
           className="w-40"
         />
         <DateField
           value={dueBefore || null}
           onChange={setDueBefore}
-          ariaLabel="Due on or before"
+          ariaLabel={t("workload.dueBeforeAria")}
           className="w-40"
         />
       </div>
@@ -112,16 +113,16 @@ export function WorkloadPage() {
         </div>
       ) : workload.isError ? (
         <ErrorState
-          title="Could not load workload"
-          detail="You may not be a member of this team."
+          title={t("workload.errorTitle")}
+          detail={t("workload.errorDesc")}
           onRetry={() => void workload.refetch()}
         />
       ) : (workload.data?.members.length ?? 0) === 0 &&
         (workload.data?.unassigned.total ?? 0) === 0 ? (
         <EmptyState
           icon={<Users className="h-8 w-8" />}
-          title="Nothing assigned"
-          description="No open tasks match the current filters."
+          title={t("workload.emptyTitle")}
+          description={t("workload.emptyDesc")}
         />
       ) : (
         <div className="overflow-hidden rounded-sg border" data-testid="workload-table">
@@ -129,21 +130,21 @@ export function WorkloadPage() {
             <thead>
               <tr className="border-b bg-muted/50 text-start">
                 <th className="px-3 py-2 text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Member
+                  {t("workload.col.member")}
                 </th>
                 {TASK_STATUSES.map((s) => (
                   <th
                     key={s}
                     className="px-3 py-2 text-2xs font-semibold uppercase tracking-wide text-muted-foreground"
                   >
-                    {STATUS_LABELS[s]}
+                    {t(statusKey(s))}
                   </th>
                 ))}
                 <th className="px-3 py-2 text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Overdue
+                  {t("workload.col.overdue")}
                 </th>
                 <th className="px-3 py-2 text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Total
+                  {t("workload.col.total")}
                 </th>
               </tr>
             </thead>
@@ -164,7 +165,11 @@ export function WorkloadPage() {
                               "inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-xs font-medium",
                               "bg-secondary text-secondary-foreground hover:bg-accent",
                             )}
-                            title={`${count} ${STATUS_LABELS[s]} for ${m.user.display_name}`}
+                            title={t("workload.countTitle", {
+                              count,
+                              status: t(statusKey(s)),
+                              name: m.user.display_name,
+                            })}
                           >
                             {count}
                           </Link>
@@ -185,7 +190,7 @@ export function WorkloadPage() {
                 </tr>
               ))}
               <tr className="border-t bg-muted/30">
-                <td className="px-3 py-2 font-medium">Unassigned</td>
+                <td className="px-3 py-2 font-medium">{t("workload.unassigned")}</td>
                 {TASK_STATUSES.map((s) => {
                   const count = workload.data!.unassigned.by_status[s] ?? 0;
                   return (
@@ -228,7 +233,7 @@ export function WorkloadPage() {
             ) + (workload.data!.unassigned.by_priority[p] ?? 0);
             return (
               <span key={p}>
-                {PRIORITY_LABELS[p]}: <span className="font-medium text-foreground">{total}</span>
+                {t(priorityKey(p))}: <span className="font-medium text-foreground">{total}</span>
               </span>
             );
           })}

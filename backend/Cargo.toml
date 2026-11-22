@@ -42,12 +42,18 @@ tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "json",
 
 thiserror = "2"
 time = { version = "0.3", features = ["parsing", "formatting", "macros"] }
+# Increment 20 (ADR-0027): IANA timezone database for durable schedule
+# recurrence — DST-correct wall-clock resolution is a hard requirement and
+# cannot be hand-rolled. Bundled tzdata (`crates` feature), no system tz.
+time-tz = "2"
 url = "2"
 clap = { version = "4", features = ["derive", "env"] }
 rpassword = "7"
 totp-rs = { version = "5", features = ["otpauth"] }
 aes-gcm = "0.10"
 hmac = "0.12"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+jsonwebtoken = "9"
 
 [dev-dependencies]
 tracing-subscriber = "0.3"

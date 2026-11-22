@@ -32,11 +32,13 @@ use crate::error::{AppError, FieldError};
 use crate::state::AppState;
 use crate::util;
 
+use super::actions::ActionDef;
 use super::events::TriggerType;
 
-/// The priorities a rule may reference, mirrored from `tasks::PRIORITIES`
-/// for the `OpenAPI` schema.
-pub const PRIORITIES: [&str; 4] = ["low", "medium", "high", "urgent"];
+/// The statuses/priorities a rule may reference, aliased from the canonical
+/// task vocabulary (`tasks::STATUSES` / `tasks::PRIORITIES`) so condition
+/// validation and any contract documentation stay in sync as the enums grow.
+pub use crate::tasks::{PRIORITIES, STATUSES};
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -86,7 +88,7 @@ async fn find_rule(
     args.s(rule_id);
     let row = conn
         .fetch_optional(
-            "SELECT id, team_id, name, description, trigger_type, enabled, \
+            "SELECT id, team_id, name, description, trigger_type, CASE WHEN enabled THEN 1 ELSE 0 END AS enabled, \
              current_version, condition_json, actions_json, created_by, created_at, \
              updated_at, archived_at FROM rules WHERE id = ?",
             args,
@@ -122,7 +124,7 @@ async fn resolve_rule_access(
 
 /// History read: Manager and above. A caller with no membership row
 /// (outsider/guest) gets the standard 404 — no cross-team enumeration.
-fn require_history_access(role: Option<Role>) -> Result<(), AppError> {
+pub(crate) fn require_history_access(role: Option<Role>) -> Result<(), AppError> {
     match role {
         Some(role @ (Role::Owner | Role::Admin | Role::Manager)) => {
             let _ = role;
@@ -137,7 +139,7 @@ fn require_history_access(role: Option<Role>) -> Result<(), AppError> {
 
 /// Rule management: Owner/Admin (`Capability::ManageRules`). A caller with
 /// no membership row gets 404; a Member gets 403.
-fn require_manage_rules(role: Option<Role>) -> Result<(), AppError> {
+pub(crate) fn require_manage_rules(role: Option<Role>) -> Result<(), AppError> {
     match role {
         Some(role) if role.can(Capability::ManageRules) => Ok(()),
         Some(_) => Err(AppError::Forbidden(
@@ -180,7 +182,10 @@ async fn create_rule(
         Some(d) => super::validate_description(d).map_err(super::RuleError::from)?,
         None => None,
     };
-    let trigger = TriggerType::parse(&body.trigger_type).ok_or_else(|| {
+    // Both trigger vocabularies are authorable: task triggers validate
+    // against the task namespace, integration (git) triggers against the
+    // integration namespace with taskless action compatibility.
+    let namespace = super::events::trigger_namespace(&body.trigger_type).ok_or_else(|| {
         rule_field_error(
             "trigger_type",
             format!("unknown trigger `{}`", body.trigger_type),
@@ -190,7 +195,31 @@ async fn create_rule(
         serde_json::to_string(&body.condition).map_err(|e| AppError::internal(e.to_string()))?;
     let actions_json =
         serde_json::to_string(&body.actions).map_err(|e| AppError::internal(e.to_string()))?;
-    let definition = super::RuleDefinition::from_json(trigger, &condition_json, &actions_json)?;
+    let (condition_canonical, actions_canonical) = match namespace {
+        super::events::TriggerNamespace::Task => {
+            let trigger = TriggerType::parse(&body.trigger_type)
+                .expect("task namespace implies a task trigger");
+            let definition =
+                super::RuleDefinition::from_json(trigger, &condition_json, &actions_json)?;
+            (definition.condition_json(), definition.actions_json())
+        }
+        super::events::TriggerNamespace::Integration => {
+            let (condition, actions) =
+                super::validate_integration_definition(&condition_json, &actions_json)?;
+            (
+                condition.to_json_str(),
+                ActionDef::list_to_json_str(&actions),
+            )
+        }
+        super::events::TriggerNamespace::Schedule => {
+            let (condition, actions) =
+                super::validate_schedule_definition(&condition_json, &actions_json)?;
+            (
+                condition.to_json_str(),
+                ActionDef::list_to_json_str(&actions),
+            )
+        }
+    };
 
     let id = util::new_id();
     let now = util::now_ms();
@@ -199,11 +228,11 @@ async fn create_rule(
         .s(&team_id)
         .s(&name)
         .opt_s(description.clone())
-        .s(trigger.as_str())
+        .s(&body.trigger_type)
         .b(body.enabled)
         .i(1i64)
-        .s(definition.condition_json())
-        .s(definition.actions_json())
+        .s(&condition_canonical)
+        .s(&actions_canonical)
         .s(&user.id)
         .i(now)
         .i(now)
@@ -219,7 +248,10 @@ async fn create_rule(
         )
         .await
     {
-        if format!("{err}").contains("UNIQUE") || format!("{err}").contains("Duplicate entry") {
+        if format!("{err}").contains("UNIQUE")
+            || format!("{err}").contains("Duplicate entry")
+            || format!("{err}").contains("duplicate key")
+        {
             return Err(AppError::Conflict(
                 "a rule with this name already exists in the team".into(),
             ));
@@ -229,9 +261,9 @@ async fn create_rule(
     let mut args = Args::new();
     args.s(&id)
         .i(1i64)
-        .s(trigger.as_str())
-        .s(definition.condition_json())
-        .s(definition.actions_json())
+        .s(&body.trigger_type)
+        .s(&condition_canonical)
+        .s(&actions_canonical)
         .s(&user.id)
         .i(now);
     conn.execute(
@@ -257,7 +289,7 @@ async fn create_rule(
     Ok((StatusCode::CREATED, Json(rule)))
 }
 
-fn rule_field_error(field: &str, message: String) -> AppError {
+pub(crate) fn rule_field_error(field: &str, message: String) -> AppError {
     AppError::Validation(vec![FieldError::new(field, message)])
 }
 
@@ -318,7 +350,7 @@ async fn list_rules(
     let mut count_args = Args::new();
     count_args.s(&team_id);
     if let Some(trigger) = &query.trigger_type {
-        TriggerType::parse(trigger).ok_or_else(|| {
+        super::events::trigger_namespace(trigger).ok_or_else(|| {
             rule_field_error("trigger_type", format!("unknown trigger `{trigger}`"))
         })?;
         where_clause.push_str(" AND trigger_type = ?");
@@ -360,7 +392,7 @@ async fn list_rules(
     let rows = conn
         .fetch_all(
             &format!(
-                "SELECT id, team_id, name, description, trigger_type, enabled, \
+                "SELECT id, team_id, name, description, trigger_type, CASE WHEN enabled THEN 1 ELSE 0 END AS enabled, \
                  current_version, condition_json, actions_json, created_by, created_at, \
                  updated_at, archived_at FROM rules \
                  WHERE team_id = ? AND archived_at IS NULL{trigger_filter}{enabled_filter} \
@@ -451,7 +483,10 @@ async fn update_rule(
             .unwrap_or_default()
             .to_string()
     });
-    let trigger = TriggerType::parse(&trigger_str).ok_or_else(|| {
+    // Both trigger vocabularies are authorable; a trigger switch re-validates
+    // the final condition/actions against the new namespace (mixed-namespace
+    // definitions are rejected, matching the create path).
+    let namespace = super::events::trigger_namespace(&trigger_str).ok_or_else(|| {
         rule_field_error("trigger_type", format!("unknown trigger `{trigger_str}`"))
     })?;
     let condition_json = if let Some(v) = &body.condition {
@@ -469,7 +504,31 @@ async fn update_rule(
     let enabled = body
         .enabled
         .unwrap_or(rule_doc["enabled"].as_bool().unwrap_or(false));
-    let definition = super::RuleDefinition::from_json(trigger, &condition_json, &actions_json)?;
+    let (condition_canonical, actions_canonical) = match namespace {
+        super::events::TriggerNamespace::Task => {
+            let trigger =
+                TriggerType::parse(&trigger_str).expect("task namespace implies a task trigger");
+            let definition =
+                super::RuleDefinition::from_json(trigger, &condition_json, &actions_json)?;
+            (definition.condition_json(), definition.actions_json())
+        }
+        super::events::TriggerNamespace::Integration => {
+            let (condition, actions) =
+                super::validate_integration_definition(&condition_json, &actions_json)?;
+            (
+                condition.to_json_str(),
+                ActionDef::list_to_json_str(&actions),
+            )
+        }
+        super::events::TriggerNamespace::Schedule => {
+            let (condition, actions) =
+                super::validate_schedule_definition(&condition_json, &actions_json)?;
+            (
+                condition.to_json_str(),
+                ActionDef::list_to_json_str(&actions),
+            )
+        }
+    };
     let new_version = current_version + 1;
     let now = util::now_ms();
 
@@ -478,9 +537,9 @@ async fn update_rule(
     let mut args = Args::new();
     args.s(&rule_id)
         .i(new_version)
-        .s(trigger.as_str())
-        .s(definition.condition_json())
-        .s(definition.actions_json())
+        .s(&trigger_str)
+        .s(&condition_canonical)
+        .s(&actions_canonical)
         .s(&user.id)
         .i(now);
     conn.execute(
@@ -492,11 +551,11 @@ async fn update_rule(
     let mut args = Args::new();
     args.s(&name)
         .opt_s(description.clone())
-        .s(trigger.as_str())
+        .s(&trigger_str)
         .b(enabled)
         .i(new_version)
-        .s(definition.condition_json())
-        .s(definition.actions_json())
+        .s(&condition_canonical)
+        .s(&actions_canonical)
         .i(now)
         .s(&rule_id)
         .i(current_version);

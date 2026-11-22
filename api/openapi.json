@@ -3716,7 +3716,14 @@
               "enum": [
                 "task_status_changed",
                 "task_priority_changed",
-                "task_assigned"
+                "task_assigned",
+                "git_push",
+                "git_pull_request_opened",
+                "git_pull_request_merged",
+                "git_pull_request_closed",
+                "git_branch_created",
+                "git_branch_deleted",
+                "git_release_published"
               ]
             }
           },
@@ -6434,6 +6441,1136 @@
           }
         }
       }
+    },
+    "/teams/{team_id}/integrations/{integration_id}/app": {
+      "post": {
+        "tags": [
+          "integrations"
+        ],
+        "summary": "Configure the GitHub App identity (Owner/Admin)",
+        "description": "Stores the App id, installation id, and the RSA private key sealed with the integration credential envelope. The private key is never returned by any API and never logged.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/TeamId"
+          },
+          {
+            "$ref": "#/components/parameters/IntegrationId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GitHubAppConfig"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Identity stored.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        }
+      }
+    },
+    "/teams/{team_id}/integrations/{integration_id}/sync": {
+      "post": {
+        "tags": [
+          "integrations"
+        ],
+        "summary": "Synchronize the installation's repositories (Owner/Admin)",
+        "description": "Lists the GitHub App installation's accessible repositories (bounded pagination) and upserts local repository metadata. Repositories absent from the installation are marked stale (kept, never deleted). A mid-pagination failure records a partial sync without corrupting synchronized rows. Requires a configured GitHub App identity.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/TeamId"
+          },
+          {
+            "$ref": "#/components/parameters/IntegrationId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Synchronization summary.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncSummary"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "503": {
+            "description": "GitHub rate limit hit; retry after the indicated delay."
+          }
+        }
+      }
+    },
+    "/tasks/{task_id}/development-links": {
+      "post": {
+        "tags": [
+          "integrations"
+        ],
+        "summary": "Link a development artifact to a task (assignee/reporter/UpdateAnyTask)",
+        "description": "Idempotent: replaying an identical link returns the existing link with `created: false`. The artifact must belong to an integration in the task's team — cross-team links are unrepresentable.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/TaskId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevelopmentLinkCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Identical link already existed (idempotent replay).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevelopmentLinkResult"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Link created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevelopmentLinkResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "integrations"
+        ],
+        "summary": "List a task's development links (task-visible users)",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/TaskId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The links with resolved artifact summaries.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DevelopmentLink"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          }
+        }
+      }
+    },
+    "/tasks/{task_id}/development-links/{link_id}": {
+      "delete": {
+        "tags": [
+          "integrations"
+        ],
+        "summary": "Remove a development link (assignee/reporter/UpdateAnyTask)",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/TaskId"
+          },
+          {
+            "name": "link_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Removed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          }
+        }
+      }
+    },
+    "/teams/{team_id}/analytics/development": {
+      "get": {
+        "tags": [
+          "integrations"
+        ],
+        "summary": "Team development analytics (team members)",
+        "description": "Query-time aggregation over the tenant-isolated development artifact tables. Metrics are observational (they never change task state). CI metrics use the FINAL attempt per workflow run (reruns do not double-count); the success rate excludes cancelled/neutral runs.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/TeamId"
+          },
+          {
+            "name": "window_days",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 365,
+              "default": 30
+            }
+          },
+          {
+            "name": "repository_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Scope to one registered repository row."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The analytics snapshot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevelopmentAnalytics"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        }
+      }
+    },
+    "/teams/{team_id}/automation/overview": {
+      "get": {
+        "tags": [
+          "automation"
+        ],
+        "summary": "Team automation operations overview (Manager+)",
+        "operationId": "getAutomationOverview",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/TeamId"
+          },
+          {
+            "name": "window_hours",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 720,
+              "default": 168
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authoritative aggregation of executions, intents, and distributions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationOverview"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Member: operations reads require Manager and above.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No team membership (outsider/guest).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/teams/{team_id}/automation/executions": {
+      "get": {
+        "tags": [
+          "automation"
+        ],
+        "summary": "Team-wide execution explorer (Manager+)",
+        "operationId": "listAutomationExecutions",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/TeamId"
+          },
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PageSize"
+          },
+          {
+            "name": "rule_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "trigger_type",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "planned",
+                "completed",
+                "failed"
+              ]
+            }
+          },
+          {
+            "name": "condition_result",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "matched",
+                "not_matched"
+              ]
+            }
+          },
+          {
+            "name": "origin",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "user",
+                "automation",
+                "integration"
+              ]
+            }
+          },
+          {
+            "name": "from_ms",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "to_ms",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "created_at:asc",
+                "created_at:desc"
+              ],
+              "default": "created_at:desc"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated, stable-ordered executions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationExecutionPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid filter values.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Member.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No membership.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/teams/{team_id}/automation/executions/{execution_id}": {
+      "get": {
+        "tags": [
+          "automation"
+        ],
+        "summary": "Execution detail with timeline (Manager+)",
+        "operationId": "getAutomationExecution",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/TeamId"
+          },
+          {
+            "name": "execution_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Execution, action ledger, intent states, persisted-fact timeline.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationExecutionDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No membership or unknown execution.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/teams/{team_id}/automation/intents": {
+      "get": {
+        "tags": [
+          "automation"
+        ],
+        "summary": "Intent (outbox) inspection (Manager+)",
+        "operationId": "listAutomationIntents",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/TeamId"
+          },
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PageSize"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "processing",
+                "delivered",
+                "retryable_failed",
+                "dead_letter"
+              ]
+            }
+          },
+          {
+            "name": "action_type",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "add_comment",
+                "send_notification",
+                "send_message"
+              ]
+            }
+          },
+          {
+            "name": "dlq",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "true selects the dead-letter queue view."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated intents; payloads redacted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationIntentPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Member.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No membership.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/teams/{team_id}/automation/intents/{intent_id}/replay": {
+      "post": {
+        "tags": [
+          "automation"
+        ],
+        "summary": "Replay a dead-lettered intent (Owner/Admin, audited)",
+        "operationId": "replayAutomationIntent",
+        "description": "CAS-guarded: resets a dead-lettered intent to pending with a fresh retry budget. Prior failure history is preserved in the audit trail and the response.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/TeamId"
+          },
+          {
+            "name": "intent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Intent requeued.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationIntentReplay"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not Owner/Admin.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No membership or unknown intent.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The intent is no longer dead-lettered (converged replay).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/teams/{team_id}/rules/dry-run": {
+      "post": {
+        "tags": [
+          "automation"
+        ],
+        "summary": "Dry-run a draft rule definition (Owner/Admin)",
+        "operationId": "dryRunDraftRule",
+        "description": "Validates and (in simulate mode) evaluates a draft definition against a typed sample. Strictly side-effect-free.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/TeamId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DryRunRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Validation findings and/or simulation result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DryRunResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Member (requires ManageRules).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No team membership.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request-shape errors (unknown mode, invalid sample).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rules/{rule_id}/dry-run": {
+      "post": {
+        "tags": [
+          "automation"
+        ],
+        "summary": "Dry-run a stored rule version (Owner/Admin)",
+        "operationId": "dryRunSavedRule",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DryRunSavedRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Validation findings and/or simulation result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DryRunResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Member (requires ManageRules).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No membership or unknown rule/version.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request-shape errors.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rules/{rule_id}/schedule": {
+      "get": {
+        "tags": [
+          "automation"
+        ],
+        "summary": "Get the rule's schedule (Manager+)",
+        "operationId": "getAutomationSchedule",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The schedule.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationSchedule"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No membership or no schedule.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "automation"
+        ],
+        "summary": "Create or replace the rule's schedule (Owner/Admin)",
+        "operationId": "putAutomationSchedule",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutomationSchedulePut"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Schedule stored; next occurrence computed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationSchedule"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Member.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No membership or unknown rule.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Archived rule.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid definition or unknown timezone.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "automation"
+        ],
+        "summary": "Cancel the rule's schedule (Owner/Admin)",
+        "operationId": "cancelAutomationSchedule",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cancelled; occurrences history preserved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationSchedule"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Member.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No membership or no active schedule.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rules/{rule_id}/schedule/pause": {
+      "post": {
+        "tags": [
+          "automation"
+        ],
+        "summary": "Pause the schedule (Owner/Admin)",
+        "operationId": "pauseAutomationSchedule",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationSchedule"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Member.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No membership or no pausable schedule.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rules/{rule_id}/schedule/resume": {
+      "post": {
+        "tags": [
+          "automation"
+        ],
+        "summary": "Resume the schedule (Owner/Admin)",
+        "operationId": "resumeAutomationSchedule",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationSchedule"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Member.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No membership or no pausable schedule.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rules/{rule_id}/schedule/occurrences": {
+      "get": {
+        "tags": [
+          "automation"
+        ],
+        "summary": "Occurrence history for the rule's schedule (Manager+)",
+        "operationId": "listAutomationScheduleOccurrences",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PageSize"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Immutable per-occurrence history (fired/skipped).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationScheduleOccurrencePage"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Member.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No membership.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6690,6 +7827,192 @@
       }
     },
     "schemas": {
+      "DevelopmentAnalytics": {
+        "type": "object",
+        "properties": {
+          "team_id": {
+            "type": "string"
+          },
+          "window_days": {
+            "type": "integer"
+          },
+          "generated_at": {
+            "type": "integer"
+          },
+          "metrics": {
+            "type": "object",
+            "properties": {
+              "pr_created": {
+                "type": "integer"
+              },
+              "pr_merged": {
+                "type": "integer"
+              },
+              "pr_open": {
+                "type": "integer"
+              },
+              "merge_time_days": {
+                "type": "object",
+                "properties": {
+                  "avg": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "median": {
+                    "type": "number",
+                    "nullable": true
+                  }
+                }
+              },
+              "ci": {
+                "type": "object",
+                "properties": {
+                  "success": {
+                    "type": "integer"
+                  },
+                  "failure": {
+                    "type": "integer"
+                  },
+                  "cancelled": {
+                    "type": "integer"
+                  },
+                  "success_rate": {
+                    "type": "number",
+                    "nullable": true
+                  }
+                }
+              },
+              "releases_published": {
+                "type": "integer"
+              },
+              "tasks": {
+                "type": "object",
+                "properties": {
+                  "with_links": {
+                    "type": "integer"
+                  },
+                  "with_merged_pr": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "GitHubAppConfig": {
+        "type": "object",
+        "required": [
+          "app_id",
+          "installation_id",
+          "private_key_pem"
+        ],
+        "properties": {
+          "app_id": {
+            "type": "string"
+          },
+          "installation_id": {
+            "type": "string"
+          },
+          "private_key_pem": {
+            "type": "string",
+            "description": "RSA PKCS#8 PEM; sealed with the credential envelope."
+          }
+        }
+      },
+      "SyncSummary": {
+        "type": "object",
+        "properties": {
+          "pages": {
+            "type": "integer"
+          },
+          "fetched": {
+            "type": "integer"
+          },
+          "registered": {
+            "type": "integer"
+          },
+          "updated": {
+            "type": "integer"
+          },
+          "marked_stale": {
+            "type": "integer"
+          },
+          "partial_error": {
+            "type": "string",
+            "nullable": true,
+            "description": "Set when a pagination page failed mid-sync."
+          }
+        }
+      },
+      "DevelopmentLinkCreate": {
+        "type": "object",
+        "required": [
+          "integration_id",
+          "artifact_type",
+          "artifact_row_id"
+        ],
+        "properties": {
+          "integration_id": {
+            "type": "string"
+          },
+          "artifact_type": {
+            "type": "string",
+            "enum": [
+              "pull_request",
+              "workflow_run",
+              "release"
+            ]
+          },
+          "artifact_row_id": {
+            "type": "string"
+          }
+        }
+      },
+      "DevelopmentLinkResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "created": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DevelopmentLink": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "artifact_type": {
+            "type": "string",
+            "enum": [
+              "pull_request",
+              "workflow_run",
+              "release"
+            ]
+          },
+          "artifact_row_id": {
+            "type": "string"
+          },
+          "integration_id": {
+            "type": "string"
+          },
+          "linked_by": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "integer"
+          },
+          "artifact": {
+            "type": "object",
+            "description": "Provider-neutral artifact summary (number/title/state/URL for PRs; run id/status/conclusion for workflow runs; tag/name for releases).\n"
+          }
+        }
+      },
       "IntegrationCreate": {
         "type": "object",
         "required": [
@@ -9039,7 +10362,15 @@
             "enum": [
               "task_status_changed",
               "task_priority_changed",
-              "task_assigned"
+              "task_assigned",
+              "git_push",
+              "git_pull_request_opened",
+              "git_pull_request_merged",
+              "git_pull_request_closed",
+              "git_branch_created",
+              "git_branch_deleted",
+              "git_release_published",
+              "schedule"
             ]
           },
           "enabled": {
@@ -9102,7 +10433,15 @@
             "enum": [
               "task_status_changed",
               "task_priority_changed",
-              "task_assigned"
+              "task_assigned",
+              "git_push",
+              "git_pull_request_opened",
+              "git_pull_request_merged",
+              "git_pull_request_closed",
+              "git_branch_created",
+              "git_branch_deleted",
+              "git_release_published",
+              "schedule"
             ]
           },
           "condition": {
@@ -9147,7 +10486,15 @@
             "enum": [
               "task_status_changed",
               "task_priority_changed",
-              "task_assigned"
+              "task_assigned",
+              "git_push",
+              "git_pull_request_opened",
+              "git_pull_request_merged",
+              "git_pull_request_closed",
+              "git_branch_created",
+              "git_branch_deleted",
+              "git_release_published",
+              "schedule"
             ]
           },
           "condition": {
@@ -9190,7 +10537,15 @@
             "enum": [
               "task_status_changed",
               "task_priority_changed",
-              "task_assigned"
+              "task_assigned",
+              "git_push",
+              "git_pull_request_opened",
+              "git_pull_request_merged",
+              "git_pull_request_closed",
+              "git_branch_created",
+              "git_branch_deleted",
+              "git_release_published",
+              "schedule"
             ]
           },
           "condition": {
@@ -9295,14 +10650,23 @@
             "enum": [
               "task_status_changed",
               "task_priority_changed",
-              "task_assigned"
+              "task_assigned",
+              "git_push",
+              "git_pull_request_opened",
+              "git_pull_request_merged",
+              "git_pull_request_closed",
+              "git_branch_created",
+              "git_branch_deleted",
+              "git_release_published",
+              "schedule"
             ]
           },
           "event_origin": {
             "type": "string",
             "enum": [
               "user",
-              "automation"
+              "automation",
+              "integration"
             ]
           },
           "occurred_at": {
@@ -9320,7 +10684,15 @@
             "enum": [
               "task_status_changed",
               "task_priority_changed",
-              "task_assigned"
+              "task_assigned",
+              "git_push",
+              "git_pull_request_opened",
+              "git_pull_request_merged",
+              "git_pull_request_closed",
+              "git_branch_created",
+              "git_branch_deleted",
+              "git_release_published",
+              "schedule"
             ]
           },
           "condition_result": {
@@ -10803,6 +12175,947 @@
             "items": {
               "$ref": "#/components/schemas/GuestInvitation"
             }
+          }
+        }
+      },
+      "AutomationOverview": {
+        "type": "object",
+        "required": [
+          "window_hours",
+          "rules",
+          "executions",
+          "window",
+          "intents",
+          "actions",
+          "triggers",
+          "series"
+        ],
+        "properties": {
+          "window_hours": {
+            "type": "integer",
+            "description": "Requested metrics window (1-720h)."
+          },
+          "rules": {
+            "type": "object",
+            "properties": {
+              "active": {
+                "type": "integer"
+              },
+              "disabled": {
+                "type": "integer"
+              }
+            }
+          },
+          "executions": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer"
+              },
+              "matched": {
+                "type": "integer"
+              },
+              "not_matched": {
+                "type": "integer"
+              },
+              "completed": {
+                "type": "integer"
+              },
+              "failed": {
+                "type": "integer"
+              },
+              "planned": {
+                "type": "integer"
+              }
+            }
+          },
+          "window": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer"
+              },
+              "completed": {
+                "type": "integer"
+              },
+              "failed": {
+                "type": "integer"
+              }
+            }
+          },
+          "intents": {
+            "type": "object",
+            "description": "Outbox status counts (all time).",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "oldest_pending_intent_age_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Age of the oldest pending/retrying intent; null when the queue is clean."
+          },
+          "actions": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "triggers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "total": {
+                  "type": "integer"
+                },
+                "failed": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "scheduler": {
+            "type": "object",
+            "properties": {
+              "active": {
+                "type": "integer"
+              },
+              "paused": {
+                "type": "integer"
+              },
+              "due_now": {
+                "type": "integer"
+              },
+              "next_fire_at": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "AutomationExecution": {
+        "type": "object",
+        "required": [
+          "id",
+          "rule_id",
+          "rule_name",
+          "rule_version",
+          "trigger_type",
+          "event_type",
+          "event_origin",
+          "condition_result",
+          "status",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rule_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rule_name": {
+            "type": "string"
+          },
+          "rule_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "trigger_type": {
+            "type": "string"
+          },
+          "event_type": {
+            "type": "string"
+          },
+          "event_origin": {
+            "type": "string",
+            "enum": [
+              "user",
+              "automation",
+              "integration"
+            ]
+          },
+          "occurred_at": {
+            "type": "integer"
+          },
+          "actor_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "condition_result": {
+            "type": "string",
+            "enum": [
+              "matched",
+              "not_matched"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "planned",
+              "completed",
+              "failed"
+            ]
+          },
+          "error_category": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "error_detail": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "created_at": {
+            "type": "integer"
+          },
+          "completed_at": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "duration_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Derived from completed_at - created_at; not a persisted column."
+          }
+        }
+      },
+      "AutomationExecutionDetail": {
+        "type": "object",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/AutomationExecution"
+          }
+        ],
+        "description": "Execution detail with the action ledger, intent states, and a timeline built exclusively from persisted timestamps.",
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "planned_actions": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "action_type": {
+                  "type": "string"
+                },
+                "outcome": {
+                  "type": "string"
+                },
+                "outbox_status": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "recorded_at": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "intents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AutomationIntent"
+            }
+          },
+          "timeline": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "integer"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "event_type": {
+                  "type": "string"
+                },
+                "origin": {
+                  "type": "string"
+                },
+                "action_type": {
+                  "type": "string"
+                },
+                "outcome": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "intent_id": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          }
+        }
+      },
+      "AutomationIntent": {
+        "type": "object",
+        "description": "Outbox intent inspection view. The action payload is deliberately not exposed (it may carry notification/message content).",
+        "required": [
+          "id",
+          "execution_id",
+          "rule_id",
+          "rule_name",
+          "action_type",
+          "status",
+          "attempts",
+          "next_attempt_at",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "execution_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rule_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rule_name": {
+            "type": "string"
+          },
+          "action_type": {
+            "type": "string",
+            "enum": [
+              "add_comment",
+              "send_notification",
+              "send_message"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "processing",
+              "delivered",
+              "retryable_failed",
+              "dead_letter"
+            ]
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "next_attempt_at": {
+            "type": "integer"
+          },
+          "worker_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "claimed_at": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "lease_expires_at": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "last_error_category": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_error_detail": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "created_at": {
+            "type": "integer"
+          },
+          "updated_at": {
+            "type": "integer"
+          },
+          "completed_at": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      },
+      "AutomationIntentReplay": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "replayed_at",
+          "prior_attempts"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending"
+            ]
+          },
+          "replayed_at": {
+            "type": "integer"
+          },
+          "prior_attempts": {
+            "type": "integer"
+          },
+          "prior_error_category": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "prior_error_detail": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          }
+        }
+      },
+      "AutomationExecutionPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AutomationExecution"
+            }
+          },
+          "page": {
+            "type": "integer"
+          },
+          "page_size": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          }
+        }
+      },
+      "AutomationIntentPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AutomationIntent"
+            }
+          },
+          "page": {
+            "type": "integer"
+          },
+          "page_size": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          }
+        }
+      },
+      "DryRunRequest": {
+        "type": "object",
+        "required": [
+          "trigger_type",
+          "condition",
+          "actions"
+        ],
+        "description": "Draft dry-run request (saved rules use the rule-scoped endpoint).",
+        "properties": {
+          "trigger_type": {
+            "type": "string"
+          },
+          "condition": {
+            "type": "object"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "validate",
+              "simulate"
+            ],
+            "default": "validate"
+          },
+          "sample": {
+            "type": "object",
+            "properties": {
+              "fields": {
+                "type": "object",
+                "description": "Map of closed-registry condition fields to string|null sample values.",
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "DryRunSavedRequest": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Immutable version to simulate; defaults to the current version."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "validate",
+              "simulate"
+            ],
+            "default": "validate"
+          },
+          "sample": {
+            "type": "object",
+            "properties": {
+              "fields": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "DryRunResult": {
+        "type": "object",
+        "required": [
+          "mode",
+          "trigger_type",
+          "valid",
+          "matched",
+          "planned_actions",
+          "warnings",
+          "executed",
+          "simulated_at"
+        ],
+        "description": "Simulation result. `executed` is always false: a dry run never creates executions, intents, notifications, comments, or any other production side effect.",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "validate",
+              "simulate"
+            ]
+          },
+          "trigger_type": {
+            "type": "string"
+          },
+          "rule_version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "valid": {
+            "type": "boolean"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "matched": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "null in validate mode."
+          },
+          "trace": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Per-node evaluation trace mirroring the condition tree (kind: all/any/not/compare with result and resolved context)."
+          },
+          "planned_actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "index": {
+                  "type": "integer"
+                },
+                "action_type": {
+                  "type": "string"
+                },
+                "valid": {
+                  "type": "boolean"
+                },
+                "detail": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "executed": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          },
+          "simulated_at": {
+            "type": "integer"
+          }
+        }
+      },
+      "AutomationScheduleDefinition": {
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "description": "Recurrence definition. Kinds: once {at: RFC3339}; daily {time: HH:MM}; weekly {time, weekdays: ISO 1-7}; monthly {time, day_of_month: 1-31 (month-end clamped)}; interval {every_minutes: 1-10080, start_at?}. Cron expressions are not supported (documented limitation).",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "once",
+              "daily",
+              "weekly",
+              "monthly",
+              "interval"
+            ]
+          },
+          "time": {
+            "type": "string"
+          },
+          "weekdays": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            }
+          },
+          "day_of_month": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 31
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "every_minutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10080
+          },
+          "start_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AutomationSchedule": {
+        "type": "object",
+        "required": [
+          "id",
+          "rule_id",
+          "team_id",
+          "definition",
+          "timezone",
+          "state",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rule_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "team_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/AutomationScheduleDefinition"
+          },
+          "timezone": {
+            "type": "string",
+            "description": "IANA timezone identifier."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "paused",
+              "completed",
+              "cancelled"
+            ]
+          },
+          "next_due_at": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "next_due_in_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Derived: next_due_at - now."
+          },
+          "last_fired_at": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "integer"
+          },
+          "updated_at": {
+            "type": "integer"
+          }
+        }
+      },
+      "AutomationSchedulePut": {
+        "type": "object",
+        "required": [
+          "kind",
+          "timezone"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "once",
+              "daily",
+              "weekly",
+              "monthly",
+              "interval"
+            ]
+          },
+          "time": {
+            "type": "string"
+          },
+          "weekdays": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            }
+          },
+          "day_of_month": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 31
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "every_minutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10080
+          },
+          "start_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "timezone": {
+            "type": "string",
+            "description": "IANA timezone identifier."
+          }
+        }
+      },
+      "AutomationScheduleOccurrence": {
+        "type": "object",
+        "required": [
+          "id",
+          "scheduled_at",
+          "state",
+          "rule_version",
+          "materialized_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scheduled_at": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "fired",
+              "skipped"
+            ]
+          },
+          "skip_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "missed_window | condition_not_matched"
+          },
+          "rule_version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The exact immutable version the occurrence executed."
+          },
+          "execution_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "materialized_at": {
+            "type": "integer"
+          },
+          "fired_at": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      },
+      "AutomationScheduleOccurrencePage": {
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AutomationScheduleOccurrence"
+            }
+          },
+          "page": {
+            "type": "integer"
+          },
+          "page_size": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
           }
         }
       }

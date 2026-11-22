@@ -1,1 +1,523 @@
-{}
+{
+  "actions": {
+    "cancel": "Annuler",
+    "saving": "Enregistrement…",
+    "retry": "Réessayer",
+    "remove": "Retirer",
+    "upload": "Téléverser…",
+    "revoke": "Révoquer",
+    "currentPassword": "Votre mot de passe actuel"
+  },
+  "page": {
+    "title": "Paramètres",
+    "subtitle": "À l'échelle de l'instance — indépendant de l'équipe sélectionnée.",
+    "navAria": "Sections des paramètres",
+    "ownerOnly": "Propriétaire uniquement"
+  },
+  "sections": {
+    "account": "Compte",
+    "security": "Sécurité",
+    "users": "Utilisateurs",
+    "language": "Langue"
+  },
+  "profile": {
+    "title": "Profil",
+    "subtitle": "Votre identité de travail, notifications et sécurité du compte.",
+    "workIdentity": "Identité de travail",
+    "displayName": "Nom affiché",
+    "username": "Nom d'utilisateur",
+    "usernameHint": "Unique dans toute l'instance ; utilisé pour les @mentions.",
+    "bio": "Bio",
+    "bioHint": "{{length}}/200 — affiché au survol de votre avatar.",
+    "timezone": "Fuseau horaire",
+    "timezoneHint": "S'applique aux horodatages absolus. Les échéances restent sur le calendrier persan du produit, indépendamment du fuseau.",
+    "capacity": "Limite de capacité",
+    "capacityHint": "Combien de tâches vous pouvez porter confortablement (1–100). Affiché comme objectif d'utilisation dans la vue Capacité de l'équipe.",
+    "save": "Enregistrer le profil",
+    "saved": "Profil enregistré",
+    "avatar": {
+      "label": "Avatar — JPG, PNG ou WebP carré, jusqu'à 2 Mo. Recadré automatiquement au centre.",
+      "updated": "Avatar mis à jour",
+      "removed": "Avatar retiré"
+    },
+    "errors": {
+      "save": "Impossible d'enregistrer le profil.",
+      "usernameFormat": "Le nom d'utilisateur doit comporter 3 à 32 caractères de a-z, 0-9 ou _.",
+      "bioTooLong": "La bio doit compter au plus 200 caractères."
+    }
+  },
+  "avatar": {
+    "errors": {
+      "upload": "Impossible de téléverser l'avatar.",
+      "read": "Impossible de lire ce fichier."
+    }
+  },
+  "password": {
+    "change": "Changer le mot de passe",
+    "changeHint": "Changer votre mot de passe déconnecte toutes les autres sessions.",
+    "current": "Mot de passe actuel",
+    "new": "Nouveau mot de passe",
+    "rules": "Au moins 12 caractères avec majuscule, minuscule, chiffre et spécial.",
+    "changedTitle": "Mot de passe modifié",
+    "changedBody": "Les autres sessions ont été déconnectées.",
+    "errors": {
+      "change": "Impossible de changer le mot de passe."
+    }
+  },
+  "prefs": {
+    "title": "Préférences de notification",
+    "subtitle": "Notifications dans l'application uniquement. Tous les événements sont actifs par défaut.",
+    "saved": "Enregistré",
+    "task_assigned": {
+      "label": "Tâche assignée",
+      "hint": "Quelqu'un vous assigne une tâche"
+    },
+    "comment_mention": {
+      "label": "Mention dans un commentaire",
+      "hint": "Quelqu'un vous @mentionne dans un commentaire"
+    },
+    "task_submitted": {
+      "label": "Tâche soumise",
+      "hint": "Un assigné soumet son travail pour revue"
+    },
+    "task_accepted": {
+      "label": "Tâche acceptée",
+      "hint": "Votre soumission est acceptée"
+    },
+    "task_rejected": {
+      "label": "Tâche rejetée",
+      "hint": "Votre soumission est rejetée"
+    },
+    "task_status_changed": {
+      "label": "Statut modifié",
+      "hint": "Une tâche que vous rapportez change de statut"
+    },
+    "errors": {
+      "save": "Impossible d'enregistrer la préférence"
+    }
+  },
+  "summary": {
+    "title": "Mon travail",
+    "aria": "Résumé de mon travail",
+    "subtitle": "Les compteurs sont calculés par le serveur ; chaque chiffre ouvre la liste correspondante.",
+    "overdue": "En retard",
+    "unreadMentions": "Mentions non lues (7 jours)",
+    "errors": {
+      "load": "Impossible de charger le résumé de votre travail."
+    }
+  },
+  "sessions": {
+    "title": "Sessions actives",
+    "subtitle": "Appareils connectés à votre compte. Révoquer une session déconnecte cet appareil.",
+    "loading": "Chargement des sessions…",
+    "empty": "Aucune session active.",
+    "thisDevice": "Cet appareil",
+    "lastSeen": "Vu : {{time}}",
+    "revoked": "Session révoquée",
+    "unknownDevice": "Appareil inconnu",
+    "onJoiner": " sur ",
+    "errors": {
+      "revoke": "Impossible de révoquer la session"
+    }
+  },
+  "mfa": {
+    "title": "Authentification à deux facteurs",
+    "subtitleEnabled": "Activée. La connexion exige un code de votre application d'authentification.",
+    "subtitleDisabled": "Ajoutez un second facteur avec toute application TOTP (Google Authenticator, Aegis, 1Password…).",
+    "newRecoveryCodes": "Nouveaux codes de récupération",
+    "disable2fa": "Désactiver la 2FA",
+    "enable2fa": "Activer la 2FA",
+    "preparing": "Préparation…",
+    "scanTitle": "1. Scannez avec votre application d'authentification",
+    "manualEntry": "Ou saisissez le secret manuellement :",
+    "show": "afficher",
+    "hide": "masquer",
+    "codeLabel": "2. Saisissez le code à six chiffres",
+    "verifying": "Vérification…",
+    "verifyEnable": "Vérifier et activer",
+    "recoveryWarning": "Conservez ces codes de récupération en lieu sûr — ils ne sont montrés qu'une seule fois.",
+    "recoveryInfo": "Chaque code fonctionne une fois à la place d'un code d'authentification. Sans code ni code de récupération, impossible de vous connecter.",
+    "ackLabel": "J'ai conservé ces codes en lieu sûr (gestionnaire de mots de passe ou copie imprimée). Ils ne seront plus affichés.",
+    "ackButton": "J'ai conservé mes codes de récupération",
+    "disabledToast": "Authentification à deux facteurs désactivée",
+    "disableConfirm": {
+      "title": "Désactiver l'authentification à deux facteurs ?",
+      "description": "Votre application d'authentification et tous les codes de récupération cessent de fonctionner immédiatement."
+    },
+    "regenConfirm": {
+      "title": "Générer de nouveaux codes de récupération ?",
+      "description": "Tous les codes de récupération émis précédemment cessent de fonctionner.",
+      "confirm": "Générer les codes"
+    },
+    "errors": {
+      "start": "Impossible de démarrer la configuration 2FA",
+      "invalidCode": "Ce code n'est pas valide. Vérifiez l'horloge de votre application d'authentification et essayez le code actuel.",
+      "disable": "Impossible de désactiver la 2FA.",
+      "regenerate": "Impossible de régénérer les codes de récupération.",
+      "enterCode": "Saisissez le code à six chiffres de votre application."
+    }
+  },
+  "adminUsers": {
+    "title": "Utilisateurs",
+    "subtitle": "Comptes à l'échelle de l'instance — créés ici par un propriétaire, assignés aux équipes séparément.",
+    "createUser": "Créer un utilisateur",
+    "creating": "Création…",
+    "searchPlaceholder": "Rechercher par e-mail, nom ou identifiant…",
+    "searchAria": "Rechercher des utilisateurs",
+    "noMatch": "Aucun utilisateur ne correspond",
+    "noMatchHint": "Essayez une autre recherche.",
+    "noTeams": "Aucune équipe",
+    "active": "Actif",
+    "deactivated": "Désactivé",
+    "activateAria": "Activer {{name}}",
+    "deactivateAria": "Désactiver {{name}}",
+    "deleteAria": "Supprimer {{name}}",
+    "thisAccount": "ce compte",
+    "hardDelete": "Suppression définitive",
+    "deactivate": "Désactiver",
+    "typeEmail": "Saisissez l'e-mail du compte pour supprimer définitivement",
+    "yourPassword": "Votre mot de passe",
+    "deactivateHint": "Laissez les deux champs vides pour seulement désactiver le compte.",
+    "columns": {
+      "user": "Utilisateur",
+      "email": "E-mail",
+      "username": "Identifiant",
+      "teams": "Équipes",
+      "status": "Statut",
+      "created": "Créé"
+    },
+    "toasts": {
+      "activated": "Compte activé",
+      "deactivated": "Compte désactivé",
+      "deleted": "Compte supprimé",
+      "created": "Compte créé",
+      "deleteRefused": "Suppression refusée",
+      "updateFailed": "Impossible de mettre à jour le compte"
+    },
+    "errors": {
+      "load": "Impossible de charger les utilisateurs",
+      "loadHint": "Vous n'êtes peut-être pas propriétaire de l'instance.",
+      "delete": "Impossible de supprimer le compte.",
+      "create": "Impossible de créer le compte.",
+      "required": "L'e-mail et le nom affiché sont requis."
+    },
+    "createDialog": {
+      "title": "Créer un utilisateur d'instance",
+      "description": "Le compte existe à l'échelle de l'instance — assignez-le aux équipes depuis leurs paramètres.",
+      "email": "E-mail",
+      "displayName": "Nom affiché",
+      "usernameOptional": "Identifiant (facultatif)",
+      "usernameHint": "3-32 caractères : a-z 0-9 _",
+      "tempPassword": "Mot de passe temporaire",
+      "generate": "Générer",
+      "tempPasswordHint": "≥ 12 caractères avec majuscule, minuscule, chiffre et spécial — imposé côté serveur."
+    },
+    "deleteConfirm": {
+      "title": "Supprimer {{name}} ?",
+      "description": "La désactivation logique se fait automatiquement. Une suppression définitive exige de saisir l'e-mail du compte et votre mot de passe — elle est refusée tant que le compte a encore des équipes, tâches ou commentaires."
+    }
+  },
+  "addMember": {
+    "title": "Ajouter un membre",
+    "description": "Choisissez un compte Tasker existant. Les comptes sont créés par un propriétaire sur la page Utilisateurs — l'appartenance à l'équipe est une assignation séparée.",
+    "findUser": "Trouver un utilisateur",
+    "searchPlaceholder": "Rechercher par nom, e-mail ou identifiant…",
+    "eligibleAria": "Utilisateurs éligibles",
+    "noMatch": "Aucun compte Tasker existant ne correspond à cette recherche.",
+    "askOwner": "Demandez à un propriétaire de créer le compte.",
+    "role": "Rôle",
+    "added": "Membre ajouté",
+    "errors": {
+      "add": "Impossible d'ajouter le membre.",
+      "load": "Impossible de charger les utilisateurs."
+    }
+  },
+  "team": {
+    "settingsTitle": "Paramètres — {{name}}",
+    "fallbackName": "Équipe",
+    "archived": "Archivée",
+    "manageHint": "Gérez les membres, les rôles et les étiquettes.",
+    "unavailable": "Équipe indisponible",
+    "unavailableHint": "Sélectionnez une équipe valide dans le sélecteur.",
+    "details": "Détails de l'équipe",
+    "name": "Nom",
+    "description": "Description",
+    "timezone": "Fuseau horaire par défaut",
+    "save": "Enregistrer",
+    "updated": "Équipe mise à jour",
+    "avatarLabel": "Avatar de l'équipe — JPG, PNG ou WebP carré, jusqu'à 2 Mo.",
+    "avatarUpdated": "Avatar de l'équipe mis à jour",
+    "avatarRemoved": "Avatar de l'équipe retiré",
+    "errors": {
+      "update": "Impossible de mettre à jour l'équipe",
+      "avatarRemove": "Impossible de retirer l'avatar"
+    }
+  },
+  "members": {
+    "sectionAria": "Membres de l'équipe",
+    "title": "Membres ({{total, number}})",
+    "add": "Ajouter un membre",
+    "searchPlaceholder": "Rechercher nom, e-mail ou @identifiant…",
+    "searchAria": "Rechercher des membres",
+    "filterByRole": "Filtrer par rôle",
+    "role": "Rôle",
+    "allRoles": "Tous les rôles",
+    "empty": "Aucun membre ne correspond aux filtres actuels.",
+    "joinedAgo": "{{email}} · membre depuis {{time}}",
+    "manageAria": "Gérer {{name}}",
+    "makeRole": "Nommer {{role}}",
+    "removeFromTeam": "Retirer de l'équipe",
+    "roleUpdated": "Rôle mis à jour",
+    "removed": "Membre retiré",
+    "removeConfirm": {
+      "title": "Retirer ce membre ?",
+      "description": "{{name}} perd l'accès à l'équipe et à ses projets ; ses assignations de tâches sont effacées.",
+      "confirm": "Retirer le membre"
+    },
+    "errors": {
+      "roleChange": "Impossible de changer le rôle",
+      "remove": "Impossible de retirer le membre"
+    }
+  },
+  "guests": {
+    "title": "Invités",
+    "subtitle": "Personnes disposant d'un accès en lecture seule aux projets de cette équipe.",
+    "empty": "Aucun invité. Accordez un accès observateur depuis la page invités d'un projet.",
+    "viewerOf": "Observateur de",
+    "grantedAgo": "accordé {{time}}",
+    "accessRevoked": "Accès invité révoqué",
+    "revokeConfirm": {
+      "title": "Révoquer l'accès invité ?",
+      "confirm": "Révoquer l'accès",
+      "viewerDescription": "{{name}} perd l'accès observateur à tous les projets de cette équipe."
+    },
+    "errors": {
+      "revoke": "Impossible de révoquer l'accès"
+    }
+  },
+  "teamGuests": {
+    "title": "Invités de l'équipe",
+    "subtitle": "Non-membres disposant d'autorisations explicitement accordées. Refus par défaut — chaque capacité est une autorisation séparée, révocable instantanément.",
+    "empty": "Aucun invité pour le moment.",
+    "addGuest": "Ajouter un invité",
+    "addDescription": "Choisissez un compte Tasker existant. Les invités n'ont que ce que vous accordez explicitement.",
+    "findUserAria": "Trouver un utilisateur à inviter comme invité",
+    "grantedAgo": "Invité · accordé {{time}}",
+    "noPermissions": "Aucune autorisation accordée.",
+    "editPermissions": "Modifier les autorisations",
+    "revokeDescription": "{{name}} perd immédiatement toutes les autorisations accordées.",
+    "permissionRemoved": "Autorisation retirée",
+    "addedToast": "Invité ajouté",
+    "queue": {
+      "aria": "Demandes d'invitation d'invités",
+      "title": "Demandes d'invitation",
+      "descriptionBefore": "Les invités disposant du droit",
+      "descriptionAfter": "peuvent vous demander d'inviter quelqu'un. Rien ne change tant que vous ne décidez pas.",
+      "requestedBy": "Demandé par {{name}} · {{time}}",
+      "unknownUser": "inconnu",
+      "approve": "Approuver",
+      "reject": "Rejeter",
+      "approved": "Approuvée",
+      "rejected": "Rejetée",
+      "invitationApproved": "Invitation approuvée",
+      "invitationRejected": "Invitation rejetée"
+    },
+    "errors": {
+      "add": "Impossible d'ajouter l'invité.",
+      "removePermission": "Impossible de retirer l'autorisation",
+      "decide": "Impossible de trancher la demande"
+    }
+  },
+  "dangerZone": {
+    "title": "Zone de danger",
+    "archiveTeam": "Archiver l'équipe",
+    "restoreTeam": "Restaurer l'équipe",
+    "archiveNote": "Marque l'équipe comme archivée ; réversible à tout moment.",
+    "archivedNote": "L'équipe est actuellement archivée.",
+    "archive": "Archiver",
+    "restore": "Restaurer",
+    "archiveConfirmTitle": "Archiver cette équipe ?",
+    "archiveConfirmDescription": "L'équipe est marquée comme archivée. Vous pouvez la restaurer à tout moment.",
+    "restoreConfirmTitle": "Restaurer cette équipe ?",
+    "restoreConfirmDescription": "L'équipe redevient entièrement active.",
+    "archivedToast": "Équipe archivée",
+    "restoredToast": "Équipe restaurée",
+    "deleteTeam": "Supprimer l'équipe",
+    "deleteNote": "Supprime définitivement l'équipe, tous ses projets, tâches et l'historique d'automatisation. Propriétaire uniquement — saisissez le nom de l'équipe et votre mot de passe.",
+    "ownerOnlyTitle": "Seul le propriétaire de l'équipe peut la supprimer",
+    "delete": "Supprimer",
+    "deleting": "Suppression…",
+    "deleteForever": "Supprimer l'équipe définitivement",
+    "deletedToast": "Équipe supprimée",
+    "deletedBody": "{{name}} et toutes ses données ont été supprimés.",
+    "teamNameLabel": "Nom de l'équipe",
+    "deleteConfirm": {
+      "title": "Supprimer cette équipe définitivement ?",
+      "before": "C'est irréversible : chaque projet, tâche, commentaire et automatisation de",
+      "after": "sera supprimé. Saisissez le nom de l'équipe et votre mot de passe actuel pour confirmer."
+    },
+    "errors": {
+      "archive": "Impossible d'archiver l'équipe",
+      "restore": "Impossible de restaurer l'équipe",
+      "delete": "Impossible de supprimer l'équipe."
+    }
+  },
+  "labels": {
+    "title": "Étiquettes",
+    "subtitle": "Catégorisez les tâches. Les membres au rôle Responsable ou plus peuvent les créer.",
+    "empty": "Aucune étiquette pour le moment.",
+    "preview": "Aperçu",
+    "previewHint": "Saisissez un nom pour l'aperçu",
+    "name": "Nom de l'étiquette",
+    "namePlaceholder": "Nouveau nom d'étiquette",
+    "adding": "Ajout…",
+    "add": "Ajouter",
+    "color": "Couleur",
+    "colorAria": "Couleur de l'étiquette",
+    "colorSwatchAria": "Couleur {{color}}",
+    "iconOptional": "Icône (facultatif)",
+    "icon": "Icône",
+    "iconSearch": "Rechercher des icônes…",
+    "iconAria": "Icône de l'étiquette",
+    "noIcon": "Aucune icône",
+    "editAria": "Modifier l'étiquette {{name}}",
+    "editTitle": "Modifier l'étiquette",
+    "editDescription": "Mettez à jour le nom, la couleur ou l'icône. Les changements s'appliquent partout où l'étiquette est utilisée.",
+    "editName": "Nom",
+    "fallbackName": "Étiquette",
+    "save": "Enregistrer",
+    "delete": "Supprimer l'étiquette",
+    "created": "Étiquette créée",
+    "updated": "Étiquette mise à jour",
+    "deleted": "Étiquette supprimée",
+    "errors": {
+      "create": "Impossible de créer l'étiquette",
+      "update": "Impossible de mettre à jour l'étiquette",
+      "delete": "Impossible de supprimer l'étiquette"
+    }
+  },
+  "trash": {
+    "title": "Projets supprimés",
+    "subtitle": "Les projets restent ici 30 jours avant de ne plus pouvoir être que purgés définitivement.",
+    "empty": "Rien ici — aucun projet supprimé.",
+    "taskCount_one": "{{count, number}} tâche · supprimée {{deleted}} · fin de rétention {{ends}}",
+    "taskCount_many": "{{count, number}} tâches · supprimées {{deleted}} · fin de rétention {{ends}}",
+    "taskCount_other": "{{count, number}} tâches · supprimées {{deleted}} · fin de rétention {{ends}}",
+    "restore": "Restaurer",
+    "purge": "Purger",
+    "purging": "Purge…",
+    "deleteForever": "Supprimer définitivement",
+    "projectName": "Nom du projet",
+    "purgeConfirm": {
+      "title": "Purger ce projet définitivement ?",
+      "before": "C'est irréversible : chaque tâche, commentaire et dépendance de",
+      "after": "est supprimé pour toujours. Saisissez le nom du projet et votre mot de passe actuel pour confirmer."
+    },
+    "restored": "Projet restauré",
+    "purged": "Projet supprimé définitivement",
+    "errors": {
+      "restore": "Impossible de restaurer le projet",
+      "purge": "Impossible de purger le projet."
+    }
+  },
+  "domain": {
+    "team": "Équipe",
+    "projects": "Projets",
+    "tasks": "Tâches",
+    "admin": "Administration"
+  },
+  "perm": {
+    "view_team": {
+      "label": "Voir l'équipe",
+      "description": "Le nom et la description de l'équipe apparaissent dans le sélecteur."
+    },
+    "view_team_members": {
+      "label": "Voir l'effectif",
+      "description": "Les noms, rôles et e-mails des membres sont visibles."
+    },
+    "view_team_activity": {
+      "label": "Voir l'activité de l'équipe",
+      "description": "Les flux d'activité au niveau de l'équipe sont visibles."
+    },
+    "view_project_list": {
+      "label": "Parcourir l'index des projets",
+      "description": "La liste des projets de l'équipe est visible (noms seulement)."
+    },
+    "view_project": {
+      "label": "Ouvrir le projet",
+      "description": "Les détails du projet sont visibles."
+    },
+    "view_project_tasks": {
+      "label": "Voir la liste des tâches",
+      "description": "La liste des tâches du projet est visible."
+    },
+    "view_project_board": {
+      "label": "Voir le tableau",
+      "description": "Le tableau kanban est visible."
+    },
+    "view_project_timeline": {
+      "label": "Voir la chronologie",
+      "description": "La chronologie de planification est visible."
+    },
+    "view_task": {
+      "label": "Ouvrir les tâches",
+      "description": "Les titres et détails des tâches sont visibles."
+    },
+    "view_task_own": {
+      "label": "Ouvrir ses propres tâches",
+      "description": "Seules les tâches assignées à cet invité sont visibles."
+    },
+    "view_task_dates": {
+      "label": "Voir les échéances",
+      "description": "Les dates d'échéance et dates butoir sont visibles."
+    },
+    "view_task_activity": {
+      "label": "Voir l'activité des tâches",
+      "description": "Les événements de flux de travail non sensibles sont visibles."
+    },
+    "view_task_comments": {
+      "label": "Lire la discussion",
+      "description": "Les commentaires marqués visibles pour les invités sont lisibles."
+    },
+    "comment_task": {
+      "label": "Commenter les tâches",
+      "description": "L'invité peut publier des commentaires sur les tâches."
+    },
+    "view_task_attachments": {
+      "label": "Voir la liste des fichiers",
+      "description": "Les noms et métadonnées des pièces jointes sont visibles."
+    },
+    "download_task_attachments": {
+      "label": "Télécharger les fichiers",
+      "description": "Le contenu des pièces jointes peut être téléchargé."
+    },
+    "upload_task_attachments": {
+      "label": "Joindre des fichiers",
+      "description": "L'invité peut téléverser des pièces jointes (implique le commentaire)."
+    },
+    "invite_guest": {
+      "label": "Demander des invitations d'invités",
+      "description": "L'invité peut vous demander d'inviter quelqu'un ; vous approuvez ou rejetez."
+    },
+    "view_audit_log": {
+      "label": "Lire le journal d'audit",
+      "description": "La piste d'audit de l'équipe est visible."
+    },
+    "summary_one": "{{count, number}} autorisation",
+    "summary_other": "{{count, number}} autorisations",
+    "footer_one": "{{count, number}} autorisation au niveau de l'équipe ; les autres sont étendues par projet. L'enregistrement applique chaque ajout et retrait en une fois — un échec annule le lot.",
+    "footer_other": "{{count, number}} autorisations au niveau de l'équipe ; les autres sont étendues par projet. L'enregistrement applique chaque ajout et retrait en une fois — un échec annule le lot.",
+    "drawerAria": "Autorisations de {{name}}",
+    "closeDrawerAria": "Fermer le panneau des autorisations",
+    "close": "Fermer",
+    "grantsAria": "{{grants}} autorisations actives",
+    "sectionAria": "Autorisations {{domain}}",
+    "blockedByViewTask": "Couvert par « Ouvrir les tâches » — view_task inclut déjà les tâches propres.",
+    "removeAria": "Retirer l'autorisation {{label}}",
+    "save": "Enregistrer les autorisations",
+    "toasts": {
+      "updated": "Autorisations mises à jour",
+      "rollback": "Impossible d'enregistrer les autorisations — modifications annulées"
+    }
+  }
+}

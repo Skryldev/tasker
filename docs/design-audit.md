@@ -158,3 +158,31 @@ rather than pixel-pinned, since their final polish is still landing.
   opens on click and keyboard, renders above the dialog through the
   portal container, handles null cleanly, and validates
   deadline >= due date inline.
+
+## Phase 15 i18n & RTL audit (2026-11-21)
+
+- **RTL sweep (mechanical):** 149 physical directional classes converted to
+  logical properties across 38 files (ml→ms, mr→me, pl→ps, pr→pe,
+  left/right→start/end, text-left/right→text-start/end, border-l/r→border-s/e,
+  rounded-l/r→rounded-s/e). Reviewed exceptions kept physical: `left-1/2`
+  + `-translate-x-1/2` centering (direction-neutral) and Radix popper
+  internals.
+- **Switch knobs** (GuestPermissionDrawer, AccountPage MFA/preferences)
+  animate `inset-inline-start` and travel start→end so RTL mirrors the
+  motion.
+- **Timeline axis** uses `insetInlineStart` for bars, the today line, and the
+  deadline diamond — the whole axis mirrors in RTL; flex/grid flip for free.
+- **Directional icons** carry `rtl:rotate-180`: WorkflowActions (Play, Send,
+  Undo), TaskPage back arrow + breadcrumb chevrons, GoalDetail back,
+  notification View action.
+- **Mobile drawer** slide animation mirrors
+  (`rtl:data-[state=open]:slide-in-from-right`).
+- **Toasts** render bottom-left in RTL (Sonner position switch).
+- **Inputs:** `dir="auto"` on free-text fields (task title, comments, member
+  searches, label names); `dir="ltr"` forced on email and code fields.
+- **<bdi>** wraps user titles in the task table, kanban cards, breadcrumb,
+  timeline bars and notification summaries.
+- **Typography tokens** (index.css): `--leading-body` 1.7 for fa vs 1.5 for
+  Latin; `--tracking-heading` 0 for fa (no negative tracking on connected
+  script) vs -0.01em for Latin; locale-aware font stacks
+  (Vazirmatn UI first for fa, Inter first for en/fr, each cross-referenced).

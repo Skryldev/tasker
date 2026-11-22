@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { Gauge } from "lucide-react";
 import { api, type CapacityMember } from "@/api/client";
@@ -39,6 +40,7 @@ const BAR_TONE: Record<string, string> = {
 
 export function CapacityPage() {
   const { teamId } = useWorkspace();
+  const { t } = useTranslation("tasks");
   const [window, setWindow] = useState<"week" | "month">("week");
   const [sort, setSort] = useState<SortKey>("utilization");
   const capacity = useQuery({
@@ -61,8 +63,8 @@ export function CapacityPage() {
     return (
       <EmptyState
         icon={<Gauge className="h-8 w-8" />}
-        title="Capacity unavailable"
-        description="Select a valid team, or ask an administrator for access — capacity is a Manager-level view."
+        title={t("capacity.unavailableTitle")}
+        description={t("capacity.unavailableDesc")}
       />
     );
   }
@@ -73,29 +75,29 @@ export function CapacityPage() {
     <div className="mx-auto max-w-4xl p-6">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold">Capacity</h1>
+          <h1 className="text-lg font-semibold">{t("capacity.title")}</h1>
           <p className="text-xs text-muted-foreground">
-            How much work each member can take on in the coming window, against their personal limit.
+            {t("capacity.desc")}
           </p>
         </div>
         <div className="flex items-center gap-2" data-testid="capacity-filters">
           <Select value={window} onValueChange={(v) => setWindow(v as "week" | "month")}>
-            <SelectTrigger className="w-auto min-w-[8rem]" aria-label="Capacity window">
+            <SelectTrigger className="w-auto min-w-[8rem]" aria-label={t("capacity.windowAria")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="week">This week</SelectItem>
-              <SelectItem value="month">This month</SelectItem>
+              <SelectItem value="week">{t("capacity.thisWeek")}</SelectItem>
+              <SelectItem value="month">{t("capacity.thisMonth")}</SelectItem>
             </SelectContent>
           </Select>
           <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>
-            <SelectTrigger className="w-auto min-w-[9.5rem]" aria-label="Sort members">
+            <SelectTrigger className="w-auto min-w-[9.5rem]" aria-label={t("capacity.sortAria")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="utilization">Sort by utilization</SelectItem>
-              <SelectItem value="overdue">Sort by overdue</SelectItem>
-              <SelectItem value="name">Sort by name</SelectItem>
+              <SelectItem value="utilization">{t("capacity.sort.utilization")}</SelectItem>
+              <SelectItem value="overdue">{t("capacity.sort.overdue")}</SelectItem>
+              <SelectItem value="name">{t("capacity.sort.name")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -139,15 +141,15 @@ export function CapacityPage() {
           {members.length === 0 ? (
             <EmptyState
               icon={<Gauge className="h-8 w-8" />}
-              title="No members to measure"
-              description="Add members to the team to see capacity."
+              title={t("capacity.noMembers")}
+              description={t("capacity.noMembersDesc")}
             />
           ) : members.every((m) => m.open_tasks === 0) ? (
             <div data-testid="capacity-empty">
               <EmptyState
                 icon={<Gauge className="h-8 w-8" />}
-                title="No open tasks"
-                description="No open tasks this window — everyone has room to take on work."
+                title={t("capacity.noOpenTasks")}
+                description={t("capacity.noOpenTasksDesc")}
               />
             </div>
           ) : (
@@ -155,7 +157,7 @@ export function CapacityPage() {
               <table className="w-full min-w-[640px] border-collapse text-sm">
                 <thead>
                   <tr className="border-b bg-muted/50 text-start">
-                    {["Member", "Open", "Overdue", window === "week" ? "Due this week" : "Due this month", "Capacity", "Utilization"].map((h) => (
+                    {[t("capacity.colMember"), t("capacity.colOpen"), t("capacity.colOverdue"), window === "week" ? t("capacity.colDueWeek") : t("capacity.colDueMonth"), t("capacity.colCapacity"), t("capacity.colUtilization")].map((h) => (
                       <th
                         key={h}
                         className="px-3 py-2 text-2xs font-medium uppercase tracking-wide text-muted-foreground"

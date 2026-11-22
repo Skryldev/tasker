@@ -1,11 +1,12 @@
 import { Crown, Eye, Shield, User, UserCheck, Users, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { chipTextColor, chipBackground } from "@/lib/chip-color";
 
 /**
- * Role badge (Phase 14 WS4): every member row renders its role as a compact
- * pill with a distinct color + icon — previously only the Owner showed one
- * (the badge was gated behind `role === "owner"`, and Admin/Manager rows
- * swapped it for the manage menu).
+ * Role badge (Phase 14 WS4; contrast-fixed in Phase 15): every member row
+ * renders its role as a compact pill with a distinct color + icon. Text and
+ * background go through the Phase 13.5 chip-color helpers so the pair meets
+ * WCAG AA in light AND dark themes (axe flagged the fixed-shade text).
  */
 
 export interface RoleMeta {
@@ -26,6 +27,9 @@ export const ROLE_META = {
 
 export function RoleBadge({ role, className }: { role: string; className?: string }) {
   const meta: RoleMeta = ROLE_META[role as keyof typeof ROLE_META] ?? ROLE_META.member;
+  const dark = document.documentElement.classList.contains("dark");
+  const text = chipTextColor(meta.color, dark);
+  const bg = chipBackground(meta.color, dark);
   return (
     <span
       className={cn(
@@ -33,9 +37,9 @@ export function RoleBadge({ role, className }: { role: string; className?: strin
         className,
       )}
       style={{
-        backgroundColor: `${meta.color}1f`,
+        backgroundColor: bg,
         borderColor: `${meta.color}55`,
-        color: meta.color,
+        color: text,
       }}
       aria-label={`Role: ${meta.label}`}
       data-testid={`role-badge-${role}`}

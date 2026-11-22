@@ -1,0 +1,119 @@
+name: Cross-Database Validation
+
+# Phase 8 final gate: prove the full backend test suite against live
+# PostgreSQL 17 and MySQL 8.4 services. The backend jobs in ci.yml run
+# SQLite only; this workflow adds the two server engines. Each integration
+# test provisions a uniquely named database per test (tests/common_db.rs),
+# so the service databases below only need to exist for the administrative
+# connection (both images provide `postgres`/`mysql` system databases).
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'backend/**'
+      - '.github/workflows/cross-db.yml'
+  push:
+    branches: [main]
+
+env:
+  CARGO_TERM_COLOR: always
+
+permissions:
+  contents: read
+
+jobs:
+  postgres:
+    name: PostgreSQL 17 — integration suite
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: tasker
+          POSTGRES_PASSWORD: tasker-ci-pw
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tasker"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      TASKER_TEST_PG_URL: postgres://tasker:tasker-ci-pw@localhost:5432/postgres
+      TASKER_INTEGRATIONS_KEY: 5b5a1d2c3b4a5968978675a4b3c2d1e0f7e6d5c4b3a291807f6e5d4c3b2a1908
+      TASKER_MFA_ENCRYPTION_KEY: 7b7a1d2c3b4a5968978675a4b3c2d1e0f7e6d5c4b3a291807f6e5d4c3b2a1908
+      TASKER_RECOVERY_PEPPER: 3b3a1d2c3b4a5968978675a4b3c2d1e0f7e6d5c4b3a291807f6e5d4c3b2a1908
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend
+      - name: Integration suites (live PostgreSQL 17)
+        run: |
+          set -o pipefail
+          cargo test --test integration 2>&1 | tee /tmp/pg-integration.txt | tail -8
+          for t in integrations_api taskless_automation webhooks github_webhooks gitlab_webhooks; do
+            echo "=== $t ===" | tee -a /tmp/pg-integration.txt
+            cargo test --test "$t" 2>&1 | tee -a /tmp/pg-integration.txt | tail -4
+          done
+      - name: Library unit tests
+        run: cargo test --lib 2>&1 | tee -a /tmp/pg-integration.txt | tail -4
+      - name: Surface failures in the job summary
+        if: failure()
+        run: |
+          {
+            echo '### PostgreSQL 17 failures'
+            grep -B2 -A10 'panicked at\|FAILED\|failures:' /tmp/pg-integration.txt | tail -120
+          } >> "$GITHUB_STEP_SUMMARY" || true
+
+  mysql:
+    name: MySQL 8.4 — integration suite
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: tasker-ci-pw
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h localhost -proot --password=tasker-ci-pw"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      TASKER_TEST_MYSQL_URL: mysql://root:tasker-ci-pw@127.0.0.1:3306/mysql
+      TASKER_INTEGRATIONS_KEY: 5b5a1d2c3b4a5968978675a4b3c2d1e0f7e6d5c4b3a291807f6e5d4c3b2a1908
+      TASKER_MFA_ENCRYPTION_KEY: 7b7a1d2c3b4a5968978675a4b3c2d1e0f7e6d5c4b3a291807f6e5d4c3b2a1908
+      TASKER_RECOVERY_PEPPER: 3b3a1d2c3b4a5968978675a4b3c2d1e0f7e6d5c4b3a291807f6e5d4c3b2a1908
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend
+      - name: Integration suites (live MySQL 8.4)
+        run: |
+          set -o pipefail
+          cargo test --test integration 2>&1 | tee /tmp/my-integration.txt | tail -8
+          for t in integrations_api taskless_automation webhooks github_webhooks gitlab_webhooks; do
+            echo "=== $t ===" | tee -a /tmp/my-integration.txt
+            cargo test --test "$t" 2>&1 | tee -a /tmp/my-integration.txt | tail -4
+          done
+      - name: Library unit tests
+        run: cargo test --lib 2>&1 | tee -a /tmp/my-integration.txt | tail -4
+      - name: Surface failures in the job summary
+        if: failure()
+        run: |
+          {
+            echo '### MySQL 8.4 failures'
+            grep -B2 -A10 'panicked at\|FAILED\|failures:' /tmp/my-integration.txt | tail -120
+          } >> "$GITHUB_STEP_SUMMARY" || true

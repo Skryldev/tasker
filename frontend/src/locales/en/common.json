@@ -9,6 +9,7 @@
     "dashboard": "Dashboard",
     "workload": "Workload",
     "capacity": "Capacity",
+    "automations": "Automations",
     "teamSettings": "Team Settings",
     "mainNav": "Main navigation",
     "mobileNav": "Navigation"
@@ -113,7 +114,7 @@
     "paginationAria": "Pagination",
     "previous": "Previous",
     "next": "Next",
-    "pageOf": "Page {{page}} of {{total}}"
+    "pageOf": "Page {{page, number}} of {{total, number}}"
   },
   "projects": {
     "noTeam": "No team selected",
@@ -128,8 +129,8 @@
     "archivedToast": "Project archived",
     "changeFailed": "Could not change project",
     "noDescription": "No description",
-    "openTasks_one": "{{count}} open task",
-    "openTasks_other": "{{count}} open tasks",
+    "openTasks_one": "{{count, number}} open task",
+    "openTasks_other": "{{count, number}} open tasks",
     "updated": "Updated {{when}}",
     "deleted": "Project deleted",
     "undoAvailable": "Undo is available for a few seconds.",
@@ -189,8 +190,8 @@
     "sortPriorityDown": "Priority ↓",
     "sortTitleAZ": "Title A–Z",
     "sortRecentlyUpdated": "Recently updated",
-    "taskCount_one": "{{count}} task",
-    "taskCount_other": "{{count}} tasks",
+    "taskCount_one": "{{count, number}} task",
+    "taskCount_other": "{{count, number}} tasks",
     "newTask": "New task",
     "guestBanner": "You have read-only guest access to this project.",
     "loadFailed": "Could not load tasks",
@@ -223,5 +224,36 @@
     "needsProject": "needs a project",
     "themeLabel": "Theme: {{theme}}",
     "hintFooter": "↑↓ navigate · Enter run · Esc close — press ? anywhere for all shortcuts"
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "subtitle": "Shortcuts never fire while typing in a field (except Esc and ⌘K).",
+    "palette": "Open the command palette",
+    "createTask": "Create a new task",
+    "focusSearch": "Focus search",
+    "goTasks": "Go to My Tasks",
+    "goProjects": "Go to Projects",
+    "goGoals": "Go to Goals",
+    "goCapacity": "Go to Capacity",
+    "toggleDetail": "Toggle the detail sidebar",
+    "openFullPage": "Open the focused task as a full page",
+    "toggleSidebar": "Toggle the navigation sidebar",
+    "openSettings": "Open Settings",
+    "cheatsheet": "Keyboard shortcuts cheatsheet",
+    "esc": "Close dialogs and panels"
+  },
+  "projectGuests": {
+    "title": "Guests — {{name}}",
+    "subtitle": "Guests get read-only access to this project only. They are not team members.",
+    "add": "Add guest",
+    "none": "No guests yet",
+    "noneDesc": "Grant read-only access to an existing user by email.",
+    "unavailableDetail": "It may have been archived or you may lack access.",
+    "added": "Guest added",
+    "revokeFailed": "Could not revoke access",
+    "revokeAria": "Revoke {{name}}",
+    "grantedMeta": "{{email}} · granted {{when}}{{by}}",
+    "back": "Back to project",
+    "addDesc": "The user must already have a Tasker account. They get read-only access to this project only — never the team."
   }
 }

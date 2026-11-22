@@ -69,16 +69,26 @@ async fn dashboard(
     .await?;
 
     let today = util::parse_today_iso();
-    let window_start = crate::util::parse_iso_date(&today)
-        .expect("today_iso is valid")
+    // Window boundaries are DATE strings for the text date columns
+    // (due_date/deadline) and epoch-ms integers for the timestamp columns
+    // (completed_at) — comparing a bigint column against a date string is
+    // type-inconsistent (it silently matched nothing on SQLite and errored
+    // on PostgreSQL).
+    let epoch_ms_of = |d: time::Date| {
+        time::PrimitiveDateTime::new(d, time::Time::MIDNIGHT)
+            .assume_utc()
+            .unix_timestamp()
+            * 1000
+    };
+    let today_date = crate::util::parse_iso_date(&today).expect("today_iso is valid");
+    let window_start_date = today_date
         .checked_sub(time::Duration::days(days))
-        .expect("window start in range")
-        .to_string();
-    let prev_start = crate::util::parse_iso_date(&today)
-        .expect("today_iso is valid")
+        .expect("window start in range");
+    let prev_start_date = today_date
         .checked_sub(time::Duration::days(days * 2))
-        .expect("prev window start in range")
-        .to_string();
+        .expect("prev window start in range");
+    let _window_start = window_start_date.to_string();
+    let _prev_start = prev_start_date.to_string();
     let week_ago = crate::util::parse_iso_date(&today)
         .expect("today_iso is valid")
         .checked_sub(time::Duration::days(7))
@@ -92,7 +102,9 @@ async fn dashboard(
 
     // Throughput: tasks closed in the window vs the previous window.
     let mut args = Args::new();
-    args.s(&team_id).s(&window_start).s(&today);
+    args.s(&team_id)
+        .i(epoch_ms_of(window_start_date))
+        .i(epoch_ms_of(today_date));
     let throughput = conn
         .fetch_optional(
             "SELECT COUNT(*) AS n FROM tasks WHERE team_id = ? AND status = 'closed' \
@@ -103,7 +115,9 @@ async fn dashboard(
         .map_or(0, |r| r.try_get::<i64, _>("n").unwrap_or(0));
 
     let mut args = Args::new();
-    args.s(&team_id).s(&prev_start).s(&window_start);
+    args.s(&team_id)
+        .i(epoch_ms_of(prev_start_date))
+        .i(epoch_ms_of(window_start_date));
     let throughput_prev = conn
         .fetch_optional(
             "SELECT COUNT(*) AS n FROM tasks WHERE team_id = ? AND status = 'closed' \
@@ -119,10 +133,12 @@ async fn dashboard(
     // portable: avg completed_at - created_at for lead time; cycle uses the
     // first in_progress activity if available.
     let mut args = Args::new();
-    args.s(&team_id).s(&window_start).s(&today);
+    args.s(&team_id)
+        .i(epoch_ms_of(window_start_date))
+        .i(epoch_ms_of(today_date));
     let cycle_row = conn
         .fetch_optional(
-            "SELECT AVG(t.completed_at - a.created_at) AS cycle_ms FROM tasks t \
+            "SELECT AVG(CAST(t.completed_at - a.created_at AS DOUBLE PRECISION)) AS cycle_ms              FROM tasks t \
              JOIN activities a ON a.task_id = t.id AND a.event = 'task_status_changed' \
                  AND a.new_value = 'in_progress' \
              WHERE t.team_id = ? AND t.status = 'closed' \
@@ -138,10 +154,12 @@ async fn dashboard(
     });
 
     let mut args = Args::new();
-    args.s(&team_id).s(&window_start).s(&today);
+    args.s(&team_id)
+        .i(epoch_ms_of(window_start_date))
+        .i(epoch_ms_of(today_date));
     let lead_row = conn
         .fetch_optional(
-            "SELECT AVG(t.completed_at - t.created_at) AS lead_ms FROM tasks t \
+            "SELECT AVG(CAST(t.completed_at - t.created_at AS DOUBLE PRECISION)) AS lead_ms              FROM tasks t \
              WHERE t.team_id = ? AND t.status = 'closed' \
                AND t.completed_at IS NOT NULL AND t.completed_at >= ? AND t.completed_at <= ?",
             args,
@@ -236,7 +254,7 @@ async fn dashboard(
         for p in crate::tasks::PRIORITIES {
             let n = mix_rows
                 .iter()
-                .find(|r| r.try_get::<String, _>("priority").is_ok_and(|v| &v == p))
+                .find(|r| r.try_get::<String, _>("priority").is_ok_and(|v| v == p))
                 .map_or(0, |r| r.try_get::<i64, _>("n").unwrap_or(0));
             obj.insert((*p).to_string(), serde_json::Value::from(n));
         }
@@ -248,7 +266,8 @@ async fn dashboard(
     args.s(&team_id).s(&today).s(&today).s(&today).s(&team_id);
     let cap_row = conn
         .fetch_optional(
-            "SELECT SUM(open_count) AS total_open, SUM(u.capacity_limit) AS total_cap \
+            "SELECT SUM(CAST(open_count AS DOUBLE PRECISION)) AS total_open, \
+                     SUM(CAST(u.capacity_limit AS DOUBLE PRECISION)) AS total_cap \
              FROM team_members tm \
              JOIN users u ON u.id = tm.user_id \
              LEFT JOIN (SELECT assignee_id, COUNT(*) AS open_count FROM tasks \
@@ -259,11 +278,11 @@ async fn dashboard(
         )
         .await?;
     let capacity_utilization: Option<f64> = cap_row.and_then(|r| {
-        let open: Option<i64> = r.try_get("total_open").ok().flatten();
-        let cap: Option<i64> = r.try_get("total_cap").ok().flatten();
+        let open: Option<f64> = r.try_get("total_open").ok().flatten();
+        let cap: Option<f64> = r.try_get("total_cap").ok().flatten();
         match (open, cap) {
-            (Some(o), Some(c)) if c > 0 => {
-                Some(((o as f64 / c as f64).clamp(0.0, 2.0) * 100.0).round() / 100.0)
+            (Some(o), Some(c)) if c > 0.0 => {
+                Some(((o / c).clamp(0.0, 2.0) * 100.0).round() / 100.0)
             }
             _ => None,
         }

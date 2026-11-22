@@ -99,6 +99,9 @@ test.describe.serial("Phase 7 two-factor authentication", () => {
     expect(outcome, "enrollment succeeded (app accepted a fresh TOTP code)").toBe(
       "ok",
     );
+    // The enable verification consumed a TOTP step; record it so the login
+    // test below never submits a replayed code within the same 30s window.
+    consumedStep = currentStep();
 
     const codes = await page.getByTestId("mfa-recovery-code").allTextContents();
     expect(codes).toHaveLength(10);
@@ -123,8 +126,15 @@ test.describe.serial("Phase 7 two-factor authentication", () => {
     await mp.getByTestId("login-submit").click();
     await expect(mp.getByTestId("mfa-verify-form")).toBeVisible();
     // No authenticated page was reached: the URL is still /login.
-    expect(new URL(mp.url()).pathname).toBe("/login");
+    // Phase 15: the locale gate prefixes the path (/en/login).
+    expect(new URL(mp.url()).pathname).toMatch(/^\/(fa|en|fr)\/login$/);
 
+    // Replay guard: the enable verification consumed a step — if we are
+    // still inside that 30s window, wait for a fresh one before computing.
+    if (consumedStep >= 0 && currentStep() <= consumedStep) {
+      const waitMs = (consumedStep + 1) * 30_000 - Date.now() + 500;
+      if (waitMs > 0) await mp.waitForTimeout(waitMs);
+    }
     // Boundary guard, then compute immediately before submitting.
     const settle = waitMsForFreshStep();
     if (settle > 0) {
@@ -153,7 +163,8 @@ test.describe.serial("Phase 7 two-factor authentication", () => {
     await mp.getByTestId("mfa-verify-submit").click();
     await expect(mp.getByTestId("login-error")).toContainText(/not accepted/i);
     // Still on /login — no session was issued.
-    expect(new URL(mp.url()).pathname).toBe("/login");
+    // Phase 15: the locale gate prefixes the path (/en/login).
+    expect(new URL(mp.url()).pathname).toMatch(/^\/(fa|en|fr)\/login$/);
 
     // Clean up the failed attempt with a valid code so later steps stay sane.
     // Test 3 consumed step `consumedStep` and replay protection pins it

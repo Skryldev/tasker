@@ -1,1 +1,170 @@
-{}
+{
+  "page": {
+    "title": "Objectifs",
+    "subtitle": "Objectifs d'équipe avec résultats clés mesurables.",
+    "newGoal": "Nouvel objectif",
+    "noTeam": "Aucune équipe sélectionnée",
+    "noTeamHint": "Sélectionnez une équipe pour voir ses objectifs.",
+    "back": "Retour",
+    "owner": "Propriétaire : {{name}}",
+    "start": "Début{ }{{date}}",
+    "due": "Échéance {{date}}",
+    "created": "Créé {{when}}"
+  },
+  "filter": {
+    "aria": "Filtrer par statut",
+    "all": "Tous"
+  },
+  "status": {
+    "draft": "Brouillon",
+    "active": "Actif",
+    "completed": "Atteint",
+    "cancelled": "Annulé"
+  },
+  "card": {
+    "due": "Échéance {{date}}",
+    "keyResults_one": "{{count, number}} résultat clé",
+    "keyResults_many": "{{count, number}} résultats clés",
+    "keyResults_other": "{{count, number}} résultats clés",
+    "noKeyResults": "Aucun résultat clé — progression indéfinie"
+  },
+  "empty": {
+    "none": "Aucun objectif pour le moment",
+    "statusGoals": "Aucun objectif {{status}}",
+    "manageHint": "Créez un objectif d'équipe et mesurez-le avec des résultats clés.",
+    "memberHint": "Les responsables peuvent créer des objectifs d'équipe ici."
+  },
+  "error": {
+    "load": "Impossible de charger les objectifs",
+    "unavailable": "Objectif indisponible",
+    "unavailableDetail": "Il a peut-être été supprimé, ou vous n'êtes peut-être pas membre de son équipe."
+  },
+  "progress": {
+    "title": "Progression mesurée (résultats clés)",
+    "none": "Aucun résultat clé pour le moment — progression globale indéfinie."
+  },
+  "actions": {
+    "edit": "Modifier",
+    "activate": "Activer",
+    "markCompleted": "Marquer comme atteint",
+    "reopen": "Rouvrir",
+    "cancelGoal": "Annuler l'objectif",
+    "delete": "Supprimer",
+    "cancel": "Annuler",
+    "saving": "Enregistrement…",
+    "saveChanges": "Enregistrer les modifications"
+  },
+  "confirm": {
+    "deleteGoalTitle": "Supprimer cet objectif ?",
+    "deleteGoalDesc": "« {{title}} » est supprimé avec ses résultats clés et ses associations.",
+    "deleteGoalLabel": "Supprimer l'objectif",
+    "deleteKrTitle": "Supprimer ce résultat clé ?",
+    "deleteKrDesc": "« {{title}} » est retiré de l'objectif.",
+    "deleteKrLabel": "Supprimer le résultat clé"
+  },
+  "kr": {
+    "sectionAria": "Résultats clés",
+    "count_one": "Résultats clés ({{count, number}})",
+    "count_many": "Résultats clés ({{count, number}})",
+    "count_other": "Résultats clés ({{count, number}})",
+    "add": "Ajouter un résultat clé",
+    "emptyTitle": "Aucun résultat clé",
+    "emptyDesc": "Les résultats clés rendent cet objectif mesurable. Ajoutez-en au moins un avant de l'activer.",
+    "metricTooltip": "Métrique : {{type}}",
+    "editAria": "Modifier {{title}}",
+    "deleteAria": "Supprimer {{title}}",
+    "currentValue": "Actuel : {{value}}{{unit}}",
+    "fromValue": " · depuis {{value}}",
+    "targetValue": " · cible {{value}}",
+    "editTitle": "Modifier le résultat clé",
+    "newTitle": "Nouveau résultat clé",
+    "dialogDesc": "Un résultat mesurable. La progression est calculée à partir des valeurs — elle n'est jamais saisie manuellement.",
+    "title": "Titre",
+    "titlePlaceholder": "ex. Utilisateurs actifs 100 → 500",
+    "titleRequired": "Le titre est requis",
+    "valuesRequired": "Les valeurs de départ et cible sont requises",
+    "metricType": "Type de métrique",
+    "metricIncrease": "Croissante (vers une cible plus haute)",
+    "metricDecrease": "Décroissante (vers une cible plus basse)",
+    "metricBoolean": "Booléenne (fait ou non)",
+    "achievedLabel": "Atteint ?",
+    "notAchieved": "Non atteint (0 %)",
+    "achieved": "Atteint (100 %)",
+    "startLabel": "Départ",
+    "currentLabel": "Actuel",
+    "targetLabel": "Cible",
+    "unitLabel": "Unité (facultatif)",
+    "unitPlaceholder": "ex. utilisateurs, %, ms"
+  },
+  "work": {
+    "sectionAria": "Travail contributeur",
+    "title": "Projets et tâches contributeurs",
+    "addProject": "Ajouter un projet contributeur",
+    "addTask": "Ajouter une tâche contributrice",
+    "none": "Aucun projet ou tâche associé pour le moment.",
+    "projects": "Projets",
+    "tasks": "Tâches",
+    "removeProjectAria": "Retirer {{name}} de l'objectif",
+    "removeTaskAria": "Retirer {{title}} de l'objectif"
+  },
+  "execution": {
+    "title": "Avancement d'exécution des tâches (pas l'atteinte de l'objectif)",
+    "summary_one": "{{count, number}} tâche associée · {{completed}} terminée",
+    "summary_many": "{{count, number}} tâches associées · {{completed}} terminées",
+    "summary_other": "{{count, number}} tâches associées · {{completed}} terminées"
+  },
+  "activity": {
+    "sectionAria": "Activité de l'objectif",
+    "title": "Activité",
+    "someone": "Quelqu'un",
+    "none": "Aucune activité pour le moment.",
+    "goalCreated": "a créé cet objectif",
+    "goalUpdated": "a mis à jour cet objectif",
+    "statusChanged": "a changé le statut",
+    "goalDeleted": "a supprimé cet objectif",
+    "krCreated": "a ajouté un résultat clé",
+    "krUpdated": "a mis à jour un résultat clé",
+    "krDeleted": "a supprimé un résultat clé",
+    "projectAssociated": "a associé un projet",
+    "projectDisassociated": "a retiré l'association d'un projet",
+    "taskAssociated": "a associé une tâche",
+    "taskDisassociated": "a retiré l'association d'une tâche"
+  },
+  "form": {
+    "editTitle": "Modifier l'objectif",
+    "newTitle": "Nouvel objectif",
+    "hint": "Les objectifs commencent en brouillon. Ajoutez des résultats clés avant d'activer.",
+    "title": "Titre",
+    "titlePlaceholder": "ex. Accroître l'activation",
+    "titleRequired": "Le titre est requis",
+    "description": "Description",
+    "startDate": "Date de début",
+    "dueDate": "Date d'échéance",
+    "owner": "Propriétaire",
+    "ownerYou": "{{name}} (vous)",
+    "ownerMe": "Moi",
+    "create": "Créer l'objectif"
+  },
+  "toast": {
+    "updated": "Objectif mis à jour",
+    "created": "Objectif créé",
+    "saveFailed": "Impossible d'enregistrer l'objectif",
+    "statusUpdated": "Statut de l'objectif mis à jour",
+    "transitionRejected": "Transition rejetée",
+    "deleted": "Objectif supprimé",
+    "deleteFailed": "Impossible de supprimer l'objectif",
+    "krDeleted": "Résultat clé supprimé",
+    "krDeleteFailed": "Impossible de supprimer le résultat clé",
+    "krUpdated": "Résultat clé mis à jour",
+    "krAdded": "Résultat clé ajouté",
+    "krSaveFailed": "Impossible d'enregistrer le résultat clé",
+    "projectLinked": "Projet lié à l'objectif",
+    "projectLinkFailed": "Impossible de lier le projet",
+    "projectRemoved": "Projet retiré de l'objectif",
+    "projectRemoveFailed": "Impossible de retirer le projet",
+    "taskLinked": "Tâche liée à l'objectif",
+    "taskLinkFailed": "Impossible de lier la tâche",
+    "taskRemoved": "Tâche retirée de l'objectif",
+    "taskRemoveFailed": "Impossible de retirer la tâche"
+  }
+}

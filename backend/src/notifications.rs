@@ -311,8 +311,7 @@ fn row_to_notification(row: &sqlx::any::AnyRow) -> Result<Notification, AppError
         read_at: row.try_get("read_at")?,
         pinned: row
             .try_get::<i64, _>("pinned")
-            .map(|v| v != 0)
-            .unwrap_or(false),
+            .is_ok_and(|v| v != 0),
         pinned_at: row.try_get("pinned_at").ok(),
     })
 }
@@ -405,7 +404,7 @@ async fn unread_count(
 }
 
 /// Per-tab totals for the action center (Phase 14 WS5, ADR-0022):
-/// `mentions` = comment_mention events, `assigned` = task_assigned,
+/// `mentions` = `comment_mention` events, `assigned` = `task_assigned`,
 /// `activity` = every other task event. Each tab carries its total and
 /// unread count.
 async fn tab_counts(

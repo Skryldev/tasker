@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, Play, SendHorizonal, Undo2 } from "lucide-react";
 import { api, ApiError, type Task } from "@/api/client";
@@ -28,6 +29,7 @@ import { useToast } from "@/components/ui/toast";
  * the backend remains the authority and surfaces 403/409 as toasts.
  */
 export function WorkflowActions({ task }: { task: Task }) {
+  const { t } = useTranslation("tasks");
   const { user } = useAuth();
   const { push } = useToast();
   const qc = useQueryClient();
@@ -47,8 +49,8 @@ export function WorkflowActions({ task }: { task: Task }) {
   const onError = (error: unknown) => {
     push(
       "error",
-      "Action not allowed",
-      error instanceof ApiError ? error.message : "The task state may have changed; refresh and retry.",
+      t("workflow.toast.notAllowed"),
+      error instanceof ApiError ? error.message : t("workflow.toast.stateChanged"),
     );
   };
 
@@ -93,7 +95,7 @@ export function WorkflowActions({ task }: { task: Task }) {
         {isReporter && !isAssignee ? (
           <>
             <Button size="sm" onClick={() => accept.mutate()} disabled={accept.isPending} data-testid="accept-task">
-              <Check /> Accept &amp; Close
+              <Check /> {t("workflow.acceptClose")}
             </Button>
             <Button
               size="sm"
@@ -102,12 +104,12 @@ export function WorkflowActions({ task }: { task: Task }) {
               disabled={reject.isPending}
               data-testid="reject-task"
             >
-              <Undo2 className="rtl:rotate-180" /> Reject
+              <Undo2 className="rtl:rotate-180" /> {t("workflow.reject")}
             </Button>
           </>
         ) : (
           <p className="text-2xs text-muted-foreground">
-            Awaiting review by {task.reporter?.display_name ?? "the reporter"}.
+            {t("workflow.awaitingReview", { name: task.reporter?.display_name ?? t("workflow.theReporter") })}
           </p>
         )}
         <RejectDialog
@@ -119,7 +121,7 @@ export function WorkflowActions({ task }: { task: Task }) {
           pending={reject.isPending}
           onSubmit={() => {
             if (!reason.trim()) {
-              setReasonError("A rejection reason is required.");
+              setReasonError(t("workflow.reasonRequired"));
               return;
             }
             setReasonError(null);
@@ -136,7 +138,7 @@ export function WorkflowActions({ task }: { task: Task }) {
 
   // Assignee: pick up from backlog, start work from todo.
   if (isAssignee && (task.status === "backlog" || task.status === "todo")) {
-    const label = task.status === "backlog" ? "Pick up" : "Start work";
+    const label = task.status === "backlog" ? t("workflow.pickUp") : t("workflow.startWork");
     return (
       <Button
         size="sm"
@@ -153,7 +155,7 @@ export function WorkflowActions({ task }: { task: Task }) {
   if (task.status === "in_progress" && isAssignee) {
     return (
       <Button size="sm" onClick={() => resolve.mutate()} disabled={resolve.isPending} data-testid="resolve-task">
-        <SendHorizonal className="rtl:rotate-180" /> {resolve.isPending ? "Resolving…" : "Mark resolved"}
+        <SendHorizonal className="rtl:rotate-180" /> {resolve.isPending ? t("workflow.resolving") : t("workflow.markResolved")}
       </Button>
     );
   }
@@ -162,7 +164,7 @@ export function WorkflowActions({ task }: { task: Task }) {
   if (task.status === "resolved" && isReporter && !isAssignee) {
     return (
       <Button size="sm" onClick={() => submit.mutate()} disabled={submit.isPending} data-testid="submit-task">
-        <SendHorizonal className="rtl:rotate-180" /> {submit.isPending ? "Submitting…" : "Submit for review"}
+        <SendHorizonal className="rtl:rotate-180" /> {submit.isPending ? t("workflow.submitting") : t("workflow.submitForReview")}
       </Button>
     );
   }
@@ -187,13 +189,14 @@ function RejectDialog({
   pending: boolean;
   onSubmit: () => void;
 }) {
+  const { t } = useTranslation("tasks");
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Reject this work?</DialogTitle>
+          <DialogTitle>{t("workflow.rejectTitle")}</DialogTitle>
           <DialogDescription>
-            The task returns to In Progress and the assignee is notified with your reason.
+            {t("workflow.rejectDesc")}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -206,12 +209,12 @@ function RejectDialog({
           data-testid="reject-form"
         >
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="reject-reason">Reason</Label>
+            <Label htmlFor="reject-reason">{t("workflow.reasonLabel")}</Label>
             <Textarea
               id="reject-reason"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="What needs to change before this can be accepted?"
+              placeholder={t("workflow.reasonPlaceholder")}
               rows={3}
               autoFocus
               aria-invalid={Boolean(error)}
@@ -223,10 +226,10 @@ function RejectDialog({
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t("workflow.cancel")}
             </Button>
             <Button type="submit" variant="destructive" disabled={pending} data-testid="reject-submit">
-              {pending ? "Rejecting…" : "Reject task"}
+              {pending ? t("workflow.rejecting") : t("workflow.rejectTask")}
             </Button>
           </DialogFooter>
         </form>

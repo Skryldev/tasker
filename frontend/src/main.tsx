@@ -35,6 +35,15 @@ const ProjectsPage = lazy(() =>
 const ProjectPage = lazy(() =>
   import("@/pages/ProjectPage").then((m) => ({ default: m.ProjectPage })),
 );
+const IntegrationsPage = lazy(() =>
+  import("@/pages/IntegrationsPage").then((m) => ({ default: m.default })),
+);
+const AutomationsPage = lazy(() =>
+  import("@/pages/AutomationsPage").then((m) => ({ default: m.default })),
+);
+const AutomationOpsPage = lazy(() =>
+  import("@/pages/AutomationOpsPage").then((m) => ({ default: m.default })),
+);
 const TeamSettingsPage = lazy(() =>
   import("@/pages/TeamSettingsPage").then((m) => ({ default: m.TeamSettingsPage })),
 );
@@ -105,6 +114,9 @@ function routeTree() {
         { path: "teams/:teamId/goals", element: <GoalsPage /> },
         { path: "goals/:goalId", element: <GoalDetailPage /> },
         { path: "teams/:teamId/settings", element: <TeamSettingsPage /> },
+        { path: "teams/:teamId/integrations", element: <IntegrationsPage /> },
+        { path: "teams/:teamId/automations", element: <AutomationsPage /> },
+        { path: "teams/:teamId/automations/operations", element: <AutomationOpsPage /> },
         { path: "projects/:projectId/guests", element: <ProjectGuestsPage /> },
         {
           path: "teams/:teamId/projects/:projectId/tasks/:taskId",

@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "e2e": "playwright test",
     "lint": "eslint . --ext ts,tsx --max-warnings 0",
-    "generate:api": "openapi-typescript ../api/openapi.json -o src/api/schema.d.ts"
+    "generate:api": "openapi-typescript ../api/openapi.json -o src/api/schema.d.ts",
+    "check-i18n": "node ../scripts/check-i18n.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.1.0",

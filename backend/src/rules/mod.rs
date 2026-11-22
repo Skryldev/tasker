@@ -21,10 +21,13 @@ pub mod actions;
 pub mod api;
 pub mod conditions;
 pub mod dispatcher;
+pub mod dryrun;
 pub mod engine;
 pub mod events;
 pub mod limits;
+pub mod ops;
 pub mod outbox;
+pub mod scheduler;
 
 use crate::error::FieldError;
 
@@ -74,7 +77,13 @@ impl RuleDefinition {
         condition_json: &str,
         actions_json: &str,
     ) -> Result<Self, RuleError> {
-        let condition = Condition::from_json_str(condition_json)?;
+        // The condition namespace follows the trigger: scheduled rules
+        // validate against `schedule.*` fields (Increment 20).
+        let condition = if trigger == TriggerType::Scheduled {
+            Condition::from_json_str_for(condition_json, events::TriggerNamespace::Schedule)?
+        } else {
+            Condition::from_json_str(condition_json)?
+        };
         let actions = ActionDef::list_from_json_str(actions_json)?;
         Ok(Self {
             trigger,
@@ -94,6 +103,73 @@ impl RuleDefinition {
     pub fn actions_json(&self) -> String {
         ActionDef::list_to_json_str(&self.actions)
     }
+}
+
+/// Validate an integration-scoped (taskless) definition: the condition may
+/// reference only `integration.*` fields, and the actions must be executable
+/// without a task. Rejecting incompatible combinations up front mirrors the
+/// dispatcher's execution-time classification (task-scoped intents on
+/// taskless events dead-letter permanently) so a rule that can never run is
+/// never stored.
+///
+/// # Errors
+/// Namespace, structural, size, or action-compatibility violations.
+pub fn validate_integration_definition(
+    condition_json: &str,
+    actions_json: &str,
+) -> Result<(Condition, Vec<ActionDef>), RuleError> {
+    let condition =
+        Condition::from_json_str_for(condition_json, events::TriggerNamespace::Integration)?;
+    let actions = ActionDef::list_from_json_str(actions_json)?;
+    validate_taskless_actions(&actions)?;
+    Ok((condition, actions))
+}
+
+/// Validate a schedule-scoped definition (Increment 20): the condition may
+/// reference only `schedule.*` fields and the actions must be executable
+/// without a task (the same taskless gate as integration rules — a
+/// scheduled firing carries no task context).
+///
+/// # Errors
+/// Namespace, structural, size, or action-compatibility violations.
+pub fn validate_schedule_definition(
+    condition_json: &str,
+    actions_json: &str,
+) -> Result<(Condition, Vec<ActionDef>), RuleError> {
+    let condition =
+        Condition::from_json_str_for(condition_json, events::TriggerNamespace::Schedule)?;
+    let actions = ActionDef::list_from_json_str(actions_json)?;
+    validate_taskless_actions(&actions)?;
+    Ok((condition, actions))
+}
+
+/// Taskless action-compatibility policy (matches `outbox::execute_taskless`):
+/// `add_comment` and selector-based notification recipients attach to a task
+/// and cannot run on integration events; explicit-recipient notifications
+/// and message intents are taskless.
+///
+/// # Errors
+/// A task-scoped action in the list.
+pub fn validate_taskless_actions(actions: &[ActionDef]) -> Result<(), RuleError> {
+    for action in actions {
+        match action {
+            ActionDef::AddComment { .. } => {
+                return Err(RuleError::from(FieldError::new(
+                    "actions",
+                    "add_comment requires a task and cannot run on integration events",
+                )));
+            }
+            ActionDef::SendNotification { recipients } if !recipients.selectors.is_empty() => {
+                return Err(RuleError::from(FieldError::new(
+                    "actions",
+                    "selector-based notification recipients (assignee/reporter) \
+                     require a task; use explicit user ids on integration rules",
+                )));
+            }
+            ActionDef::SendNotification { .. } | ActionDef::SendMessage { .. } => {}
+        }
+    }
+    Ok(())
 }
 
 /// A rule as an aggregate: management metadata plus the current definition.

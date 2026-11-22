@@ -1,4 +1,5 @@
 import { memo, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   DndContext,
   KeyboardSensor,
@@ -21,7 +22,7 @@ import { Badge, Skeleton } from "@/components/ui/badge";
 import { Avatar } from "@/components/ui/avatar";
 import { PriorityBadge } from "./TaskBadges";
 import { LabelChip } from "./LabelChip";
-import { cn, PRIORITY_LABELS, STATUS_LABELS, type TaskStatus } from "@/lib/utils";
+import { cn, PRIORITIES, priorityKey, statusKey, TASK_STATUSES, type TaskStatus } from "@/lib/utils";
 
 function statusToClass(status: string): string {
   switch (status) {
@@ -50,11 +51,15 @@ const TaskCard = memo(function TaskCard({
   onOpen?: (task: Task) => void;
   overlay?: boolean;
 }) {
+  const { t } = useTranslation("tasks");
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: task.id,
     data: { task },
     disabled: overlay,
   });
+  const priorityLabel = (PRIORITIES as readonly string[]).includes(task.priority)
+    ? t(priorityKey(task.priority))
+    : task.priority;
   return (
     <div
       ref={setNodeRef}
@@ -62,14 +67,14 @@ const TaskCard = memo(function TaskCard({
       {...listeners}
       role="button"
       tabIndex={0}
-      aria-roledescription="Draggable task"
+      aria-roledescription={t("board.card.roleDesc")}
       // Label in Name (WCAG 2.5.3): the accessible name must contain the
       // card's full visible text (title, priority label, unassigned marker)
       // as a continuous string.
       aria-label={
         task.assignee
-          ? `${task.title} ${PRIORITY_LABELS[task.priority] ?? task.priority} priority`
-          : `${task.title} ${PRIORITY_LABELS[task.priority] ?? task.priority} priority unassigned`
+          ? t("board.card.ariaAssigned", { title: task.title, priority: priorityLabel })
+          : t("board.card.ariaUnassigned", { title: task.title, priority: priorityLabel })
       }
       onKeyDown={(e) => {
         if (overlay) return;
@@ -92,7 +97,7 @@ const TaskCard = memo(function TaskCard({
         {task.deadline ? (
           <span
             className="inline-flex items-center gap-0.5 rounded-full border border-destructive/40 bg-destructive/10 px-1.5 py-0.5 text-2xs font-medium text-destructive"
-            title={`Deadline ${task.deadline}`}
+            title={t("board.card.deadlineTitle", { date: task.deadline })}
             data-testid={`kanban-deadline-${task.id}`}
           >
             <Flag className="h-2.5 w-2.5" aria-hidden />
@@ -111,13 +116,13 @@ const TaskCard = memo(function TaskCard({
         {task.labels.length > 2 ? (
           <span className="text-2xs text-muted-foreground">+{task.labels.length - 2}</span>
         ) : null}
-        {progressPill(task)}
+        {progressPill(task, t)}
       </div>
       <div className="mt-2 flex items-center justify-between gap-2">
         {task.assignee ? (
           <Avatar name={task.assignee.display_name} size="xs" />
         ) : (
-          <span className="text-2xs text-muted-foreground">Unassigned</span>
+          <span className="text-2xs text-muted-foreground">{t("board.card.unassigned")}</span>
         )}
       </div>
     </div>
@@ -125,14 +130,14 @@ const TaskCard = memo(function TaskCard({
 });
 
 /** WS4: a compact n/total pill when the board task carries subtasks. */
-function progressPill(task: Task) {
+function progressPill(task: Task, t: (key: string, opts?: Record<string, unknown>) => string) {
   const subs = task.subtasks;
   if (!subs || subs.length === 0) return null;
   const closed = subs.filter((s) => s.status === "closed").length;
   return (
     <span
       className="ms-auto inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-2xs tabular-nums text-muted-foreground"
-      title={`${closed} of ${subs.length} subtasks closed`}
+      title={t("board.card.subtasksTitle", { closed, total: subs.length })}
     >
       <ListChecks className="h-2.5 w-2.5" aria-hidden />
       {closed}/{subs.length}
@@ -149,17 +154,21 @@ function KanbanColumn({
   onOpen: (task: Task) => void;
   onAdd: (status: string) => void;
 }) {
+  const { t } = useTranslation("tasks");
   const { setNodeRef, isOver } = useDroppable({ id: column.status });
   const status: TaskStatus = (column.status ?? "backlog") as TaskStatus;
+  const statusLabel = (TASK_STATUSES as readonly string[]).includes(column.status ?? "")
+    ? t(statusKey(status))
+    : (column.status ?? "backlog");
   return (
     <section
-      aria-label={`${STATUS_LABELS[status] ?? column.status} column`}
+      aria-label={t("board.column.aria", { status: statusLabel })}
       className="flex w-[270px] shrink-0 flex-col rounded-sg bg-muted/40"
     >
       <header className="flex items-center gap-2 px-3 pb-1 pt-3">
         <span className={cn("h-2 w-2 rounded-full", statusToClass(column.status))} />
         <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          {STATUS_LABELS[status]}
+          {t(statusKey(status))}
         </h3>
         <span className="text-2xs text-muted-foreground">
           {column.items.length === column.total
@@ -170,7 +179,7 @@ function KanbanColumn({
           variant="ghost"
           size="icon-sm"
           className="ms-auto"
-          aria-label={`Add task to ${STATUS_LABELS[status] ?? column.status}`}
+          aria-label={t("board.column.addAria", { status: statusLabel })}
           onClick={() => onAdd(column.status)}
         >
           <Plus />
@@ -220,6 +229,7 @@ export function KanbanBoard({
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor),
   );
+  const { t } = useTranslation("tasks");
   const { push } = useToast();
   const qc = useQueryClient();
   const [activeTask, setActiveTask] = useState<Task | null>(null);
@@ -268,8 +278,8 @@ export function KanbanBoard({
       qc.setQueryData(boardKey, previous);
       push(
         "error",
-        "Could not move task",
-        error instanceof Error ? error.message : "The board was restored to its previous state.",
+        t("board.toast.moveFailed"),
+        error instanceof Error ? error.message : t("board.toast.restored"),
       );
     }
   };
@@ -287,20 +297,22 @@ export function KanbanBoard({
     for (const column of columns ?? []) {
       for (const task of column.items) {
         let key = "none";
-        let label = "Unassigned";
+        let label = t("board.lane.unassigned");
         let avatar: string | undefined;
         let tone: string | undefined;
         if (swimlane === "assignee") {
           key = task.assignee?.id ?? "none";
-          label = task.assignee?.display_name ?? "Unassigned";
+          label = task.assignee?.display_name ?? t("board.lane.unassigned");
           avatar = label;
         } else if (swimlane === "priority") {
           key = task.priority;
-          label = PRIORITY_LABELS[task.priority as keyof typeof PRIORITY_LABELS] ?? task.priority;
+          label = (PRIORITIES as readonly string[]).includes(task.priority)
+            ? t(priorityKey(task.priority))
+            : task.priority;
           tone = task.priority;
         } else if (swimlane === "label") {
           key = task.labels[0]?.id ?? "none";
-          label = task.labels[0]?.name ?? "No label";
+          label = task.labels[0]?.name ?? t("board.lane.noLabel");
           tone = task.labels[0]?.color;
         }
         const lane =
@@ -318,7 +330,7 @@ export function KanbanBoard({
     const list = [...map.values()];
     const unassigned = list.find((l) => l.key === "none");
     return [...list.filter((l) => l.key !== "none"), ...(unassigned ? [unassigned] : [])];
-  }, [columns, swimlane]);
+  }, [columns, swimlane, t]);
 
   const [collapsedLanes, setCollapsedLanes] = useState<Set<string>>(new Set());
   const [showEmpty, setShowEmpty] = useState(false);
@@ -405,7 +417,7 @@ export function KanbanBoard({
               onChange={(e) => setShowEmpty(e.target.checked)}
               data-testid="swimlane-show-empty"
             />
-            Show empty lanes
+            {t("board.showEmptyLanes")}
           </label>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
@@ -497,7 +509,7 @@ export function KanbanBoard({
           })}
           {visibleLanes.length === 0 ? (
             <p className="p-8 text-center text-sm text-muted-foreground">
-              No tasks in this swimlane mode.
+              {t("board.noTasksInMode")}
             </p>
           ) : null}
         </div>

@@ -1,0 +1,89 @@
+{
+  "title": "Intégrations",
+  "create": "Nouvelle intégration",
+  "createTitle": "Créer une intégration",
+  "noTeam": "Sélectionnez une équipe pour gérer les intégrations.",
+  "empty": "Aucune intégration configurée.",
+  "name": "Nom",
+  "provider": "Fournisseur",
+  "status": "Statut",
+  "secretVersion": "Version du secret",
+  "webhookUrl": "URL du webhook",
+  "confirmArchive": "Archiver cette intégration ? Les intégrations archivées sont en lecture seule.",
+  "cancel": "Annuler",
+  "done": "Terminé",
+  "states": {
+    "enabled": "Activée",
+    "disabled": "Désactivée",
+    "archived": "Archivée",
+    "revoked": "Secret révoqué"
+  },
+  "actions": {
+    "disable": "Désactiver",
+    "enable": "Activer",
+    "rotateSecret": "Rotatiser le secret",
+    "revokeSecret": "Révoquer le secret",
+    "reProvision": "Regénérer le secret",
+    "sync": "Synchroniser les dépôts",
+    "archive": "Archiver",
+    "replay": "Rejouer"
+  },
+  "deliveries": {
+    "title": "Livraisons de webhook",
+    "allStatuses": "Tous les statuts",
+    "empty": "Aucune livraison enregistrée.",
+    "deliveryId": "ID de livraison",
+    "event": "Événement",
+    "status": "Statut",
+    "attempts": "Tentatives",
+    "lastError": "Dernière erreur",
+    "prev": "Précédent",
+    "next": "Suivant"
+  },
+  "statuses": {
+    "pending": "En attente",
+    "processing": "En traitement",
+    "processed": "Traité",
+    "retryable_failed": "Nouvelle tentative programmée",
+    "dead_letter": "Rejeté définitivement",
+    "unsupported": "Non pris en charge"
+  },
+  "secret": {
+    "title": "Secret du webhook",
+    "warning": "Ce secret n'est affiché qu'une seule fois — enregistrez-le maintenant dans les paramètres de webhook de votre fournisseur. Il ne pourra plus être récupéré.",
+    "copy": "Copier"
+  },
+  "replay": {
+    "title": "Rejouer la livraison",
+    "confirmPrefix": "Rejouer la livraison rejetée",
+    "reasonPlaceholder": "Raison (facultatif, consignée dans la piste d'audit)"
+  },
+  "development": {
+    "title": "Développement",
+    "empty": "Aucune activité de développement liée.",
+    "pr": "Pull request",
+    "merged": "fusionnée",
+    "workflow": "Workflow",
+    "release": "Version",
+    "prerelease": "pré-version",
+    "openExternal": "Ouvrir chez le fournisseur",
+    "conclusion.success": "réussi",
+    "conclusion.failure": "échoué",
+    "conclusion.cancelled": "annulé",
+    "conclusion.timed_out": "expiré",
+    "conclusion.skipped": "ignoré",
+    "conclusion.neutral": "neutre",
+    "conclusion.unknown": "inconnu"
+  },
+  "analytics": {
+    "prCreated": "PR créées",
+    "prMerged": "PR fusionnées",
+    "prOpen": "PR ouvertes",
+    "mergeTime": "Délai de fusion",
+    "median": "médiane",
+    "ciSuccessRate": "Taux de réussite CI",
+    "releasesPublished": "Versions publiées",
+    "tasksLinked": "Tâches avec PR liée",
+    "withMergedPr": "avec PR fusionnée"
+  }
+}

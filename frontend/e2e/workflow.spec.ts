@@ -191,6 +191,6 @@ test.describe.serial("Tasker core workflow", () => {
       .poll(async () => (await page.request.get("/api/v1/me")).status(), { timeout: 15_000 })
       .toBe(401);
     await page.goto("/");
-    await expect(page).toHaveURL(/\/login$/);
+    await expect(page).toHaveURL(/\/(fa|en|fr)?\/?login$/);
   });
 });

@@ -11,8 +11,8 @@ CREATE TABLE task_checklist_items (
     is_checked BOOLEAN NOT NULL DEFAULT FALSE,
     position   DOUBLE PRECISION NOT NULL DEFAULT 0,
     created_by TEXT REFERENCES users (id) ON DELETE SET NULL,
-    created_at INTEGER NOT NULL,
-    updated_at INTEGER NOT NULL
+    created_at BIGINT NOT NULL,
+    updated_at BIGINT NOT NULL
 );
 CREATE INDEX idx_checklist_task ON task_checklist_items (task_id, position);
 
@@ -24,8 +24,8 @@ CREATE TABLE task_attachments (
     size_bytes  INTEGER NOT NULL,
     storage_key TEXT NOT NULL,
     uploaded_by TEXT REFERENCES users (id) ON DELETE SET NULL,
-    created_at  INTEGER NOT NULL,
-    deleted_at  INTEGER
+    created_at  BIGINT NOT NULL,
+    deleted_at  BIGINT
 );
 CREATE INDEX idx_attachments_task ON task_attachments (task_id, deleted_at);
 

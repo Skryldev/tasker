@@ -50,6 +50,10 @@ pub enum TriggerType {
     TaskStatusChanged,
     TaskPriorityChanged,
     TaskAssigned,
+    /// Increment 20: a rule fired by a durable schedule. The condition
+    /// references the `schedule.*` namespace; firing is pull-based via the
+    /// scheduler worker (not event selection).
+    Scheduled,
 }
 
 impl TriggerType {
@@ -60,6 +64,7 @@ impl TriggerType {
             "task_status_changed" => Some(Self::TaskStatusChanged),
             "task_priority_changed" => Some(Self::TaskPriorityChanged),
             "task_assigned" => Some(Self::TaskAssigned),
+            "schedule" => Some(Self::Scheduled),
             _ => None,
         }
     }
@@ -70,16 +75,18 @@ impl TriggerType {
             Self::TaskStatusChanged => "task_status_changed",
             Self::TaskPriorityChanged => "task_priority_changed",
             Self::TaskAssigned => "task_assigned",
+            Self::Scheduled => "schedule",
         }
     }
 
     /// All triggers, in stable order (used by selection queries).
     #[must_use]
-    pub fn all() -> [Self; 3] {
+    pub fn all() -> [Self; 4] {
         [
             Self::TaskStatusChanged,
             Self::TaskPriorityChanged,
             Self::TaskAssigned,
+            Self::Scheduled,
         ]
     }
 }
@@ -246,18 +253,21 @@ pub enum TriggerNamespace {
     Task,
     /// Integration triggers reference `integration.*` fields only.
     Integration,
+    /// Scheduled triggers reference `schedule.*` fields only (Increment 20).
+    Schedule,
 }
 
 /// Resolve the condition-field namespace for a trigger string (checks both
 /// vocabularies; unknown triggers are rejected upstream).
 #[must_use]
 pub fn trigger_namespace(trigger: &str) -> Option<TriggerNamespace> {
-    if TriggerType::parse(trigger).is_some() {
-        Some(TriggerNamespace::Task)
-    } else if IntegrationTriggerType::parse(trigger).is_some() {
-        Some(TriggerNamespace::Integration)
-    } else {
-        None
+    match trigger {
+        "schedule" => Some(TriggerNamespace::Schedule),
+        _ if TriggerType::parse(trigger).is_some() => Some(TriggerNamespace::Task),
+        _ if IntegrationTriggerType::parse(trigger).is_some() => {
+            Some(TriggerNamespace::Integration)
+        }
+        _ => None,
     }
 }
 
@@ -445,6 +455,6 @@ mod tests {
             "task_priority_changed"
         );
         assert_eq!(TriggerType::TaskAssigned.as_str(), "task_assigned");
-        assert_eq!(TriggerType::all().len(), 3);
+        assert_eq!(TriggerType::all().len(), 4);
     }
 }

@@ -1,4 +1,5 @@
 import { useMemo, useState, type KeyboardEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { useMembers } from "@/api/hooks";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -86,6 +87,7 @@ export function CommentComposer({
   testIdInput?: string;
   testIdSubmit?: string;
 }) {
+  const { t } = useTranslation("tasks");
   const members = useMembers(teamId);
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
   const [highlight, setHighlight] = useState(0);
@@ -153,17 +155,17 @@ export function CommentComposer({
           setHighlight(0);
         }}
         onKeyDown={onKeyDown}
-        placeholder="Leave a comment… use @ to mention a teammate"
+        placeholder={t("mentions.composerPlaceholder")}
         rows={2}
         className="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         data-testid={testIdInput}
-        aria-label="Comment"
+        aria-label={t("mentions.composerAria")}
       />
       {matches.length > 0 ? (
         <ul
           className="absolute bottom-full start-0 z-10 mb-1 w-64 overflow-hidden rounded-md border bg-popover shadow-md"
           role="listbox"
-          aria-label="Mention a team member"
+          aria-label={t("mentions.listAria")}
           data-testid="mention-list"
         >
           {matches.map((m, i) => (
@@ -191,7 +193,7 @@ export function CommentComposer({
       ) : null}
       <div className="mt-2 flex justify-start">
         <Button size="sm" onClick={onSubmit} disabled={!value.trim() || pending} data-testid={testIdSubmit}>
-          {pending ? "Sending…" : "Comment"}
+          {pending ? t("mentions.sending") : t("mentions.submit")}
         </Button>
       </div>
     </div>

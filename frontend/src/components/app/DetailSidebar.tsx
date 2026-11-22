@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { PanelRightClose, PanelRightOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -33,6 +34,7 @@ export function DetailSidebar({
 }) {
   const [width, setWidth] = useState(storedWidth);
   const [collapsed, setCollapsed] = useState(false);
+  const { t } = useTranslation("tasks");
   const regionRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
 
@@ -85,7 +87,7 @@ export function DetailSidebar({
           variant="ghost"
           size="icon-sm"
           className="m-1"
-          aria-label="Show detail sidebar"
+          aria-label={t("sidebar.showAria")}
           onClick={() => setCollapsed(false)}
           data-testid="sidebar-expand"
         >
@@ -112,7 +114,7 @@ export function DetailSidebar({
       <div
         role="separator"
         aria-orientation="vertical"
-        aria-label="Resize sidebar"
+        aria-label={t("sidebar.resizeAria")}
         onPointerDown={startDrag}
         className="absolute inset-y-0 start-0 z-10 w-1.5 cursor-col-resize transition-colors hover:bg-primary/30"
         data-testid="sidebar-resize"
@@ -124,7 +126,7 @@ export function DetailSidebar({
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="Hide detail sidebar (⌘.)"
+          aria-label={t("sidebar.hideAria")}
           onClick={() => setCollapsed(true)}
           data-testid="sidebar-collapse"
         >
@@ -135,7 +137,7 @@ export function DetailSidebar({
         ref={regionRef}
         tabIndex={-1}
         role="complementary"
-        aria-label="Task detail"
+        aria-label={t("sidebar.regionAria")}
         className={cn("h-full outline-none", dragging.current && "select-none")}
       >
         {children}

@@ -1,1 +1,63 @@
-{}
+{
+  "bell": {
+    "title": "Notifications",
+    "ariaUnread_one": "Notifications ({{count, number}} unread)",
+    "ariaUnread_other": "Notifications ({{count, number}} unread)"
+  },
+  "tabs": {
+    "all": "All",
+    "unread": "Unread",
+    "mentions": "Mentions",
+    "assigned": "Assigned",
+    "activity": "Task Activity",
+    "filterAria": "Notification filter"
+  },
+  "search": {
+    "placeholder": "Search notifications…",
+    "aria": "Search notifications"
+  },
+  "groups": {
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "thisWeek": "This Week",
+    "earlier": "Earlier"
+  },
+  "pinned": {
+    "title": "Pinned"
+  },
+  "actions": {
+    "markAllRead": "Mark all read",
+    "reply": "Reply",
+    "replyTitle": "Reply in the discussion",
+    "reschedule": "Reschedule",
+    "rescheduleTitle": "Reschedule the task",
+    "viewTask": "View Task",
+    "viewTaskTitle": "Open the task",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "pinTitle": "Pin notification",
+    "unpinTitle": "Unpin notification"
+  },
+  "batch": {
+    "moreAria_one": "{{count, number}} more in this burst",
+    "moreAria_other": "{{count, number}} more in this burst",
+    "showMore_one": "Show {{count, number}} more",
+    "showMore_other": "Show {{count, number}} more"
+  },
+  "list": {
+    "loadMore_one": "Load more ({{count, number}} remaining)",
+    "loadMore_other": "Load more ({{count, number}} remaining)"
+  },
+  "empty": {
+    "noMatches": "No matches",
+    "caughtUp": "You're all caught up",
+    "hint": "Assignments, mentions, and review requests will appear here."
+  },
+  "error": {
+    "loadFailed": "Could not load notifications.",
+    "retry": "Retry"
+  },
+  "row": {
+    "unread": "unread"
+  }
+}

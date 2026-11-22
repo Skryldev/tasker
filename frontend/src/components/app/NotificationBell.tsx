@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 import { Bell } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,6 +15,7 @@ const NotificationBellContent = lazy(() =>
 );
 
 export function NotificationBell() {
+  const { t } = useTranslation("notifications");
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<NotificationTab>("all");
   const [opened, setOpened] = useState(false);
@@ -33,7 +35,7 @@ export function NotificationBell() {
         <Button
           variant="ghost"
           size="icon"
-          aria-label={`Notifications${count > 0 ? ` (${count} unread)` : ""}`}
+          aria-label={count > 0 ? t("bell.ariaUnread", { count }) : t("bell.title")}
           data-testid="notification-bell"
           className="relative"
         >

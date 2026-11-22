@@ -45,7 +45,11 @@ fn integration_from_row(row: &sqlx::any::AnyRow) -> Result<Integration, AppError
     })
 }
 
-const INTEGRATION_COLUMNS: &str = "id, team_id, provider, name, description, enabled, \
+// `enabled` is BOOLEAN in every dialect (native on PostgreSQL): the
+// CASE-WHEN cast makes it decode as i64 everywhere (the established
+// boolean-read convention; see users.rs active_flag).
+const INTEGRATION_COLUMNS: &str = "id, team_id, provider, name, description, \
+     CASE WHEN enabled THEN 1 ELSE 0 END AS enabled, \
      created_by, created_at, updated_at, archived_at";
 
 /// Create an integration for a team. Duplicate names within a team surface

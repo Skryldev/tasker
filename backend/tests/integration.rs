@@ -21,27 +21,9 @@ use tasker::state::AppState;
 
 /// URLs of additional engines to test, from `TASKER_TEST_PG_URL` and
 /// `TASKER_TEST_MYSQL_URL`.
-fn test_db_urls() -> Vec<(String, String)> {
-    let mut urls = vec![(
-        "sqlite".to_string(),
-        format!(
-            "sqlite:{}/{}",
-            std::env::temp_dir().display(),
-            Uuid::now_v7()
-        ),
-    )];
-    if let Ok(pg) = std::env::var("TASKER_TEST_PG_URL")
-        && !pg.is_empty()
-    {
-        urls.push(("postgres".to_string(), pg));
-    }
-    if let Ok(mysql) = std::env::var("TASKER_TEST_MYSQL_URL")
-        && !mysql.is_empty()
-    {
-        urls.push(("mysql".to_string(), mysql));
-    }
-    urls
-}
+
+#[path = "common_db.rs"]
+mod common_db;
 
 fn test_config(database_url: String) -> Config {
     Config {
@@ -260,7 +242,7 @@ async fn to_response(response: axum::response::Response) -> (StatusCode, Value) 
 
 #[tokio::test]
 async fn security_matrix_across_engines() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let suffix = Uuid::now_v7();
         let admin_email = format!("admin-{suffix}@test.local");
@@ -572,7 +554,7 @@ async fn expired_sessions_are_rejected() {
 /// consistency, activity, and notification behavior on every engine.
 #[tokio::test]
 async fn workflow_and_notifications_matrix() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let suffix = Uuid::now_v7();
         let admin_email = format!("admin-{suffix}@test.local");
@@ -1346,7 +1328,7 @@ fn totp_code_steps_ago(secret_base32: &str, email: &str, steps_ago: u64) -> Stri
 #[tokio::test]
 #[allow(clippy::too_many_lines)]
 async fn mfa_security_matrix() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let db = app.db.clone();
         let suffix = Uuid::now_v7();
@@ -2493,7 +2475,7 @@ async fn mfa_security_matrix() {
 /// codes or pepper material.
 #[tokio::test]
 async fn mfa_legacy_recovery_digests_rejected() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let db = app.db.clone();
         let suffix = Uuid::now_v7();
@@ -2652,7 +2634,7 @@ async fn mfa_legacy_recovery_digests_rejected() {
 /// redemption — against the live engine.
 #[tokio::test]
 async fn mfa_recovery_digests_column_portability() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let db = app.db.clone();
         let suffix = Uuid::now_v7();
@@ -2788,7 +2770,7 @@ async fn db_recovery_digests(db: &Database, user_id: &str) -> Vec<String> {
 /// verified per database rather than inferred.
 #[tokio::test]
 async fn migration_0007_legacy_invalidation_edge_cases() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let db = app.db.clone();
 
@@ -3021,7 +3003,7 @@ async fn enable_mfa_ok(
 /// first flows to outrun that window, surfacing as flaky 401s.
 #[tokio::test]
 async fn session_expires_after_configured_ttl_not_milliseconds() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let db = app.db.clone();
         let suffix = Uuid::now_v7();
@@ -3302,7 +3284,7 @@ async fn rules_schema_migrations_and_constraints() {
         .map(|_| ())
     }
 
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         // spawn_app runs the full migration sequence 0001..0009: a failure
         // here is itself a fresh-migration test result.
         let app = spawn_app(&url).await;
@@ -3948,7 +3930,7 @@ async fn user_id_by_email(db: &Database, email: &str) -> String {
 
 #[tokio::test]
 async fn rules_capture_evaluates_matching_rules_transactionally() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let db = app.db.clone();
         let suffix = Uuid::now_v7().simple();
@@ -4552,13 +4534,13 @@ async fn rules_capture_evaluates_matching_rules_transactionally() {
 /// the test on the spawned test database and is dropped afterwards; the
 /// helper-table membership condition keeps it inert for every other row.
 /// Technique per dialect (single-statement, no multi-statement execution):
-/// - SQLite: `BEFORE INSERT ... WHEN (SELECT COUNT(*) ...) > 0 RAISE(ABORT)`
-/// - PostgreSQL: plpgsql function + trigger, `RAISE EXCEPTION`
-/// - MySQL: `SIGNAL SQLSTATE '45000'` inside the trigger body
+/// - `SQLite`: `BEFORE INSERT ... WHEN (SELECT COUNT(*) ...) > 0 RAISE(ABORT)`
+/// - `PostgreSQL`: plpgsql function + trigger, `RAISE EXCEPTION`
+/// - `MySQL`: `SIGNAL SQLSTATE '45000'` inside the trigger body
 /// Task 4: Automation Principal identity, provisioning, and isolation.
 #[tokio::test]
 async fn rules_automation_principal_security() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let db = app.db.clone();
 
@@ -4664,8 +4646,7 @@ async fn rules_automation_principal_security() {
             !tasker::authorization::get_membership(&mut conn, &team_id, &id1)
                 .await
                 .unwrap()
-                .map(|m| m.role.can(tasker::authorization::Capability::CreateTask))
-                .unwrap_or(false),
+                .is_some_and(|m| m.role.can(tasker::authorization::Capability::CreateTask)),
             "[{engine}] no capability via principal identity"
         );
 
@@ -4712,7 +4693,7 @@ async fn rules_automation_principal_security() {
 /// Task 4: internal action execution through the outbox primitive.
 #[tokio::test]
 async fn rules_internal_actions_end_to_end() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let db = app.db.clone();
         let suffix = Uuid::now_v7().simple();
@@ -4815,8 +4796,10 @@ async fn rules_internal_actions_end_to_end() {
             intents
                 .iter()
                 .find(|r| r.try_get::<String, _>("action_type").unwrap() == t)
-                .map(|r| r.try_get::<String, _>("id").unwrap())
-                .unwrap_or_else(|| panic!("no {t} intent"))
+                .map_or_else(
+                    || panic!("no {t} intent"),
+                    |r| r.try_get::<String, _>("id").unwrap(),
+                )
         };
         let comment_intent = by_type("add_comment");
         let notify_intent = by_type("send_notification");
@@ -4873,7 +4856,7 @@ async fn rules_internal_actions_end_to_end() {
         args.s(&task_id);
         let comments = conn
             .fetch_all(
-                "SELECT c.body, c.author_id, c.guest_visible FROM comments c WHERE c.task_id = ?",
+                "SELECT c.body, c.author_id, CASE WHEN c.guest_visible THEN 1 ELSE 0 END AS guest_visible FROM comments c WHERE c.task_id = ?",
                 args,
             )
             .await
@@ -5111,7 +5094,7 @@ async fn rules_internal_actions_end_to_end() {
         {
             let mut c = db.conn();
             let mut args = tasker::db::Args::new();
-            args.s(&foreign_task["id"].as_str().unwrap().to_string())
+            args.s(foreign_task["id"].as_str().unwrap().to_string())
                 .s(&scope_intent);
             c.execute(
                 "UPDATE automation_outbox SET task_id = ? WHERE id = ?",
@@ -5302,9 +5285,13 @@ async fn rules_internal_actions_end_to_end() {
                     out
                 },
             );
-            let completed = matches!(&r1, Ok(tasker::rules::outbox::ExecutionOutcome::Completed))
-                as u8
-                + matches!(&r2, Ok(tasker::rules::outbox::ExecutionOutcome::Completed)) as u8;
+            let completed = u8::from(matches!(
+                &r1,
+                Ok(tasker::rules::outbox::ExecutionOutcome::Completed)
+            )) + u8::from(matches!(
+                &r2,
+                Ok(tasker::rules::outbox::ExecutionOutcome::Completed)
+            ));
             assert_eq!(
                 completed, 1,
                 "[{engine}] exactly one concurrent completion ({r1:?} / {r2:?})"
@@ -5336,7 +5323,7 @@ async fn rules_internal_actions_end_to_end() {
 /// Task 4: a ledger persistence failure leaves neither effect nor result.
 #[tokio::test]
 async fn rules_internal_actions_ledger_failure_atomicity() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let db = app.db.clone();
         let suffix = Uuid::now_v7().simple();
@@ -5524,7 +5511,7 @@ async fn rules_internal_actions_ledger_failure_atomicity() {
 
 #[tokio::test]
 async fn rules_capture_insert_failure_atomicity() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         for stage in ["rule_executions", "automation_outbox"] {
             let app = spawn_app(&url).await;
             let db = app.db.clone();
@@ -5791,7 +5778,7 @@ async fn rules_capture_insert_failure_atomicity() {
 /// convergence, and metrics wiring.
 #[tokio::test]
 async fn rules_dispatcher_claims_and_executes() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let db = app.db.clone();
         let suffix = Uuid::now_v7().simple();
@@ -5961,8 +5948,7 @@ async fn rules_dispatcher_claims_and_executes() {
         let rendered = metrics.render(0);
         assert!(
             rendered.contains("tasker_outbox_intents_claimed_total 1"),
-            "[{engine}] claimed counter: {}",
-            rendered
+            "[{engine}] claimed counter: {rendered}"
         );
         assert!(
             rendered.contains("tasker_outbox_actions_executed_total 1"),
@@ -6021,7 +6007,7 @@ async fn rules_dispatcher_claims_and_executes() {
 /// Task 5: fencing, lease recovery, and stale-worker rejection.
 #[tokio::test]
 async fn rules_dispatcher_fencing_and_recovery() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let db = app.db.clone();
         let suffix = Uuid::now_v7().simple();
@@ -6199,7 +6185,7 @@ async fn rules_dispatcher_fencing_and_recovery() {
 /// Task 5: retry classification, backoff rescheduling, and exhaustion.
 #[tokio::test]
 async fn rules_dispatcher_retry_and_dead_letter() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let db = app.db.clone();
         let suffix = Uuid::now_v7().simple();
@@ -6329,7 +6315,8 @@ async fn rules_dispatcher_retry_and_dead_letter() {
             .expect("re-claim");
             assert_eq!(reclaimed.len(), 1, "[{engine}] attempt {attempt} re-claims");
             assert_eq!(
-                reclaimed[0].attempts, attempt as i64,
+                reclaimed[0].attempts,
+                i64::from(attempt),
                 "[{engine}] attempts burn"
             );
             current = reclaimed[0].clone();
@@ -6434,7 +6421,7 @@ async fn rules_dispatcher_retry_and_dead_letter() {
 /// Task 5: graceful shutdown without claiming, and concurrent claim safety.
 #[tokio::test]
 async fn rules_dispatcher_shutdown_and_concurrent_claims() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let db = app.db.clone();
         let suffix = Uuid::now_v7().simple();
@@ -6507,7 +6494,7 @@ async fn rules_dispatcher_shutdown_and_concurrent_claims() {
         assert_eq!(code, StatusCode::OK);
 
         // Shutdown signalled BEFORE spawn: the worker exits without claiming.
-        let (shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(true);
+        let (_shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(true);
         let handle = tasker::rules::dispatcher::spawn(
             (*db).clone(),
             tasker::config::RulesWorkerConfig::default(),
@@ -6731,7 +6718,7 @@ async fn rules_dispatcher_email_conflict_dead_letters_immediately() {
 /// vocabulary, and provenance columns.
 #[tokio::test]
 async fn integrations_foundation_matrix() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let db = app.db.clone();
         let suffix = Uuid::now_v7().simple();
@@ -6950,7 +6937,7 @@ async fn integrations_foundation_matrix() {
         }
 
         // Map repo → project (same team): accepted.
-        let mapping_id = {
+        let _mapping_id = {
             let mut conn = db.conn();
             let id = Uuid::now_v7().to_string();
             let mut args = tasker::db::Args::new();
@@ -7207,7 +7194,7 @@ async fn integrations_foundation_matrix() {
 /// insert and guard bindings are proven, not assumed.
 #[tokio::test]
 async fn integrations_credential_lifecycle_matrix() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let db = app.db.clone();
         let suffix = Uuid::now_v7().simple();
@@ -7465,7 +7452,7 @@ async fn integrations_credential_lifecycle_matrix() {
 
 #[tokio::test]
 async fn rules_management_api_matrix() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let db = app.db.clone();
         let suffix = Uuid::now_v7().simple();
@@ -7477,7 +7464,7 @@ async fn rules_management_api_matrix() {
         let member_email = format!("rules-mgr-mb-{suffix}@test.local");
         let guest_email = format!("rules-mgr-g-{suffix}@test.local");
         let outsider_email = format!("rules-mgr-x-{suffix}@test.local");
-        let owner_id = seed_user(&db, &owner_email, "Owner").await;
+        let _owner_id = seed_user(&db, &owner_email, "Owner").await;
         seed_user(&db, &admin_email, "Admin").await;
         seed_user(&db, &manager_email, "Manager").await;
         seed_user(&db, &member_email, "Member").await;
@@ -7639,7 +7626,7 @@ async fn rules_management_api_matrix() {
         .await;
         assert_eq!(code, StatusCode::OK);
         assert_eq!(list["total"], 2, "[{engine}] two live rules");
-        let (code, list) = send_json(
+        let (_code, list) = send_json(
             &app.app,
             "GET",
             &format!("/api/v1/teams/{team_id}/rules?trigger_type=task_assigned"),
@@ -7664,7 +7651,7 @@ async fn rules_management_api_matrix() {
         );
 
         // ---- Update with CAS: wrong version → 409; correct → v2 ----
-        let (code, problem) = send_json(
+        let (code, _problem) = send_json(
             &app.app,
             "PATCH",
             &format!("/api/v1/rules/{rule_id}"),
@@ -7962,7 +7949,7 @@ async fn rules_management_api_matrix() {
 }
 
 async fn rules_capture_atomicity_on_failure() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let db = app.db.clone();
         let suffix = Uuid::now_v7().simple();
@@ -8225,7 +8212,7 @@ async fn db_user_mfa_enabled(db: &Database, user_id: &str) -> bool {
     unused_assignments
 )]
 async fn phase3_matrix() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let suffix = Uuid::now_v7();
         let admin_email = format!("admin-{suffix}@test.local");
@@ -9316,7 +9303,7 @@ async fn phase3_matrix() {
     unused_assignments
 )]
 async fn goals_matrix() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let suffix = Uuid::now_v7();
         let admin_email = format!("admin-{suffix}@test.local");
@@ -9954,7 +9941,7 @@ fn phase9_png_data_url(width: u32, height: u32) -> String {
 
 #[tokio::test]
 async fn profile_and_team_settings_matrix() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let suffix = Uuid::now_v7();
         let admin_email = format!("p9-admin-{suffix}@test.local");
@@ -10542,7 +10529,7 @@ async fn profile_and_team_settings_matrix() {
 
 #[tokio::test]
 async fn project_delete_and_capacity_matrix() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let suffix = Uuid::now_v7();
         let admin_email = format!("p105-admin-{suffix}@test.local");
@@ -10942,7 +10929,7 @@ async fn project_delete_and_capacity_matrix() {
 
 #[tokio::test]
 async fn threading_templates_position_matrix() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let suffix = Uuid::now_v7();
         let admin_email = format!("p11-admin-{suffix}@test.local");
@@ -11043,7 +11030,7 @@ async fn threading_templates_position_matrix() {
             "[{engine}] reply carries parent"
         );
         let reply_id = reply["id"].as_str().unwrap().to_string();
-        let (code, notifications) = get_json(&app.app, "/api/v1/notifications", &admin).await;
+        let (_code, notifications) = get_json(&app.app, "/api/v1/notifications", &admin).await;
         assert!(
             notifications["items"].as_array().unwrap().iter().any(|n| {
                 n["event"] == "comment_mention"
@@ -11224,7 +11211,7 @@ async fn threading_templates_position_matrix() {
         void_task(&from_task_id);
 
         // -- Position reordering ---------------------------------------------
-        let (code, t1) = send_json(
+        let (_code, t1) = send_json(
             &app.app,
             "POST",
             &format!("/api/v1/projects/{project_id}/tasks"),
@@ -11232,7 +11219,7 @@ async fn threading_templates_position_matrix() {
             json!({"title": "pos a"}),
         )
         .await;
-        let (code, t2) = send_json(
+        let (_code, t2) = send_json(
             &app.app,
             "POST",
             &format!("/api/v1/projects/{project_id}/tasks"),
@@ -11240,7 +11227,7 @@ async fn threading_templates_position_matrix() {
             json!({"title": "pos b"}),
         )
         .await;
-        let (code, t3) = send_json(
+        let (_code, t3) = send_json(
             &app.app,
             "POST",
             &format!("/api/v1/projects/{project_id}/tasks"),
@@ -11363,7 +11350,7 @@ fn void_task(_: &str) {}
 /// storage, including the closed-task lock and the task-edit rule.
 #[tokio::test]
 async fn attachments_local_matrix() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let suffix = Uuid::now_v7();
         let admin_email = format!("p12-admin-{suffix}@test.local");
@@ -11444,7 +11431,7 @@ async fn attachments_local_matrix() {
             .oneshot(
                 Request::builder()
                     .method("POST")
-                    .uri(&format!("/api/v1/tasks/{task_id}/attachments"))
+                    .uri(format!("/api/v1/tasks/{task_id}/attachments"))
                     .header(header::COOKIE, &admin)
                     .header(
                         header::CONTENT_TYPE,
@@ -11473,7 +11460,7 @@ async fn attachments_local_matrix() {
             .oneshot(
                 Request::builder()
                     .method("POST")
-                    .uri(&format!("/api/v1/tasks/{task_id}/attachments"))
+                    .uri(format!("/api/v1/tasks/{task_id}/attachments"))
                     .header(header::COOKIE, &member)
                     .header(
                         header::CONTENT_TYPE,
@@ -11513,7 +11500,7 @@ async fn attachments_local_matrix() {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri(&format!("/api/v1/attachments/{attachment_id}"))
+                    .uri(format!("/api/v1/attachments/{attachment_id}"))
                     .header(header::COOKIE, &member)
                     .body(Body::empty())
                     .unwrap(),
@@ -11592,7 +11579,7 @@ async fn attachments_local_matrix() {
             .oneshot(
                 Request::builder()
                     .method("POST")
-                    .uri(&format!("/api/v1/tasks/{task_id}/attachments"))
+                    .uri(format!("/api/v1/tasks/{task_id}/attachments"))
                     .header(header::COOKIE, &admin)
                     .header(
                         header::CONTENT_TYPE,
@@ -11649,7 +11636,7 @@ async fn attachments_local_matrix() {
 /// closed-task lock. Guards the four-bind progress aggregate.
 #[tokio::test]
 async fn checklist_progress_matrix() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let suffix = Uuid::now_v7();
         let admin_email = format!("p12cl-admin-{suffix}@test.local");
@@ -11846,7 +11833,7 @@ async fn checklist_progress_matrix() {
 /// assignment separation, and the Asia/Tehran timezone default.
 #[tokio::test]
 async fn admin_users_matrix() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let suffix = Uuid::now_v7();
         let owner_email = format!("p125-owner-{suffix}@test.local");
@@ -11925,7 +11912,7 @@ async fn admin_users_matrix() {
         );
 
         // Listing is owner-only and returns the created account.
-        let (code, list) = get_json(&app.app, "/api/v1/admin/users", &manager).await;
+        let (code, _list) = get_json(&app.app, "/api/v1/admin/users", &manager).await;
         assert_eq!(code, StatusCode::FORBIDDEN);
         let (code, list) = get_json(&app.app, "/api/v1/admin/users?q=new", &owner).await;
         assert_eq!(code, StatusCode::OK);
@@ -12088,7 +12075,7 @@ async fn admin_users_matrix() {
 /// with specific messages.
 #[tokio::test]
 async fn password_policy_matrix() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let suffix = Uuid::now_v7();
         // The admin's identity: changing to a password derived from the
@@ -12222,7 +12209,7 @@ async fn password_policy_matrix() {
 /// capacity, search, my-tasks, goals, trash.
 #[tokio::test]
 async fn cross_team_isolation_matrix() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let suffix = Uuid::now_v7();
         // One USER belongs to both teams — the strongest leak witness: any
@@ -12267,7 +12254,7 @@ async fn cross_team_isolation_matrix() {
             project_ids.push(project_id);
             let _ = task;
         }
-        let (team_a, team_b) = (team_ids[0].clone(), team_ids[1].clone());
+        let (team_a, _team_b) = (team_ids[0].clone(), team_ids[1].clone());
         let (proj_a, proj_b) = (project_ids[0].clone(), project_ids[1].clone());
 
         // Team B's task id via its own project (for direct-ID checks).
@@ -12295,7 +12282,7 @@ async fn cross_team_isolation_matrix() {
             .map(|p| p["name"].as_str().unwrap())
             .collect();
         assert!(
-            !names.iter().any(|n| n.contains("B")),
+            !names.iter().any(|n| n.contains('B')),
             "[{engine}] Team A project list must not include Team B: {names:?}"
         );
 
@@ -12419,7 +12406,7 @@ async fn cross_team_isolation_matrix() {
 /// default; revocation is immediate (row delete → next request 404).
 #[tokio::test]
 async fn guest_role_matrix() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let suffix = Uuid::now_v7();
         let owner_email = format!("p13g-owner-{suffix}@test.local");

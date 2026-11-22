@@ -236,8 +236,8 @@ pub async fn require_project_access(
             )
             .await?
             .is_some();
-        let team_guest = viewer
-            || guest_project_reach(conn, &project.team_id, user_id, project_id).await?;
+        let team_guest =
+            viewer || guest_project_reach(conn, &project.team_id, user_id, project_id).await?;
         if !team_guest {
             return Err(AppError::NotFound("project not found"));
         }

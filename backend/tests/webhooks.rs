@@ -42,27 +42,6 @@ use tasker::security::token;
 use tasker::state::AppState;
 
 /// URLs of additional engines to test (deferred cross-database validation).
-fn test_db_urls() -> Vec<(String, String)> {
-    let mut urls = vec![(
-        "sqlite".to_string(),
-        format!(
-            "sqlite:{}/{}",
-            std::env::temp_dir().display(),
-            Uuid::now_v7()
-        ),
-    )];
-    if let Ok(pg) = std::env::var("TASKER_TEST_PG_URL")
-        && !pg.is_empty()
-    {
-        urls.push(("postgres".to_string(), pg));
-    }
-    if let Ok(mysql) = std::env::var("TASKER_TEST_MYSQL_URL")
-        && !mysql.is_empty()
-    {
-        urls.push(("mysql".to_string(), mysql));
-    }
-    urls
-}
 
 fn test_config(database_url: String) -> Config {
     Config {
@@ -131,6 +110,9 @@ async fn spawn_app_with(url: &str, registry: ProviderRegistry) -> TestApp {
 // ---------------------------------------------------------------------------
 // Deterministic GitHub-style test adapter (HMAC-SHA256 over the raw body)
 // ---------------------------------------------------------------------------
+
+#[path = "common_db.rs"]
+mod common_db;
 
 const SECRET: &str = "whsec-test-12345";
 const TEST_KEY: &[u8] = &[19u8; 32];
@@ -463,8 +445,8 @@ async fn fetch_domain_event(db: &Database, delivery_row_id: &str) -> Option<sqlx
 }
 
 /// Run claim cycles until `delivery_id` reaches a terminal state (processed /
-/// unsupported / dead_letter) or the bounded loop exhausts. Concurrent
-/// processing can hit SQLite's single-writer upgrade deadlock (SELECT →
+/// unsupported / `dead_letter`) or the bounded loop exhausts. Concurrent
+/// processing can hit `SQLite`'s single-writer upgrade deadlock (SELECT →
 /// INSERT upgrade); that failure is transient by design — classified
 /// retryable with backoff — so deterministic tests drain instead of assuming
 /// one-cycle completion. The short backoff base keeps convergence fast.
@@ -493,13 +475,13 @@ async fn run_until_terminal(
         )
         .await
         .unwrap();
-        if let Some(row) = fetch_delivery(&app.db, integration_id, delivery_id).await {
-            if matches!(
+        if let Some(row) = fetch_delivery(&app.db, integration_id, delivery_id).await
+            && matches!(
                 row.status.as_str(),
                 "processed" | "unsupported" | "dead_letter"
-            ) {
-                return row;
-            }
+            )
+        {
+            return row;
         }
         if claimed == 0 {
             tokio::time::sleep(std::time::Duration::from_millis(20)).await;
@@ -516,7 +498,7 @@ async fn run_until_terminal(
 
 #[tokio::test]
 async fn webhook_intake_security_matrix() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app_with(&url, registry_with_github()).await;
         let suffix = Uuid::now_v7().simple().to_string();
         let fx = seed_github_integration(&app, &suffix).await;
@@ -573,8 +555,7 @@ async fn webhook_intake_security_matrix() {
             )
             .await
             .unwrap()
-            .map(|r| r.try_get::<i64, _>("n").unwrap())
-            .unwrap_or(0);
+            .map_or(0, |r| r.try_get::<i64, _>("n").unwrap());
         assert_eq!(count, 1, "[{engine}] replay must not create a second row");
         drop(conn);
 
@@ -909,7 +890,7 @@ async fn webhook_intake_security_matrix() {
 /// boundary — exactly one durable row regardless of racing requests.
 #[tokio::test]
 async fn webhook_concurrent_duplicate_intake() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = Arc::new(spawn_app_with(&url, registry_with_github()).await);
         let suffix = Uuid::now_v7().simple().to_string();
         let fx = seed_github_integration(&app, &suffix).await;
@@ -966,7 +947,7 @@ async fn webhook_concurrent_duplicate_intake() {
 
 #[tokio::test]
 async fn webhook_worker_processing_matrix() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app_with(&url, registry_with_github()).await;
         let suffix = Uuid::now_v7().simple().to_string();
         let fx = seed_github_integration(&app, &suffix).await;
@@ -1170,7 +1151,7 @@ async fn webhook_worker_processing_matrix() {
 /// authenticated at intake); new deliveries are refused.
 #[tokio::test]
 async fn webhook_integration_state_during_processing() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app_with(&url, registry_with_github()).await;
         let suffix = Uuid::now_v7().simple().to_string();
         let fx = seed_github_integration(&app, &suffix).await;
@@ -1265,7 +1246,7 @@ async fn insert_raw_delivery(
 
 #[tokio::test]
 async fn webhook_claim_lease_fencing_matrix() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app_with(&url, registry_with_github()).await;
         let suffix = Uuid::now_v7().simple().to_string();
         let fx = seed_github_integration(&app, &suffix).await;
@@ -1301,11 +1282,7 @@ async fn webhook_claim_lease_fencing_matrix() {
             "[{engine}] claimed rows are not re-claimable"
         );
         for claim in &w1 {
-            assert_eq!(
-                claim.claim_token.len() > 10,
-                true,
-                "[{engine}] fenced token"
-            );
+            assert!(claim.claim_token.len() > 10, "[{engine}] fenced token");
             assert_eq!(
                 claim.team_id, fx.team_id,
                 "[{engine}] tenant scope from the database"
@@ -1704,8 +1681,7 @@ async fn replay_count(db: &Database, delivery_row_id: &str) -> i64 {
     )
     .await
     .unwrap()
-    .map(|r| r.try_get::<i64, _>("n").unwrap())
-    .unwrap_or(0)
+    .map_or(0, |r| r.try_get::<i64, _>("n").unwrap())
 }
 
 async fn replay_record(
@@ -1737,11 +1713,11 @@ async fn replay_record(
 
 /// Run with `cargo test --test webhooks webhooks_throughput_benchmark
 /// -- --ignored --nocapture`. Measures in-process intake throughput and
-/// worker drain throughput on the local engine (SQLite temp file).
+/// worker drain throughput on the local engine (`SQLite` temp file).
 #[tokio::test]
 #[ignore = "throughput benchmark; run explicitly with --ignored --nocapture"]
 async fn webhooks_throughput_benchmark() {
-    let (engine, url) = test_db_urls().remove(0);
+    let (engine, url, _admin_url, _db_name) = common_db::test_db_urls().await.remove(0);
     let app = spawn_app_with(&url, registry_with_github()).await;
     let suffix = Uuid::now_v7().simple().to_string();
     let fx = seed_github_integration(&app, &suffix).await;
@@ -1795,8 +1771,7 @@ async fn webhooks_throughput_benchmark() {
             )
             .await
             .unwrap()
-            .map(|r| r.try_get::<i64, _>("n").unwrap())
-            .unwrap_or(0) as usize
+            .map_or(0, |r| r.try_get::<i64, _>("n").unwrap()) as usize
         };
         if processed == N {
             break;

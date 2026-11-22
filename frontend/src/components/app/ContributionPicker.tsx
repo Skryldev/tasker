@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Search, X } from "lucide-react";
 import { api } from "@/api/client";
@@ -39,6 +40,7 @@ export function ContributionPicker({
   /** Accessible label ("Add contributing project"). */
   label: string;
 }) {
+  const { t } = useTranslation("tasks");
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -150,7 +152,7 @@ export function ContributionPicker({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder={kind === "projects" ? "Search projects…" : "Search tasks…"}
+          placeholder={kind === "projects" ? t("contribution.searchProjects") : t("contribution.searchTasks")}
           aria-label={label}
           role="combobox"
           aria-expanded
@@ -161,7 +163,7 @@ export function ContributionPicker({
           type="button"
           variant="ghost"
           size="icon-sm"
-          aria-label="Close picker"
+          aria-label={t("contribution.closeAria")}
           onClick={() => setOpen(false)}
         >
           <X />
@@ -181,14 +183,14 @@ export function ContributionPicker({
           </li>
         ) : error ? (
           <li className="flex items-center justify-between gap-2 p-2 text-xs text-muted-foreground" role="alert">
-            Could not load {kind === "projects" ? "projects" : "tasks"}.
+            {kind === "projects" ? t("contribution.loadProjectsFailed") : t("contribution.loadTasksFailed")}
             <Button type="button" variant="outline" size="sm" onClick={retry}>
-              Retry
+              {t("contribution.retry")}
             </Button>
           </li>
         ) : items.length === 0 ? (
           <li className="p-3 text-center text-xs text-muted-foreground" aria-live="polite">
-            No {kind === "projects" ? "projects" : "tasks"} match — try a different search.
+            {kind === "projects" ? t("contribution.noMatchProjects") : t("contribution.noMatchTasks")}
           </li>
         ) : (
           items.map((item, i) => (

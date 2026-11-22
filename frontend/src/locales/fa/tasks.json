@@ -1,1 +1,674 @@
-{}
+{
+  "status": {
+    "backlog": "بک‌لاگ",
+    "todo": "در نوبت",
+    "in_progress": "در حال انجام",
+    "resolved": "حل‌شده",
+    "in_review": "در بازبینی",
+    "closed": "بسته",
+    "currentStatus": "این وضعیت فعلی است",
+    "moveTo": "انتقال به",
+    "closedTerminal": "وضعیت بسته پایانی است",
+    "serverValidates": "سرور هر انتقال را با گردش کار و نقش شما اعتبارسنجی می‌کند.",
+    "pickUp": "برداشتن",
+    "startWork": "شروع کار",
+    "markResolved": "علامت‌گذاری به‌عنوان حل‌شده",
+    "submitForReview": "ارسال برای بازبینی",
+    "acceptClose": "پذیرش و بستن",
+    "reject": {
+      "title": "این کار رد شود؟",
+      "desc": "تسک به «در حال انجام» بازمی‌گردد و مسئول انجام با دلیل شما مطلع می‌شود.",
+      "reasonLabel": "دلیل",
+      "reasonPlaceholder": "پیش از پذیرش، چه چیزی باید تغییر کند؟",
+      "reasonRequired": "ذکر دلیل رد الزامی است.",
+      "cancel": "انصراف",
+      "rejecting": "در حال رد…",
+      "confirm": "رد و بازگشت"
+    },
+    "overlapWarning": "مسئول انجام و گزارش‌دهنده این تسک یک نفر است؛ گردش کار به دو کاربر متمایز نیاز دارد.",
+    "aria": {
+      "menu": "وضعیت: {{status}}. باز کردن منوی انتقال"
+    },
+    "blocker": {
+      "onlyReporterAccept": "فقط گزارش‌دهنده می‌تواند این تسک را بپذیرد",
+      "onlyReporterSubmit": "فقط گزارش‌دهنده می‌تواند این تسک را برای بازبینی ارسال کند",
+      "onlyReporterReject": "فقط گزارش‌دهنده می‌تواند این تسک را رد کند",
+      "onlyAssignee": "فقط مسئول انجام می‌تواند این انتقال را انجام دهد"
+    },
+    "toast": {
+      "notAllowed": "اجازه این عملیات را ندارید",
+      "stateChanged": "ممکن است وضعیت تسک تغییر کرده باشد؛ بازخوانی کنید و دوباره تلاش کنید."
+    },
+    "accept": {
+      "title": "این تسک پذیرفته و بسته شود؟",
+      "descNamed": "با بستن تسک، {{name}} مطلع می‌شود.",
+      "descUnnamed": "با بستن تسک، مسئول انجام مطلع می‌شود.",
+      "descClosed": "تسک‌های بسته دوباره باز نمی‌شوند، اما در تاریخچه پروژه باقی می‌مانند.",
+      "cancel": "انصراف",
+      "closing": "در حال بستن…"
+    },
+    "blockers": {
+      "title": "وابستگی‌های باز، بستن این تسک را مسدود کرده‌اند",
+      "desc": "این تسک به وابستگی‌های بازِ دیگر مسدود است.",
+      "reasonPrompt": "برای بستن به‌هرحال، دلیل آن را بنویسید — این استثنا در مسیر حسابرسی ثبت می‌شود.",
+      "overrideReason": "دلیل استثنا",
+      "overridePlaceholder": "چرا بستن این تسک پیش از وابستگی‌هایش بی‌خطر است؟",
+      "overrideRequired": "ذکر دلیل استثنا الزامی است و در مسیر حسابرسی ثبت می‌شود.",
+      "cancel": "انصراف",
+      "closing": "در حال بستن…",
+      "closeWithOverride": "بستن با استثنا"
+    }
+  },
+  "priority": {
+    "none": "بدون",
+    "low": "کم",
+    "medium": "متوسط",
+    "high": "بالا",
+    "urgent": "فوری",
+    "critical": "بحرانی"
+  },
+  "resolution": {
+    "accepted": "پذیرفته‌شده",
+    "rejected": "رد‌شده"
+  },
+  "dialog": {
+    "title": {
+      "edit": "ویرایش تسک",
+      "newSubtask": "زی‌تسک جدید",
+      "new": "تسک جدید"
+    },
+    "desc": {
+      "edit": "تغییرات در تاریخچه تسک ثبت می‌شود.",
+      "new": "جزئیات تسک را وارد کنید."
+    },
+    "template": {
+      "label": "از قالب (اختیاری)",
+      "placeholder": "خالی شروع کنید یا قالبی برگزینید",
+      "startBlank": "شروع خالی"
+    },
+    "fields": {
+      "title": "عنوان",
+      "titlePlaceholder": "خلاصه کوتاه و قابل اقدام",
+      "description": "توضیحات",
+      "descriptionPlaceholder": "زمینه، پیوندها، معیار پذیرش…",
+      "status": "وضعیت",
+      "priority": "اولویت",
+      "assignee": "مسئول انجام",
+      "unassigned": "بدون مسئول",
+      "reporter": "گزارش‌دهنده",
+      "reporterYou": "{{name}} (خودتان)",
+      "reporterMe": "من (سازنده)",
+      "dueDate": "تاریخ سررسید",
+      "deadline": "مهلت",
+      "deadlinePlaceholder": "تنظیم مهلت",
+      "deadlineHint": "مرز قطعی؛ باید برابر یا پس از تاریخ سررسید باشد.",
+      "labels": "برچسب‌ها"
+    },
+    "errors": {
+      "titleRequired": "عنوان الزامی است",
+      "deadlineAfterDue": "مهلت باید برابر یا پس از تاریخ سررسید باشد"
+    },
+    "cancel": "انصراف",
+    "saving": "در حال ذخیره…",
+    "saveChanges": "ذخیره تغییرات",
+    "createTask": "ساخت تسک",
+    "toast": {
+      "updated": "تسک به‌روزرسانی شد",
+      "subtaskCreated": "زی‌تسک ساخته شد",
+      "created": "تسک ساخته شد",
+      "saveFailed": "ذخیره تسک ممکن نشد"
+    }
+  },
+  "detail": {
+    "empty": "تسکی را انتخاب کنید تا جزئیات آن نمایش داده شود.",
+    "taskId": "تسک · {{id}}",
+    "locked": "قفل‌شده",
+    "aria": {
+      "openFullPage": "باز کردن تسک به‌صورت صفحهٔ کامل",
+      "openFullPageTitle": "باز کردن صفحهٔ کامل (⌘⇧O)",
+      "taskActions": "عملیات تسک"
+    },
+    "menu": {
+      "openFullPage": "باز کردن صفحهٔ کامل",
+      "editFields": "ویرایش فیلدها…",
+      "copyLink": "کپی پیوند",
+      "deleteTask": "حذف تسک",
+      "duplicate": "تکثیر تسک"
+    },
+    "toast": {
+      "deleted": "تسک حذف شد",
+      "deleteFailed": "حذف تسک ممکن نشد",
+      "linkCopied": "پیوند کپی شد",
+      "copyLinkFailed": "کپی پیوند ممکن نشد",
+      "updateFailed": "به‌روزرسانی تسک ممکن نشد",
+      "commentAddFailed": "افزودن دیدگاه ممکن نشد",
+      "replyPosted": "پاسخ ثبت شد",
+      "replyFailed": "ارسال پاسخ ممکن نشد",
+      "commentUpdateFailed": "به‌روزرسانی دیدگاه ممکن نشد",
+      "commentDeleteFailed": "حذف دیدگاه ممکن نشد",
+      "fileAttached": "فایل پیوست شد",
+      "uploadFailed": "بارگذاری فایل ممکن نشد",
+      "attachmentDeleteFailed": "حذف پیوست ممکن نشد",
+      "checklistAddFailed": "افزودن آیتم چک‌لیست ممکن نشد",
+      "checklistUpdateFailed": "به‌روزرسانی آیتم چک‌لیست ممکن نشد",
+      "checklistDeleteFailed": "حذف آیتم چک‌لیست ممکن نشد"
+    },
+    "delete": {
+      "title": "این تسک حذف شود؟",
+      "desc": "«{{title}}» و زی‌تسک‌هایش برای همیشه حذف می‌شوند."
+    },
+    "fromTemplate": "از قالب: {{name}}",
+    "templateFallback": "قالب",
+    "acceptedBy": "پذیرفته‌شده توسط {{name}}",
+    "rejectedWithNote": "رد‌شده — «{{note}}»",
+    "subtasks": {
+      "aria": "زی‌تسک‌ها",
+      "title": "زی‌تسک‌ها ({{count, number}})"
+    },
+    "description": {
+      "editAria": "ویرایش توضیحات",
+      "add": "افزودن توضیحات…"
+    },
+    "comments": {
+      "aria": "دیدگاه‌ها",
+      "title": "دیدگاه‌ها ({{count, number}})",
+      "locked": "این تسک بسته است؛ ثبت دیدگاه غیرفعال است."
+    },
+    "checklist": {
+      "aria": "چک‌لیست",
+      "title": "بررسی",
+      "progressAria": "پیشرفت تسک",
+      "placeholder": "افزودن آیتم چک‌لیست…",
+      "newItemAria": "آیتم جدید چک‌لیست",
+      "addAria": "افزودن آیتم چک‌لیست",
+      "toggleAria": "تغییر وضعیت {{title}}",
+      "deleteAria": "حذف {{title}}"
+    },
+    "attachments": {
+      "aria": "پیوست‌ها",
+      "title": "پیوست‌ها ({{count, number}})",
+      "uploadAria": "بارگذاری پیوست",
+      "emptyReadOnly": "هیچ فایلی پیوست نشده است.",
+      "empty": "فایل‌ها را با دکمهٔ + بالا اضافه کنید.",
+      "deleteAria": "حذف {{name}}"
+    },
+    "deleteReplies": {
+      "title_one": "این دیدگاه و {{count, number}} پاسخ آن حذف شود؟",
+      "title_other": "این دیدگاه و {{count, number}} پاسخ آن حذف شود؟",
+      "desc": "حذف دیدگاه مادر، پاسخ‌های آن را نیز حذف می‌کند. این عمل بازگشت‌پذیر نیست.",
+      "confirm": "حذف همه"
+    },
+    "chips": {
+      "labelsUpdated": "برچسب‌ها به‌روزرسانی شد",
+      "noReporter": "بدون گزارش‌دهنده",
+      "reporterUpdated": "گزارش‌دهنده به‌روزرسانی شد",
+      "unassigned": "بدون مسئول",
+      "assign": "واگذاری",
+      "assigneeCleared": "مسئول انجام حذف شد",
+      "assigneeUpdated": "مسئول انجام به‌روزرسانی شد",
+      "priorityUpdated": "اولویت به‌روزرسانی شد",
+      "dueUpdated": "تاریخ سررسید به‌روزرسانی شد",
+      "dueCleared": "تاریخ سررسید حذف شد",
+      "editDueAria": "ویرایش تاریخ سررسید",
+      "cancelDueAria": "لغو ویرایش تاریخ سررسید",
+      "dueTitle": "سررسید {{date}}",
+      "setDue": "تعیین تاریخ سررسید",
+      "dueDate": "تاریخ سررسید",
+      "deadlineUpdated": "مهلت به‌روزرسانی شد",
+      "deadlineCleared": "مهلت حذف شد",
+      "editDeadlineAria": "ویرایش مهلت",
+      "cancelDeadlineAria": "لغو ویرایش مهلت",
+      "deadlineTitle": "مهلت {{date}}",
+      "setDeadline": "تعیین مهلت",
+      "deadline": "مهلت",
+      "noLabels": "هنوز برچسبی در این تیم وجود ندارد",
+      "label": "برچسب"
+    },
+    "activity": {
+      "aria": "تاریخچه فعالیت",
+      "title": "فعالیت",
+      "task_created": "این تسک را ساخت",
+      "task_updated": "این تسک را به‌روزرسانی کرد",
+      "task_status_changed": "وضعیت را تغییر داد",
+      "task_priority_changed": "اولویت را تغییر داد",
+      "task_assignee_changed": "مسئول انجام را تغییر داد",
+      "task_due_date_changed": "تاریخ سررسید را تغییر داد",
+      "comment_added": "دیدگاهی گذاشت",
+      "comment_edited": "دیدگاهی را ویرایش کرد",
+      "comment_deleted": "دیدگاهی را حذف کرد",
+      "someone": "شخصی",
+      "none": "هیچ",
+      "empty": "هنوز فعالیتی ثبت نشده است.",
+      "showAll": "نمایش هر {{count, number}} رویداد"
+    },
+    "page": {
+      "unavailableTitle": "این تسک دیگر در دسترس نیست",
+      "unavailableDesc": "ممکن است حذف شده باشد یا دیگر به تیم آن دسترسی ندارید.",
+      "projectFallback": "پروژه",
+      "titleUpdated": "عنوان به‌روزرسانی شد",
+      "renameFailed": "تغییر نام تسک ممکن نشد",
+      "copySuffix": "(رونوشت)",
+      "duplicated": "تسک تکثیر شد",
+      "duplicateFailed": "تکثیر تسک ممکن نشد",
+      "backAria": "بازگشت به پروژه",
+      "breadcrumbAria": "مسیر راهنما",
+      "team": "تیم",
+      "titleAria": "عنوان تسک",
+      "saveTitleAria": "ذخیره عنوان",
+      "renameAria": "تغییر نام تسک",
+      "metadataAria": "فراداده تسک",
+      "status": "وضعیت",
+      "created": "ایجاد",
+      "updated": "به‌روزرسانی"
+    }
+  },
+  "workflow": {
+    "theReporter": "گزارش‌دهنده",
+    "awaitingReview": "در انتظار بازبینی توسط {{name}}.",
+    "pickUp": "برداشتن",
+    "startWork": "شروع کار",
+    "resolving": "در حال حل…",
+    "markResolved": "علامت‌گذاری به‌عنوان حل‌شده",
+    "submitting": "در حال ارسال…",
+    "submitForReview": "ارسال برای بازبینی",
+    "acceptClose": "پذیرش و بستن",
+    "reject": "رد",
+    "rejectTitle": "این کار رد شود؟",
+    "rejectDesc": "تسک به «در حال انجام» بازمی‌گردد و مسئول انجام با دلیل شما مطلع می‌شود.",
+    "reasonLabel": "دلیل",
+    "reasonPlaceholder": "پیش از پذیرش، چه چیزی باید تغییر کند؟",
+    "reasonRequired": "ذکر دلیل رد الزامی است.",
+    "cancel": "انصراف",
+    "rejecting": "در حال رد…",
+    "rejectTask": "رد تسک",
+    "toast": {
+      "notAllowed": "اجازه این عملیات را ندارید",
+      "stateChanged": "ممکن است وضعیت تسک تغییر کرده باشد؛ بازخوانی کنید و دوباره تلاش کنید."
+    }
+  },
+  "board": {
+    "card": {
+      "roleDesc": "تسک قابل کشیدن",
+      "ariaAssigned": "{{title}} اولویت {{priority}}",
+      "ariaUnassigned": "{{title}} اولویت {{priority}} بدون مسئول",
+      "deadlineTitle": "مهلت {{date}}",
+      "unassigned": "بدون مسئول",
+      "subtasksTitle": "{{closed, number}} از {{total, number}} زی‌تسک بسته شده"
+    },
+    "column": {
+      "aria": "ستون {{status}}",
+      "addAria": "افزودن تسک به {{status}}"
+    },
+    "lane": {
+      "unassigned": "بدون مسئول",
+      "noLabel": "بدون برچسب"
+    },
+    "showEmptyLanes": "نمایش گروه‌های خالی",
+    "noTasksInMode": "در این حالت گروه‌بندی، تسکی وجود ندارد.",
+    "toast": {
+      "moveFailed": "جابه‌جایی تسک ممکن نشد",
+      "restored": "تخته به وضعیت قبل بازگشت."
+    }
+  },
+  "table": {
+    "col": {
+      "selected": "انتخاب‌شده",
+      "task": "تسک",
+      "status": "وضعیت",
+      "priority": "اولویت",
+      "assignee": "مسئول انجام",
+      "due": "سررسید"
+    },
+    "due": {
+      "overdueDays": "{{days, number}} روز تأخیر",
+      "today": "امروزی",
+      "tomorrow": "فردا",
+      "inDays": "تا {{days, number}} روز",
+      "title": "سررسید {{date}}"
+    },
+    "deadlineTitle": "مهلت {{date}}",
+    "selectedAria": "تسک انتخاب‌شده",
+    "subtasksTitle": "{{closed, number}} از {{total, number}} زی‌تسک بسته شده",
+    "showing": "نمایش {{count, number}} از {{total, number}} تسک"
+  },
+  "badges": {
+    "priorityTitle": "اولویت: {{priority}}"
+  },
+  "deps": {
+    "aria": "وابستگی‌ها",
+    "title": "وابستگی‌ها",
+    "openBlockers_one": "{{count, number}} مسدودکنندهٔ باز",
+    "openBlockers_other": "{{count, number}} مسدودکنندهٔ باز",
+    "graph": "نمودار",
+    "add": "افزودن",
+    "link": "پیوند",
+    "none": "وابستگی‌ای وجود ندارد.",
+    "dependsOn": "وابسته به ({{count, number}})",
+    "blocking": "تسک‌های در انتظار این تسک ({{count, number}})",
+    "atRisk": "در معرض ریسک",
+    "mustFinishFirst": "باید پیش‌تر به پایان برسد",
+    "waitsOnThis": "در انتظار این تسک",
+    "removeAria": "حذف وابستگی",
+    "typeAria": "نوع وابستگی",
+    "autoSchedule": "زمان‌بندی خودکار: با جابه‌جایی تاریخ سررسید وابستگی، سررسید این تسک به جلو کشیده می‌شود",
+    "type": {
+      "blocks": "مسدود می‌کند",
+      "blocksDesc": "پیش از این تسک باید به پایان برسد (حلقه‌ها را می‌بندد و در زمان‌بندی اثر دارد).",
+      "relates_to": "مرتبط با",
+      "relates_toDesc": "پیوند اطلاعاتی؛ اثری در زمان‌بندی ندارد.",
+      "duplicates": "تکرار",
+      "duplicatesDesc": "همان کار یک تسک دیگر را دنبال می‌کند.",
+      "causes": "عامل",
+      "causesDesc": "نتیجهٔ این تسک، تسک دیگر را می‌سازد."
+    },
+    "card": {
+      "statusClosed": "بسته",
+      "statusNotClosed": "بسته نشده"
+    },
+    "picker": {
+      "searchAria": "جست‌وجوی تسک",
+      "listAria": "تسک‌های نامزد",
+      "noMatch": "تسکی یافت نشد.",
+      "placeholder": "تسکی که به آن مربوط است را جست‌وجو کنید…"
+    },
+    "toast": {
+      "added": "وابستگی افزوده شد",
+      "addFailed": "افزودن وابستگی ممکن نشد",
+      "checkSelection": "انتخاب تسک را بررسی کنید.",
+      "removeFailed": "حذف وابستگی ممکن نشد"
+    },
+    "links": {
+      "workload": "بار کاری",
+      "guests": "مهمان‌ها"
+    }
+  },
+  "graph": {
+    "aria": "نمودار وابستگی برای {{title}}",
+    "title": "نمودار وابستگی",
+    "closeAria": "بستن نمودار",
+    "emptyBefore": "هنوز",
+    "emptyAfter": "وابستگی‌ای برای رسم وجود ندارد.",
+    "blocksThisTask": "این تسک را مسدود می‌کند",
+    "thisTaskBlocks": "این تسک مسدود می‌کند",
+    "arrowsBefore": "پیکان‌ها از وابستگی به وابسته جریان دارند — پیش‌نیاز باید پیش از خروج پیکان به پایان برسد. فقط",
+    "arrowsAfter": "نوع‌ها مشارکت دارند."
+  },
+  "timeline": {
+    "unavailableTitle": "خط زمان در دسترس نیست",
+    "unavailableDesc": "یک پروژهٔ معتبر انتخاب کنید.",
+    "emptyTitle": "خط زمان خالی است",
+    "emptyDesc": "به‌محض اینکه پروژه کار داشته باشد، تسک‌ها اینجا ظاهر می‌شوند.",
+    "projectFallback": "پروژه",
+    "dragHint": "{{project}} — برای زمان‌بندی دوباره، نوار را بکشید.",
+    "zoomAria": "بزرگ‌نمایی خط زمان",
+    "zoom": {
+      "day": "روز",
+      "week": "هفته",
+      "month": "ماه"
+    },
+    "groupAria": "گروه‌بندی خط زمان",
+    "group": {
+      "none": "بدون گروه‌بندی",
+      "assignee": "گروه‌بندی بر اساس مسئول انجام",
+      "priority": "گروه‌بندی بر اساس اولویت"
+    },
+    "unassigned": "بدون مسئول",
+    "allTasks": "همهٔ تسک‌ها",
+    "today": "امروز",
+    "noDueDate": "بدون تاریخ سررسید",
+    "barAria": "{{title}}، {{status}}، سررسید {{due}}",
+    "barTitle": "{{title}} — سررسید {{due}}",
+    "deadlineTitle": "مهلت {{date}}",
+    "reschedule": {
+      "title": "این تسک زمان‌بندی دوباره شود؟",
+      "desc_one": "«{{title}}» {{direction}} {{count, number}} روز جابه‌جا می‌شود.",
+      "desc_other": "«{{title}}» {{direction}} {{count, number}} روز جابه‌جا می‌شود.",
+      "later": "به بعد",
+      "earlier": "به قبل",
+      "confirm": "زمان‌بندی دوباره",
+      "cancel": "انصراف"
+    },
+    "toast": {
+      "rescheduled": "زمان‌بندی تسک تغییر کرد",
+      "dueDetail": "سررسید {{date}}",
+      "rescheduleFailed": "زمان‌بندی دوباره ممکن نشد"
+    }
+  },
+  "comments": {
+    "repliesTo": "پاسخ‌ها به {{name}}",
+    "showMore_one": "نمایش {{count, number}} پاسخ دیگر",
+    "showMore_other": "نمایش {{count, number}} پاسخ دیگر",
+    "reply": "پاسخ",
+    "cancel": "انصراف",
+    "edited": "(ویرایش‌شده)",
+    "replyToAria": "پاسخ به {{name}}",
+    "editAria": "ویرایش دیدگاه",
+    "deleteAria": "حذف دیدگاه",
+    "save": "ذخیره"
+  },
+  "mentions": {
+    "composerPlaceholder": "دیدگاهی بنویسید… با @ هم‌تیمی را اشاره کنید",
+    "composerAria": "دیدگاه",
+    "listAria": "اشاره به عضو تیم",
+    "sending": "در حال ارسال…",
+    "submit": "دیدگاه"
+  },
+  "editor": {
+    "bold": "پررنگ (Ctrl+B)",
+    "italic": "مورب (Ctrl+I)",
+    "strike": "خط خورده (Ctrl+Shift+X)",
+    "inlineCode": "کد درون‌خطی",
+    "heading": "سرتیتر",
+    "bulletList": "فهرست گلوله‌ای",
+    "numberedList": "فهرست شماره‌دار",
+    "taskList": "فهرست تسک",
+    "blockquote": "نقل‌قول",
+    "link": "پیوند",
+    "slash": {
+      "h1": "سرتیتر ۱",
+      "h2": "سرتیتر ۲",
+      "h3": "سرتیتر ۳",
+      "bullet": "فهرست گلوله‌ای",
+      "numbered": "فهرست شماره‌دار",
+      "task": "فهرست تسک",
+      "quote": "نقل‌قول",
+      "code": "کد درون‌خطی",
+      "codeblock": "بلوک کد"
+    },
+    "formattingAria": "قالب‌بندی",
+    "slashAria": "درج بلوک مارک‌داون",
+    "hint": "از مارک‌داون پشتیبانی می‌شود · / برای بلوک‌ها · Ctrl+Enter برای ذخیره · Esc برای انصراف"
+  },
+  "templates": {
+    "aria": "قالب‌های تسک",
+    "title": "قالب‌های تسک",
+    "desc": "پیش‌فرض‌های قابل استفادهٔ مجدد برای تسک‌های جدید. ویرایش قالب هرگز تسک‌های ساخته‌شده از آن را تغییر نمی‌دهد.",
+    "newTemplate": "قالب جدید",
+    "empty": "هنوز قالبی وجود ندارد.",
+    "withDescription": " · با توضیحات",
+    "deleteAria": "حذف {{name}}",
+    "edit": "ویرایش",
+    "confirm": {
+      "title": "این قالب حذف شود؟",
+      "desc": "«{{name}}» برای همیشه حذف می‌شود.",
+      "confirmLabel": "حذف قالب"
+    },
+    "editor": {
+      "editTitle": "ویرایش قالب",
+      "desc": "پیش‌فرض‌هایی که هنگام شروع یک تسک از این قالب اعمال می‌شوند. همهٔ اعتبارسنجی‌های تسک همچنان هنگام ساخت اعمال می‌شود."
+    },
+    "form": {
+      "name": "نام قالب",
+      "namePlaceholder": "مثلاً گزارش باگ",
+      "defaultTitle": "عنوان پیش‌فرض تسک",
+      "titlePlaceholder": "[باگ] ",
+      "defaultDescription": "توضیحات پیش‌فرض",
+      "descriptionPlaceholder": "توضیحات از پیش پرشده (برای هر تسک قابل ویرایش)",
+      "defaultPriority": "اولویت پیش‌فرض",
+      "defaultLabels": "برچسب‌های پیش‌فرض"
+    },
+    "errors": {
+      "nameRequired": "نام قالب الزامی است.",
+      "titleRequired": "عنوان پیش‌فرض الزامی است."
+    },
+    "saveError": "ذخیرهٔ قالب ممکن نشد.",
+    "cancel": "انصراف",
+    "saving": "در حال ذخیره…",
+    "saveChanges": "ذخیره تغییرات",
+    "create": "ساخت قالب",
+    "toast": {
+      "updated": "قالب به‌روزرسانی شد",
+      "created": "قالب ساخته شد",
+      "deleted": "قالب حذف شد",
+      "deleteFailed": "حذف قالب ممکن نشد",
+      "createdFromTemplate": "تسک از قالب ساخته شد",
+      "createFailed": "ساخت تسک ممکن نشد"
+    },
+    "use": "استفاده",
+    "useDialog": {
+      "title": "تسک جدید از «{{name}}»",
+      "desc": "از قالب از پیش پر شده — پیش از ساخت آزادانه ویرایش کنید.",
+      "titleLabel": "عنوان",
+      "descriptionLabel": "توضیحات",
+      "priorityLabel": "اولویت",
+      "labelsAttached_one": "{{count, number}} برچسب پیوست می‌شود.",
+      "labelsAttached_other": "{{count, number}} برچسب پیوست می‌شود.",
+      "creating": "در حال ساخت…",
+      "create": "ساخت تسک"
+    }
+  },
+  "sidebar": {
+    "showAria": "نمایش نوار جزئیات",
+    "hideAria": "پنهان کردن نوار جزئیات (⌘.)",
+    "resizeAria": "تغییر اندازهٔ نوار",
+    "regionAria": "جزئیات تسک"
+  },
+  "contribution": {
+    "searchProjects": "جست‌وجوی پروژه‌ها…",
+    "searchTasks": "جست‌وجوی تسک‌ها…",
+    "closeAria": "بستن انتخاب‌گر",
+    "loadProjectsFailed": "بارگذاری پروژه‌ها ممکن نشد.",
+    "loadTasksFailed": "بارگذاری تسک‌ها ممکن نشد.",
+    "retry": "تلاش دوباره",
+    "noMatchProjects": "پروژه‌ای مطابقت ندارد — جست‌وجوی دیگری امتحان کنید.",
+    "noMatchTasks": "تسکی مطابقت ندارد — جست‌وجوی دیگری امتحان کنید."
+  },
+  "dashboard": {
+    "noTeamTitle": "تیمی انتخاب نشده است",
+    "noTeamDesc": "برای دیدن داشبورد تیمی را انتخاب کنید.",
+    "forbiddenTitle": "دسترسی راهبر لازم است",
+    "forbiddenDesc": "داشبورد در دسترس راهبران و مدیران این تیم است.",
+    "errorTitle": "داشبورد در دسترس نیست",
+    "errorDesc": "لحظه‌ای بعد دوباره تلاش کنید.",
+    "title": "داشبورد تیم",
+    "windowAria": "بازهٔ داشبورد",
+    "window": {
+      "7d": "۷ روز گذشته",
+      "30d": "۳۰ روز گذشته",
+      "90d": "۹۰ روز گذشته"
+    },
+    "deltaNew": "جدید",
+    "noPrevData": "دادهٔ بازهٔ قبل موجود نیست",
+    "throughputDelta": "{{pct}} نسبت به {{days, number}} روز قبل",
+    "kpi": {
+      "throughput": "توان خروجی",
+      "cycle": "زمان چرخه",
+      "lead": "زمان انتظار",
+      "wip": "کار در جریان",
+      "overdue": "سرریز‌شده",
+      "deadlineRisk": "ریسک مهلت",
+      "reviewLoad": "بار بازبینی",
+      "capacity": "ظرفیت"
+    },
+    "sub": {
+      "cycle": "شروع → بستن، تسک‌های بسته‌شده",
+      "lead": "ایجاد → بستن",
+      "wip": "در حال انجام یا در بازبینی",
+      "overdue": "تسک‌های بازی از سررسید گذشته",
+      "deadlineRisk": "مهلت در ۷ روز آینده",
+      "reviewLoad": "در انتظار بازبینی",
+      "capacity": "بازی واگذارشده / ظرفیت"
+    },
+    "throughputChartAria": "نمودار توان خروجی",
+    "throughputHeading": "توان خروجی — جاری در مقابل قبل",
+    "throughputEmptyAria": "در این بازه یا بازهٔ قبل، تسکی بسته نشده است",
+    "noDataPeriod": "برای این بازه داده‌ای وجود ندارد",
+    "throughputBarsAria": "نمودار ستونی: {{current}} بسته‌شده در این بازه در مقابل {{previous}} در بازهٔ قبل",
+    "current": "جاری",
+    "previous": "قبل",
+    "priorityMixAria": "ترکیب اولویت",
+    "priorityMixHeading": "تسک‌های بازی بر اساس اولویت",
+    "noOpenTasks": "تسک بازی وجود ندارد.",
+    "reviewAria": "بار بازبینی به‌ازای هر گزارش‌دهنده",
+    "reviewHeading": "تسک‌های در انتظار بازبینی، بر اساس گزارش‌دهنده",
+    "nothingInReview": "چیزی در بازبینی نیست.",
+    "col": {
+      "reporter": "گزارش‌دهنده",
+      "inReview": "در بازبینی"
+    }
+  },
+  "workload": {
+    "noTeamTitle": "تیمی انتخاب نشده است",
+    "noTeamDesc": "برای دیدن بار کاری، تیمی را انتخاب کنید.",
+    "teamFallback": "تیم",
+    "title": "بار کاری {{team}}",
+    "desc": "توزیع تسک‌های بازی به‌ازای هر عضو. شمارش تسک‌ها نه تلاش است، نه بهره‌وری و نه ظرفیت.",
+    "filterProjectAria": "پالایش بر اساس پروژه",
+    "allProjects": "همهٔ پروژه‌ها",
+    "dueAfterAria": "سررسید از",
+    "dueBeforeAria": "سررسید تا",
+    "errorTitle": "بارگذاری بار کاری ممکن نشد",
+    "errorDesc": "ممکن است عضو این تیم نباشید.",
+    "emptyTitle": "چیزی واگذار نشده است",
+    "emptyDesc": "هیچ تسک بازی با پالایه‌های فعلی مطابقت ندارد.",
+    "col": {
+      "member": "عضو",
+      "overdue": "سرریز‌شده",
+      "total": "جمع"
+    },
+    "countTitle": "{{count, number}} {{status}} برای {{name}}",
+    "unassigned": "بدون مسئول"
+  },
+  "capacity": {
+    "unavailableTitle": "ظرفیت در دسترس نیست",
+    "unavailableDesc": "یک تیم معتبر انتخاب کنید یا از مدیر برای دسترسی بخواهید — ظرفیت نمایی در سطح راهبر است.",
+    "title": "ظرفیت",
+    "desc": "میزان کاری که هر عضو در بازهٔ پیش رو می‌تواند بپذیرد، در برابر سقف شخصی او.",
+    "windowAria": "بازهٔ ظرفیت",
+    "thisWeek": "این هفته",
+    "thisMonth": "این ماه",
+    "sortAria": "مرتب‌سازی اعضا",
+    "sort": {
+      "utilization": "مرتب‌سازی بر اساس بهره‌برداری",
+      "overdue": "مرتب‌سازی بر اساس سرریز",
+      "name": "مرتب‌سازی بر اساس نام"
+    },
+    "summary": {
+      "openTasks": "تسک‌های بازی",
+      "totalCapacity": "ظرفیت کل",
+      "utilization": "بهره‌برداری"
+    },
+    "noMembersTitle": "عضوی برای سنجش وجود ندارد",
+    "noMembersDesc": "برای دیدن ظرفیت، اعضا را به تیم اضافه کنید.",
+    "noOpenTasksTitle": "تسک بازی وجود ندارد",
+    "noOpenTasksDesc": "در این بازه تسک بازی‌ای وجود ندارد — جا برای کار تازه هست.",
+    "col": {
+      "member": "عضو",
+      "open": "بازی",
+      "overdue": "سرریز‌شده",
+      "dueThisWeek": "سررسید این هفته",
+      "dueThisMonth": "سررسید این ماه",
+      "capacity": "ظرفیت",
+      "utilization": "بهره‌برداری"
+    },
+    "noMembers": "عضوی برای سنجش وجود ندارد",
+    "noOpenTasks": "تسک بازی وجود ندارد",
+    "colMember": "عضو",
+    "colOpen": "بازی",
+    "colOverdue": "سرریز‌شده",
+    "colDueWeek": "سررسید این هفته",
+    "colDueMonth": "سررسید این ماه",
+    "colCapacity": "ظرفیت",
+    "colUtilization": "بهره‌برداری"
+  }
+}

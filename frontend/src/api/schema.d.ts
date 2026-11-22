@@ -3413,7 +3413,7 @@ export interface paths {
                 query?: {
                     page?: components["parameters"]["Page"];
                     page_size?: components["parameters"]["PageSize"];
-                    trigger_type?: "task_status_changed" | "task_priority_changed" | "task_assigned";
+                    trigger_type?: "task_status_changed" | "task_priority_changed" | "task_assigned" | "git_push" | "git_pull_request_opened" | "git_pull_request_merged" | "git_pull_request_closed" | "git_branch_created" | "git_branch_deleted" | "git_release_published";
                     enabled?: boolean;
                 };
                 header?: never;
@@ -6151,10 +6151,541 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teams/{team_id}/integrations/{integration_id}/app": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Configure the GitHub App identity (Owner/Admin)
+         * @description Stores the App id, installation id, and the RSA private key sealed with the integration credential envelope. The private key is never returned by any API and never logged.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    team_id: components["parameters"]["TeamId"];
+                    integration_id: components["parameters"]["IntegrationId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["GitHubAppConfig"];
+                };
+            };
+            responses: {
+                /** @description Identity stored. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            status?: string;
+                        };
+                    };
+                };
+                403: components["responses"]["Problem403"];
+                404: components["responses"]["Problem404"];
+                422: components["responses"]["Problem422"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{team_id}/integrations/{integration_id}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Synchronize the installation's repositories (Owner/Admin)
+         * @description Lists the GitHub App installation's accessible repositories (bounded pagination) and upserts local repository metadata. Repositories absent from the installation are marked stale (kept, never deleted). A mid-pagination failure records a partial sync without corrupting synchronized rows. Requires a configured GitHub App identity.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    team_id: components["parameters"]["TeamId"];
+                    integration_id: components["parameters"]["IntegrationId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Synchronization summary. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SyncSummary"];
+                    };
+                };
+                403: components["responses"]["Problem403"];
+                404: components["responses"]["Problem404"];
+                409: components["responses"]["Problem409"];
+                /** @description GitHub rate limit hit; retry after the indicated delay. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{task_id}/development-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List a task's development links (task-visible users) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    task_id: components["parameters"]["TaskId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The links with resolved artifact summaries. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items?: components["schemas"]["DevelopmentLink"][];
+                        };
+                    };
+                };
+                404: components["responses"]["Problem404"];
+            };
+        };
+        put?: never;
+        /**
+         * Link a development artifact to a task (assignee/reporter/UpdateAnyTask)
+         * @description Idempotent: replaying an identical link returns the existing link with `created: false`. The artifact must belong to an integration in the task's team — cross-team links are unrepresentable.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    task_id: components["parameters"]["TaskId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DevelopmentLinkCreate"];
+                };
+            };
+            responses: {
+                /** @description Identical link already existed (idempotent replay). */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DevelopmentLinkResult"];
+                    };
+                };
+                /** @description Link created. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DevelopmentLinkResult"];
+                    };
+                };
+                403: components["responses"]["Problem403"];
+                404: components["responses"]["Problem404"];
+                422: components["responses"]["Problem422"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{task_id}/development-links/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a development link (assignee/reporter/UpdateAnyTask) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    task_id: components["parameters"]["TaskId"];
+                    link_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            status?: string;
+                        };
+                    };
+                };
+                403: components["responses"]["Problem403"];
+                404: components["responses"]["Problem404"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{team_id}/analytics/development": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Team development analytics (team members)
+         * @description Query-time aggregation over the tenant-isolated development artifact tables. Metrics are observational (they never change task state). CI metrics use the FINAL attempt per workflow run (reruns do not double-count); the success rate excludes cancelled/neutral runs.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    window_days?: number;
+                    /** @description Scope to one registered repository row. */
+                    repository_id?: string;
+                };
+                header?: never;
+                path: {
+                    team_id: components["parameters"]["TeamId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The analytics snapshot. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DevelopmentAnalytics"];
+                    };
+                };
+                404: components["responses"]["Problem404"];
+                422: components["responses"]["Problem422"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{team_id}/automation/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Team automation operations overview (Manager+) */
+        get: operations["getAutomationOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{team_id}/automation/executions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Team-wide execution explorer (Manager+) */
+        get: operations["listAutomationExecutions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{team_id}/automation/executions/{execution_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Execution detail with timeline (Manager+) */
+        get: operations["getAutomationExecution"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{team_id}/automation/intents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Intent (outbox) inspection (Manager+) */
+        get: operations["listAutomationIntents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{team_id}/automation/intents/{intent_id}/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replay a dead-lettered intent (Owner/Admin, audited)
+         * @description CAS-guarded: resets a dead-lettered intent to pending with a fresh retry budget. Prior failure history is preserved in the audit trail and the response.
+         */
+        post: operations["replayAutomationIntent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{team_id}/rules/dry-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dry-run a draft rule definition (Owner/Admin)
+         * @description Validates and (in simulate mode) evaluates a draft definition against a typed sample. Strictly side-effect-free.
+         */
+        post: operations["dryRunDraftRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rules/{rule_id}/dry-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dry-run a stored rule version (Owner/Admin) */
+        post: operations["dryRunSavedRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rules/{rule_id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the rule's schedule (Manager+) */
+        get: operations["getAutomationSchedule"];
+        /** Create or replace the rule's schedule (Owner/Admin) */
+        put: operations["putAutomationSchedule"];
+        post?: never;
+        /** Cancel the rule's schedule (Owner/Admin) */
+        delete: operations["cancelAutomationSchedule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rules/{rule_id}/schedule/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause the schedule (Owner/Admin) */
+        post: operations["pauseAutomationSchedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rules/{rule_id}/schedule/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume the schedule (Owner/Admin) */
+        post: operations["resumeAutomationSchedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rules/{rule_id}/schedule/occurrences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Occurrence history for the rule's schedule (Manager+) */
+        get: operations["listAutomationScheduleOccurrences"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        DevelopmentAnalytics: {
+            team_id?: string;
+            window_days?: number;
+            generated_at?: number;
+            metrics?: {
+                pr_created?: number;
+                pr_merged?: number;
+                pr_open?: number;
+                merge_time_days?: {
+                    avg?: number | null;
+                    median?: number | null;
+                };
+                ci?: {
+                    success?: number;
+                    failure?: number;
+                    cancelled?: number;
+                    success_rate?: number | null;
+                };
+                releases_published?: number;
+                tasks?: {
+                    with_links?: number;
+                    with_merged_pr?: number;
+                };
+            };
+        };
+        GitHubAppConfig: {
+            app_id: string;
+            installation_id: string;
+            /** @description RSA PKCS#8 PEM; sealed with the credential envelope. */
+            private_key_pem: string;
+        };
+        SyncSummary: {
+            pages?: number;
+            fetched?: number;
+            registered?: number;
+            updated?: number;
+            marked_stale?: number;
+            /** @description Set when a pagination page failed mid-sync. */
+            partial_error?: string | null;
+        };
+        DevelopmentLinkCreate: {
+            integration_id: string;
+            /** @enum {string} */
+            artifact_type: "pull_request" | "workflow_run" | "release";
+            artifact_row_id: string;
+        };
+        DevelopmentLinkResult: {
+            id?: string;
+            created?: boolean;
+        };
+        DevelopmentLink: {
+            id?: string;
+            /** @enum {string} */
+            artifact_type?: "pull_request" | "workflow_run" | "release";
+            artifact_row_id?: string;
+            integration_id?: string;
+            linked_by?: string | null;
+            created_at?: number;
+            /** @description Provider-neutral artifact summary (number/title/state/URL for PRs; run id/status/conclusion for workflow runs; tag/name for releases). */
+            artifact?: Record<string, never>;
+        };
         IntegrationCreate: {
             name: string;
             description?: string | null;
@@ -6793,7 +7324,7 @@ export interface components {
             name: string;
             description?: string | null;
             /** @enum {string} */
-            trigger_type: "task_status_changed" | "task_priority_changed" | "task_assigned";
+            trigger_type: "task_status_changed" | "task_priority_changed" | "task_assigned" | "git_push" | "git_pull_request_opened" | "git_pull_request_merged" | "git_pull_request_closed" | "git_branch_created" | "git_branch_deleted" | "git_release_published" | "schedule";
             enabled: boolean;
             current_version: number;
             /** @description Typed condition DSL tree (see docs/rules-engine.md). */
@@ -6810,7 +7341,7 @@ export interface components {
             name: string;
             description?: string;
             /** @enum {string} */
-            trigger_type: "task_status_changed" | "task_priority_changed" | "task_assigned";
+            trigger_type: "task_status_changed" | "task_priority_changed" | "task_assigned" | "git_push" | "git_pull_request_opened" | "git_pull_request_merged" | "git_pull_request_closed" | "git_branch_created" | "git_branch_deleted" | "git_release_published" | "schedule";
             /** @description Typed condition DSL tree (strictly validated; unknown fields rejected). */
             condition: Record<string, never>;
             /** @description 1-5 typed actions (add_comment / send_notification / send_message). */
@@ -6822,7 +7353,7 @@ export interface components {
             name?: string;
             description?: string | null;
             /** @enum {string} */
-            trigger_type?: "task_status_changed" | "task_priority_changed" | "task_assigned";
+            trigger_type?: "task_status_changed" | "task_priority_changed" | "task_assigned" | "git_push" | "git_pull_request_opened" | "git_pull_request_merged" | "git_pull_request_closed" | "git_branch_created" | "git_branch_deleted" | "git_release_published" | "schedule";
             condition?: Record<string, never>;
             actions?: Record<string, never>[];
             enabled?: boolean;
@@ -6832,7 +7363,7 @@ export interface components {
         RuleVersion: {
             version: number;
             /** @enum {string} */
-            trigger_type: "task_status_changed" | "task_priority_changed" | "task_assigned";
+            trigger_type: "task_status_changed" | "task_priority_changed" | "task_assigned" | "git_push" | "git_pull_request_opened" | "git_pull_request_merged" | "git_pull_request_closed" | "git_branch_created" | "git_branch_deleted" | "git_release_published" | "schedule";
             condition: Record<string, never>;
             actions: Record<string, never>[];
             /** Format: uuid */
@@ -6858,14 +7389,14 @@ export interface components {
             /** Format: uuid */
             event_id: string;
             /** @enum {string} */
-            event_type: "task_status_changed" | "task_priority_changed" | "task_assigned";
+            event_type: "task_status_changed" | "task_priority_changed" | "task_assigned" | "git_push" | "git_pull_request_opened" | "git_pull_request_merged" | "git_pull_request_closed" | "git_branch_created" | "git_branch_deleted" | "git_release_published" | "schedule";
             /** @enum {string} */
-            event_origin: "user" | "automation";
+            event_origin: "user" | "automation" | "integration";
             occurred_at?: number;
             /** Format: uuid */
             actor_id?: string | null;
             /** @enum {string} */
-            trigger_type: "task_status_changed" | "task_priority_changed" | "task_assigned";
+            trigger_type: "task_status_changed" | "task_priority_changed" | "task_assigned" | "git_push" | "git_pull_request_opened" | "git_pull_request_merged" | "git_pull_request_closed" | "git_branch_created" | "git_branch_deleted" | "git_release_published" | "schedule";
             /** @enum {string} */
             condition_result: "matched" | "not_matched";
             /** @enum {string} */
@@ -7274,6 +7805,273 @@ export interface components {
         GuestInvitationList: {
             items: components["schemas"]["GuestInvitation"][];
         };
+        AutomationOverview: {
+            /** @description Requested metrics window (1-720h). */
+            window_hours: number;
+            rules: {
+                active?: number;
+                disabled?: number;
+            };
+            executions: {
+                total?: number;
+                matched?: number;
+                not_matched?: number;
+                completed?: number;
+                failed?: number;
+                planned?: number;
+            };
+            window: {
+                total?: number;
+                completed?: number;
+                failed?: number;
+            };
+            /** @description Outbox status counts (all time). */
+            intents: {
+                [key: string]: number;
+            };
+            /** @description Age of the oldest pending/retrying intent; null when the queue is clean. */
+            oldest_pending_intent_age_ms?: number | null;
+            actions: {
+                [key: string]: number;
+            };
+            triggers: {
+                [key: string]: number;
+            };
+            series: {
+                /** Format: date */
+                date?: string;
+                total?: number;
+                failed?: number;
+            }[];
+            scheduler?: {
+                active?: number;
+                paused?: number;
+                due_now?: number;
+                next_fire_at?: number | null;
+            };
+        };
+        AutomationExecution: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            rule_id: string;
+            rule_name: string;
+            rule_version: number;
+            trigger_type: string;
+            event_type: string;
+            /** @enum {string} */
+            event_origin: "user" | "automation" | "integration";
+            occurred_at?: number;
+            /** Format: uuid */
+            actor_id?: string | null;
+            /** @enum {string} */
+            condition_result: "matched" | "not_matched";
+            /** @enum {string} */
+            status: "planned" | "completed" | "failed";
+            error_category?: string | null;
+            error_detail?: string | null;
+            created_at: number;
+            completed_at?: number | null;
+            /** @description Derived from completed_at - created_at; not a persisted column. */
+            duration_ms?: number | null;
+        };
+        /** @description Execution detail with the action ledger, intent states, and a timeline built exclusively from persisted timestamps. */
+        AutomationExecutionDetail: {
+            /** Format: uuid */
+            event_id?: string;
+            planned_actions?: string | null;
+            actions?: {
+                action_type?: string;
+                outcome?: string;
+                outbox_status?: string;
+                detail?: string | null;
+                recorded_at?: number;
+            }[];
+            intents?: components["schemas"]["AutomationIntent"][];
+            timeline?: {
+                at?: number;
+                kind?: string;
+                event_type?: string;
+                origin?: string;
+                action_type?: string;
+                outcome?: string;
+                status?: string;
+                /** Format: uuid */
+                intent_id?: string;
+            }[];
+        } & components["schemas"]["AutomationExecution"];
+        /** @description Outbox intent inspection view. The action payload is deliberately not exposed (it may carry notification/message content). */
+        AutomationIntent: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            execution_id: string;
+            /** Format: uuid */
+            rule_id: string;
+            rule_name: string;
+            /** @enum {string} */
+            action_type: "add_comment" | "send_notification" | "send_message";
+            /** @enum {string} */
+            status: "pending" | "processing" | "delivered" | "retryable_failed" | "dead_letter";
+            attempts: number;
+            next_attempt_at: number;
+            worker_id?: string | null;
+            claimed_at?: number | null;
+            lease_expires_at?: number | null;
+            last_error_category?: string | null;
+            last_error_detail?: string | null;
+            created_at: number;
+            updated_at: number;
+            completed_at?: number | null;
+        };
+        AutomationIntentReplay: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "pending";
+            replayed_at: number;
+            prior_attempts: number;
+            prior_error_category?: string | null;
+            prior_error_detail?: string | null;
+        };
+        AutomationExecutionPage: {
+            items: components["schemas"]["AutomationExecution"][];
+            page: number;
+            page_size: number;
+            total: number;
+        };
+        AutomationIntentPage: {
+            items: components["schemas"]["AutomationIntent"][];
+            page: number;
+            page_size: number;
+            total: number;
+        };
+        /** @description Draft dry-run request (saved rules use the rule-scoped endpoint). */
+        DryRunRequest: {
+            trigger_type: string;
+            condition: Record<string, never>;
+            actions: Record<string, never>[];
+            /**
+             * @default validate
+             * @enum {string}
+             */
+            mode: "validate" | "simulate";
+            sample?: {
+                /** @description Map of closed-registry condition fields to string|null sample values. */
+                fields?: {
+                    [key: string]: string | null;
+                };
+            };
+        };
+        DryRunSavedRequest: {
+            /** @description Immutable version to simulate; defaults to the current version. */
+            version?: number;
+            /**
+             * @default validate
+             * @enum {string}
+             */
+            mode: "validate" | "simulate";
+            sample?: {
+                fields?: {
+                    [key: string]: string | null;
+                };
+            };
+        };
+        /** @description Simulation result. `executed` is always false: a dry run never creates executions, intents, notifications, comments, or any other production side effect. */
+        DryRunResult: {
+            /** @enum {string} */
+            mode: "validate" | "simulate";
+            trigger_type: string;
+            rule_version?: number | null;
+            valid: boolean;
+            errors?: {
+                field?: string;
+                message?: string;
+            }[];
+            /** @description null in validate mode. */
+            matched: boolean | null;
+            /** @description Per-node evaluation trace mirroring the condition tree (kind: all/any/not/compare with result and resolved context). */
+            trace?: Record<string, never> | null;
+            planned_actions: {
+                index?: number;
+                action_type?: string;
+                valid?: boolean;
+                detail?: string | null;
+            }[];
+            warnings: string[];
+            /** @enum {boolean} */
+            executed: false;
+            simulated_at: number;
+        };
+        /** @description Recurrence definition. Kinds: once {at: RFC3339}; daily {time: HH:MM}; weekly {time, weekdays: ISO 1-7}; monthly {time, day_of_month: 1-31 (month-end clamped)}; interval {every_minutes: 1-10080, start_at?}. Cron expressions are not supported (documented limitation). */
+        AutomationScheduleDefinition: {
+            /** @enum {string} */
+            kind: "once" | "daily" | "weekly" | "monthly" | "interval";
+            time?: string;
+            weekdays?: number[];
+            day_of_month?: number;
+            /** Format: date-time */
+            at?: string;
+            every_minutes?: number;
+            /** Format: date-time */
+            start_at?: string;
+        };
+        AutomationSchedule: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            rule_id: string;
+            /** Format: uuid */
+            team_id: string;
+            definition: components["schemas"]["AutomationScheduleDefinition"];
+            /** @description IANA timezone identifier. */
+            timezone: string;
+            /** @enum {string} */
+            state: "active" | "paused" | "completed" | "cancelled";
+            next_due_at?: number | null;
+            /** @description Derived: next_due_at - now. */
+            next_due_in_ms?: number | null;
+            last_fired_at?: number | null;
+            /** Format: uuid */
+            created_by?: string;
+            created_at: number;
+            updated_at: number;
+        };
+        AutomationSchedulePut: {
+            /** @enum {string} */
+            kind: "once" | "daily" | "weekly" | "monthly" | "interval";
+            time?: string;
+            weekdays?: number[];
+            day_of_month?: number;
+            /** Format: date-time */
+            at?: string;
+            every_minutes?: number;
+            /** Format: date-time */
+            start_at?: string;
+            /** @description IANA timezone identifier. */
+            timezone: string;
+        };
+        AutomationScheduleOccurrence: {
+            /** Format: uuid */
+            id: string;
+            scheduled_at: number;
+            /** @enum {string} */
+            state: "fired" | "skipped";
+            /** @description missed_window | condition_not_matched */
+            skip_reason?: string | null;
+            /** @description The exact immutable version the occurrence executed. */
+            rule_version: number;
+            /** Format: uuid */
+            execution_id?: string | null;
+            materialized_at: number;
+            fired_at?: number | null;
+        };
+        AutomationScheduleOccurrencePage: {
+            items: components["schemas"]["AutomationScheduleOccurrence"][];
+            page: number;
+            page_size: number;
+            total: number;
+        };
     };
     responses: {
         /** @description Authentication required. */
@@ -7375,4 +8173,596 @@ export interface components {
     pathItems: never;
 }
 export type $defs = Record<string, never>;
-export type operations = Record<string, never>;
+export interface operations {
+    getAutomationOverview: {
+        parameters: {
+            query?: {
+                window_hours?: number;
+            };
+            header?: never;
+            path: {
+                team_id: components["parameters"]["TeamId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Authoritative aggregation of executions, intents, and distributions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationOverview"];
+                };
+            };
+            /** @description Member: operations reads require Manager and above. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No team membership (outsider/guest). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listAutomationExecutions: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                page_size?: components["parameters"]["PageSize"];
+                rule_id?: string;
+                trigger_type?: string;
+                status?: "planned" | "completed" | "failed";
+                condition_result?: "matched" | "not_matched";
+                origin?: "user" | "automation" | "integration";
+                from_ms?: number;
+                to_ms?: number;
+                sort?: "created_at:asc" | "created_at:desc";
+            };
+            header?: never;
+            path: {
+                team_id: components["parameters"]["TeamId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated, stable-ordered executions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationExecutionPage"];
+                };
+            };
+            /** @description Member. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No membership. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid filter values. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getAutomationExecution: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: components["parameters"]["TeamId"];
+                execution_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Execution, action ledger, intent states, persisted-fact timeline. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationExecutionDetail"];
+                };
+            };
+            /** @description No membership or unknown execution. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listAutomationIntents: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                page_size?: components["parameters"]["PageSize"];
+                status?: "pending" | "processing" | "delivered" | "retryable_failed" | "dead_letter";
+                action_type?: "add_comment" | "send_notification" | "send_message";
+                /** @description true selects the dead-letter queue view. */
+                dlq?: boolean;
+            };
+            header?: never;
+            path: {
+                team_id: components["parameters"]["TeamId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated intents; payloads redacted. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationIntentPage"];
+                };
+            };
+            /** @description Member. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No membership. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    replayAutomationIntent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: components["parameters"]["TeamId"];
+                intent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Intent requeued. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationIntentReplay"];
+                };
+            };
+            /** @description Not Owner/Admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No membership or unknown intent. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The intent is no longer dead-lettered (converged replay). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    dryRunDraftRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: components["parameters"]["TeamId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DryRunRequest"];
+            };
+        };
+        responses: {
+            /** @description Validation findings and/or simulation result. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DryRunResult"];
+                };
+            };
+            /** @description Member (requires ManageRules). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No team membership. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request-shape errors (unknown mode, invalid sample). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    dryRunSavedRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DryRunSavedRequest"];
+            };
+        };
+        responses: {
+            /** @description Validation findings and/or simulation result. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DryRunResult"];
+                };
+            };
+            /** @description Member (requires ManageRules). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No membership or unknown rule/version. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request-shape errors. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getAutomationSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The schedule. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationSchedule"];
+                };
+            };
+            /** @description No membership or no schedule. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    putAutomationSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomationSchedulePut"];
+            };
+        };
+        responses: {
+            /** @description Schedule stored; next occurrence computed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationSchedule"];
+                };
+            };
+            /** @description Member. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No membership or unknown rule. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Archived rule. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid definition or unknown timezone. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    cancelAutomationSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cancelled; occurrences history preserved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationSchedule"];
+                };
+            };
+            /** @description Member. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No membership or no active schedule. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    pauseAutomationSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paused. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationSchedule"];
+                };
+            };
+            /** @description Member. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No membership or no pausable schedule. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    resumeAutomationSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Resumed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationSchedule"];
+                };
+            };
+            /** @description Member. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No membership or no pausable schedule. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listAutomationScheduleOccurrences: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                page_size?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Immutable per-occurrence history (fired/skipped). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationScheduleOccurrencePage"];
+                };
+            };
+            /** @description Member. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No membership. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+}

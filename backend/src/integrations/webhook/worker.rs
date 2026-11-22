@@ -154,8 +154,12 @@ async fn process_claimed(
     };
 
     // Normalization is pure: it runs before the transaction and cannot touch
-    // the database, so a malformed payload never opens one.
+    // the database, so a malformed payload never opens one. Artifact
+    // extraction is equally pure; the upserts persist inside the processing
+    // transaction (atomic with the event and the delivery completion).
     let outcome = adapter.normalize(&delivery_claim.event_type_raw, &delivery_claim.payload);
+    let artifacts =
+        adapter.extract_artifacts(&delivery_claim.event_type_raw, &delivery_claim.payload);
 
     match outcome {
         NormalizedOutcome::Event {
@@ -205,12 +209,13 @@ async fn process_claimed(
                 occurred_at,
                 &state_json,
                 &state,
+                &artifacts,
                 started,
             )
             .await;
         }
         NormalizedOutcome::Unsupported { reason } => {
-            process_unsupported(db, worker_id, metrics, delivery_claim, reason).await;
+            process_unsupported(db, worker_id, metrics, delivery_claim, reason, &artifacts).await;
         }
         NormalizedOutcome::Invalid { reason } => {
             record_failure_and_observe(
@@ -239,6 +244,7 @@ async fn process_event(
     occurred_at: i64,
     state_json: &str,
     state: &serde_json::Value,
+    artifacts: &[crate::integrations::webhook::artifacts::ArtifactUpsert],
     started: Instant,
 ) {
     let mut tx = match db.begin().await {
@@ -346,6 +352,21 @@ async fn process_event(
         }
     };
 
+    // Development artifacts (Phase 8C): persisted in the SAME transaction
+    // with staleness protection (older deliveries never overwrite newer
+    // artifact state).
+    if let Err(err) = crate::integrations::webhook::artifacts::apply_artifact_upserts(
+        &mut tx,
+        &delivery_claim.integration_id,
+        artifacts,
+    )
+    .await
+    {
+        tx.rollback().await;
+        handle_post_rollback(db, config, worker_id, metrics, delivery_claim, err).await;
+        return;
+    }
+
     // Shared Rules Engine evaluation (Phase 8B, Task 5), in the SAME
     // transaction: matched integration rules persist executions and action
     // intents atomically with the event and the delivery completion. The
@@ -426,12 +447,32 @@ async fn process_unsupported(
     metrics: &Metrics,
     delivery_claim: ClaimedDelivery,
     reason: &'static str,
+    artifacts: &[crate::integrations::webhook::artifacts::ArtifactUpsert],
 ) {
     let Ok(mut tx) = db.begin().await else {
         // Cannot even open the transaction: leave the claim; lease
         // recovery re-queues without burning an attempt.
         return;
     };
+    // Artifact persistence applies to unsupported deliveries too: a PR
+    // synchronize delivery carries no rule event but DOES update artifact
+    // state, atomically with the terminal record.
+    if let Err(err) = crate::integrations::webhook::artifacts::apply_artifact_upserts(
+        &mut tx,
+        &delivery_claim.integration_id,
+        artifacts,
+    )
+    .await
+    {
+        tx.rollback().await;
+        tracing::warn!(
+            worker_id,
+            delivery_id = %delivery_claim.delivery_row_id,
+            error = %err,
+            "artifact persistence failed on an unsupported delivery; lease recovery will re-queue"
+        );
+        return;
+    }
     let complete = delivery::complete_unsupported(
         &mut tx,
         &delivery_claim.delivery_row_id,

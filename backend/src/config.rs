@@ -202,6 +202,32 @@ pub struct RulesWorkerConfig {
     pub backoff_base_ms: u64,
     /// Exponential backoff ceiling.
     pub backoff_max_ms: u64,
+    /// Durable scheduler settings (Increment 20); the materializer runs
+    /// inside this worker's poll loop — one pipeline, one worker.
+    pub scheduler: SchedulerConfig,
+}
+
+/// Durable scheduler tuning (Increment 20).
+#[derive(Debug, Clone)]
+pub struct SchedulerConfig {
+    /// Occurrences due earlier than now minus this window are recorded as
+    /// skipped (`missed_window`) instead of fired — bounded catch-up.
+    pub catchup_window_ms: u64,
+    /// Maximum occurrences materialized per schedule per poll cycle
+    /// (bounds catch-up loops after long downtime).
+    pub max_occurrences_per_cycle: u32,
+    /// Claim lease duration for a schedule being processed.
+    pub lease_ms: u64,
+}
+
+impl Default for SchedulerConfig {
+    fn default() -> Self {
+        Self {
+            catchup_window_ms: 3_600_000,
+            max_occurrences_per_cycle: 8,
+            lease_ms: 60_000,
+        }
+    }
 }
 
 impl Default for RulesWorkerConfig {
@@ -215,6 +241,7 @@ impl Default for RulesWorkerConfig {
             max_attempts: 8,
             backoff_base_ms: 1_000,
             backoff_max_ms: 60_000,
+            scheduler: SchedulerConfig::default(),
         }
     }
 }
@@ -408,6 +435,12 @@ impl Config {
             max_attempts: env_parsed("TASKER_RULES_WORKER_MAX_ATTEMPTS", 8u32)?.clamp(1, 100),
             backoff_base_ms: env_parsed("TASKER_RULES_WORKER_BACKOFF_BASE_MS", 1_000u64)?.max(1),
             backoff_max_ms: env_parsed("TASKER_RULES_WORKER_BACKOFF_MAX_MS", 60_000u64)?.max(1),
+            scheduler: SchedulerConfig {
+                catchup_window_ms: env_parsed("TASKER_SCHEDULER_CATCHUP_WINDOW_MS", 3_600_000u64)?,
+                max_occurrences_per_cycle: env_parsed("TASKER_SCHEDULER_MAX_OCCURRENCES", 8u32)?
+                    .clamp(1, 64),
+                lease_ms: env_parsed("TASKER_SCHEDULER_LEASE_MS", 60_000u64)?.max(1_000),
+            },
         };
 
         let webhook_worker = WebhookWorkerConfig {

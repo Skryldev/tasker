@@ -17,12 +17,16 @@ import {
 } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
 import { EmptyState } from "@/components/app/EmptyState";
+import { useTranslation } from "react-i18next";
 import { useToast } from "@/components/ui/toast";
+import { useApiErrorMessage } from "@/i18n/useApiError";
 import { timeAgo } from "@/lib/utils";
 
 /** Guest roster management for one project (Manager+). Guests get read-only
  *  access to this project only. */
 export function ProjectGuestsPage() {
+  const { t } = useTranslation("common");
+  const errorMessage = useApiErrorMessage();
   const { projectId } = useParams<{ projectId: string }>();
   const qc = useQueryClient();
   const { push } = useToast();
@@ -49,7 +53,7 @@ export function ProjectGuestsPage() {
   const grant = useMutation({
     mutationFn: () => api.grantGuest(projectId!, email.trim()),
     onSuccess: () => {
-      push("success", "Guest added", email);
+      push("success", t("projectGuests.added"), email);
       setEmail("");
       setError(null);
       setAddOpen(false);
@@ -66,7 +70,7 @@ export function ProjectGuestsPage() {
       invalidate();
     },
     onError: (err) =>
-      push("error", "Could not revoke access", err instanceof Error ? err.message : undefined),
+      push("error", t("projectGuests.revokeFailed"), errorMessage(err)),
   });
 
   const confirmRevoke = (name: string, userId: string) => {
@@ -83,8 +87,8 @@ export function ProjectGuestsPage() {
       <div className="mx-auto max-w-2xl p-6">
         <EmptyState
           icon={<Users className="h-8 w-8" />}
-          title="Project unavailable"
-          description="It may have been archived or you may lack access."
+          title={t("project.unavailable")}
+          description={t("projectGuests.unavailableDetail")}
         />
       </div>
     );
@@ -96,15 +100,14 @@ export function ProjectGuestsPage() {
       <header className="mb-5 flex items-center justify-between gap-3">
         <div>
           <h1 className="text-lg font-semibold">
-            Guests — {project.data?.name ?? "…"}
+            {t("projectGuests.title", { name: project.data?.name ?? "…" })}
           </h1>
           <p className="text-xs text-muted-foreground">
-            Guests get read-only access to this project only. They are not team
-            members.
+            {t("projectGuests.subtitle")}
           </p>
         </div>
         <Button size="sm" onClick={() => setAddOpen(true)} data-testid="add-guest">
-          <UserPlus /> Add guest
+          <UserPlus /> {t("projectGuests.add")}
         </Button>
       </header>
 
@@ -113,11 +116,11 @@ export function ProjectGuestsPage() {
       ) : (guests.data?.items.length ?? 0) === 0 ? (
         <EmptyState
           icon={<Users className="h-8 w-8" />}
-          title="No guests yet"
-          description="Grant read-only access to an existing user by email."
+          title={t("projectGuests.none")}
+          description={t("projectGuests.noneDesc")}
           action={
             <Button onClick={() => setAddOpen(true)}>
-              <UserPlus /> Add guest
+              <UserPlus /> {t("projectGuests.add")}
             </Button>
           }
         />
@@ -137,17 +140,14 @@ export function ProjectGuestsPage() {
                   </Badge>
                 </p>
                 <p className="truncate text-2xs text-muted-foreground">
-                  {guest.user.email} · granted {timeAgo(guest.created_at)}
-                  {guest.granted_by?.display_name
-                    ? ` by ${guest.granted_by.display_name}`
-                    : ""}
+                  {t("projectGuests.grantedMeta", { email: guest.user.email, when: timeAgo(guest.created_at), by: guest.granted_by?.display_name ?? "" })}
                 </p>
               </div>
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={`Revoke ${guest.user.display_name}`}
-                title="Revoke access"
+                aria-label={t("projectGuests.revokeAria", { name: guest.user.display_name })}
+                title={t("guests.revokeConfirm.confirm")}
                 onClick={() => confirmRevoke(guest.user.display_name, guest.user.id)}
                 className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                 data-testid={`revoke-${guest.user.id}`}
@@ -161,17 +161,16 @@ export function ProjectGuestsPage() {
 
       <p className="mt-4 text-2xs text-muted-foreground">
         <Link to={`/projects/${projectId}`} className="text-primary hover:underline">
-          ← Back to project
+          ← {t("projectGuests.back")}
         </Link>
       </p>
 
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Add project guest</DialogTitle>
+            <DialogTitle>{t("projectGuests.add")}</DialogTitle>
             <DialogDescription>
-              The user must already have a Tasker account. They get read-only
-              access to this project only — never the team.
+              {t("projectGuests.addDesc")}
             </DialogDescription>
           </DialogHeader>
           <form
@@ -189,7 +188,7 @@ export function ProjectGuestsPage() {
             data-testid="add-guest-form"
           >
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="guest-email">Email</Label>
+              <Label htmlFor="guest-email">{t("login.email")}</Label>
               <Input
                 id="guest-email"
                 type="email"

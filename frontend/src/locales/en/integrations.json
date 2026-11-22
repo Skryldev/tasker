@@ -1,0 +1,89 @@
+{
+  "title": "Integrations",
+  "create": "New integration",
+  "createTitle": "Create integration",
+  "noTeam": "Select a team to manage integrations.",
+  "empty": "No integrations configured yet.",
+  "name": "Name",
+  "provider": "Provider",
+  "status": "Status",
+  "secretVersion": "Secret version",
+  "webhookUrl": "Webhook URL",
+  "confirmArchive": "Archive this integration? Archived integrations are read-only and cannot be re-enabled.",
+  "cancel": "Cancel",
+  "done": "Done",
+  "states": {
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "archived": "Archived",
+    "revoked": "Secret revoked"
+  },
+  "actions": {
+    "disable": "Disable",
+    "enable": "Enable",
+    "rotateSecret": "Rotate secret",
+    "revokeSecret": "Revoke secret",
+    "reProvision": "Re-provision secret",
+    "sync": "Sync repositories",
+    "archive": "Archive",
+    "replay": "Replay"
+  },
+  "deliveries": {
+    "title": "Webhook deliveries",
+    "allStatuses": "All statuses",
+    "empty": "No deliveries recorded yet.",
+    "deliveryId": "Delivery ID",
+    "event": "Event",
+    "status": "Status",
+    "attempts": "Attempts",
+    "lastError": "Last error",
+    "prev": "Previous",
+    "next": "Next"
+  },
+  "statuses": {
+    "pending": "Pending",
+    "processing": "Processing",
+    "processed": "Processed",
+    "retryable_failed": "Retry scheduled",
+    "dead_letter": "Dead letter",
+    "unsupported": "Unsupported"
+  },
+  "secret": {
+    "title": "Webhook secret",
+    "warning": "This secret is shown only once — store it in your provider's webhook settings now. It cannot be retrieved again.",
+    "copy": "Copy"
+  },
+  "replay": {
+    "title": "Replay delivery",
+    "confirmPrefix": "Replay the dead-lettered delivery",
+    "reasonPlaceholder": "Reason (optional, recorded in the audit trail)"
+  },
+  "development": {
+    "title": "Development",
+    "empty": "No linked development activity yet.",
+    "pr": "Pull request",
+    "merged": "merged",
+    "workflow": "Workflow",
+    "release": "Release",
+    "prerelease": "pre-release",
+    "openExternal": "Open on provider",
+    "conclusion.success": "passed",
+    "conclusion.failure": "failed",
+    "conclusion.cancelled": "cancelled",
+    "conclusion.timed_out": "timed out",
+    "conclusion.skipped": "skipped",
+    "conclusion.neutral": "neutral",
+    "conclusion.unknown": "unknown"
+  },
+  "analytics": {
+    "prCreated": "PRs created",
+    "prMerged": "PRs merged",
+    "prOpen": "Open PRs",
+    "mergeTime": "Merge time",
+    "median": "median",
+    "ciSuccessRate": "CI success rate",
+    "releasesPublished": "Releases published",
+    "tasksLinked": "Tasks with linked PRs",
+    "withMergedPr": "with merged PR"
+  }
+}

@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarRange, Flag } from "lucide-react";
 import { api, type Task } from "@/api/client";
@@ -24,7 +25,7 @@ import { EmptyState } from "@/components/app/EmptyState";
 import { Avatar } from "@/components/ui/avatar";
 import { StatusDot } from "@/components/app/TaskBadges";
 import { useProject } from "@/api/hooks";
-import { cn, STATUS_LABELS, type TaskStatus } from "@/lib/utils";
+import { cn, statusKey, type TaskStatus } from "@/lib/utils";
 
 /**
  * Timeline (Phase 13 Bug 6 redesign): a Staff-level Gantt.
@@ -79,6 +80,7 @@ export function TimelinePage({ projectId: projectIdProp }: { projectId?: string 
   const navigate = useNavigate();
   const projectId = projectIdProp ?? params.projectId;
   const project = useProject(projectId);
+  const { t } = useTranslation("tasks");
   const { push } = useToast();
   const qc = useQueryClient();
   const [zoom, setZoom] = useState<Zoom>("week");
@@ -148,33 +150,33 @@ export function TimelinePage({ projectId: projectIdProp }: { projectId?: string 
 
   /** Rows: flat task list; grouping inserts section headers. */
   const rows = useMemo(() => {
-    const keyOf = (t: Task) =>
-      group === "assignee" ? (t.assignee?.id ?? "none") : group === "priority" ? t.priority : "all";
-    const labelOf = (t: Task) =>
+    const keyOf = (task: Task) =>
+      group === "assignee" ? (task.assignee?.id ?? "none") : group === "priority" ? task.priority : "all";
+    const labelOf = (task: Task) =>
       group === "assignee"
-        ? (t.assignee?.display_name ?? "Unassigned")
+        ? (task.assignee?.display_name ?? t("timeline.unassigned"))
         : group === "priority"
-          ? t.priority
-          : "All tasks";
+          ? task.priority
+          : t("timeline.allTasks");
     type Row =
       | { kind: "section"; key: string; label: string }
       | { kind: "task"; key: string; task: Task };
     const out: Row[] = [];
     const map = new Map<string, Task[]>();
-    for (const t of items) {
-      const k = keyOf(t);
+    for (const task of items) {
+      const k = keyOf(task);
       const list = map.get(k) ?? [];
-      list.push(t);
+      list.push(task);
       map.set(k, list);
     }
     for (const [k, list] of map) {
       const first = list[0];
       if (!first) continue;
       out.push({ kind: "section", key: `s-${k}`, label: labelOf(first) });
-      for (const t of list) out.push({ kind: "task", key: t.id, task: t });
+      for (const task of list) out.push({ kind: "task", key: task.id, task });
     }
     return out;
-  }, [items, group]);
+  }, [items, group, t]);
 
   // Virtualization: fixed row height → index math.
   const onScroll = () => {
@@ -194,10 +196,10 @@ export function TimelinePage({ projectId: projectIdProp }: { projectId?: string 
       .updateTask(task.id, { due_date: next })
       .then(() => {
         void qc.invalidateQueries({ queryKey: ["timeline-tasks", projectId] });
-        push("success", "Task rescheduled", `Due ${next}`);
+        push("success", t("timeline.toast.rescheduled"), t("timeline.toast.dueDetail", { date: next }));
       })
       .catch((error) =>
-        push("error", "Could not reschedule", error instanceof Error ? error.message : undefined),
+        push("error", t("timeline.toast.rescheduleFailed"), error instanceof Error ? error.message : undefined),
       );
     setReschedule(null);
   };
@@ -206,8 +208,8 @@ export function TimelinePage({ projectId: projectIdProp }: { projectId?: string 
     return (
       <EmptyState
         icon={<CalendarRange className="h-8 w-8" />}
-        title="Timeline unavailable"
-        description="Select a valid project."
+        title={t("timeline.unavailableTitle")}
+        description={t("timeline.unavailableDesc")}
       />
     );
   }
@@ -219,13 +221,13 @@ export function TimelinePage({ projectId: projectIdProp }: { projectId?: string 
       {/* Header: zoom segmented control + grouping */}
       <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-2.5">
         <p className="text-xs text-muted-foreground">
-          {project.data?.name ?? "Project"} — drag a bar to reschedule.
+          {t("timeline.dragHint", { project: project.data?.name ?? t("timeline.projectFallback") })}
         </p>
         <div className="flex items-center gap-2">
           <div
             className="flex items-center gap-0.5 rounded-sg bg-muted p-0.5"
             role="tablist"
-            aria-label="Timeline zoom"
+            aria-label={t("timeline.zoomAria")}
           >
             {(["day", "week", "month"] as const).map((z) => (
               <button
@@ -241,18 +243,18 @@ export function TimelinePage({ projectId: projectIdProp }: { projectId?: string 
                 )}
                 data-testid={`timeline-zoom-${z}`}
               >
-                {z}
+                {t(`timeline.zoom.${z}`)}
               </button>
             ))}
           </div>
           <Select value={group} onValueChange={(v) => setGroup(v as typeof group)}>
-            <SelectTrigger className="h-8 w-[9.5rem]" aria-label="Group timeline by" data-testid="timeline-group">
+            <SelectTrigger className="h-8 w-[9.5rem]" aria-label={t("timeline.groupAria")} data-testid="timeline-group">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="none">No grouping</SelectItem>
-              <SelectItem value="assignee">Group by assignee</SelectItem>
-              <SelectItem value="priority">Group by priority</SelectItem>
+              <SelectItem value="none">{t("timeline.group.none")}</SelectItem>
+              <SelectItem value="assignee">{t("timeline.group.assignee")}</SelectItem>
+              <SelectItem value="priority">{t("timeline.group.priority")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -263,8 +265,8 @@ export function TimelinePage({ projectId: projectIdProp }: { projectId?: string 
       ) : items.length === 0 ? (
         <EmptyState
           icon={<CalendarRange className="h-8 w-8" />}
-          title="Nothing on the timeline"
-          description="Tasks appear here once the project has work."
+          title={t("timeline.emptyTitle")}
+          description={t("timeline.emptyDesc")}
         />
       ) : (
         <div
@@ -330,7 +332,7 @@ export function TimelinePage({ projectId: projectIdProp }: { projectId?: string 
                 data-testid="timeline-today"
               >
                 <span className="absolute -top-0.5 start-1 rounded-sm bg-primary px-1 text-[9px] font-semibold leading-4 text-primary-foreground">
-                  Today
+                  {t("timeline.today")}
                 </span>
               </div>
               {rows.map((row, i) => {
@@ -346,10 +348,10 @@ export function TimelinePage({ projectId: projectIdProp }: { projectId?: string 
                     />
                   );
                 }
-                const t = row.task;
+                const task = row.task;
                 const created =
-                  parseDay(new Date(t.created_at).toISOString().slice(0, 10)) ?? range.start;
-                const due = parseDay(t.due_date) ?? created + DAY_MS;
+                  parseDay(new Date(task.created_at).toISOString().slice(0, 10)) ?? range.start;
+                const due = parseDay(task.due_date) ?? created + DAY_MS;
                 const start = Math.max(created, range.start);
                 const end = Math.min(due, range.end);
                 const left = ((start - range.start) / (zoomDays(zoom) * DAY_MS)) * columnWidth;
@@ -357,24 +359,24 @@ export function TimelinePage({ projectId: projectIdProp }: { projectId?: string 
                   columnWidth / (zoom === "day" ? 2 : 6),
                   ((end - start) / (zoomDays(zoom) * DAY_MS)) * columnWidth,
                 );
-                const subs = t.subtasks ?? [];
+                const subs = task.subtasks ?? [];
                 const progress =
                   subs.length > 0
                     ? Math.round((subs.filter((s) => s.status === "closed").length / subs.length) * 100)
                     : null;
-                const deadline = parseDay(t.deadline);
+                const deadline = parseDay(task.deadline);
                 const deadlineLeft =
                   deadline !== null
                     ? ((Math.max(deadline, range.start) - range.start) / (zoomDays(zoom) * DAY_MS)) *
                       columnWidth
                     : null;
-                const deps = depQueries.data?.[t.id] ?? [];
+                const deps = depQueries.data?.[task.id] ?? [];
                 return (
                   <div
                     key={row.key}
                     className="relative border-b"
                     style={{ height: ROW_H }}
-                    data-testid={`timeline-grid-row-${t.id}`}
+                    data-testid={`timeline-grid-row-${task.id}`}
                   >
                     {columns.map((_c, i) => (
                       <div
@@ -414,23 +416,28 @@ export function TimelinePage({ projectId: projectIdProp }: { projectId?: string 
                     <button
                       type="button"
                       role="button"
-                      aria-label={`${t.title}, ${STATUS_LABELS[t.status]}, due ${
-                        t.due_date ?? "no due date"
-                      }`}
-                      title={`${t.title} — due ${t.due_date ?? "—"}`}
+                      aria-label={t("timeline.barAria", {
+                        title: task.title,
+                        status: t(statusKey(task.status)),
+                        due: task.due_date ?? t("timeline.noDueDate"),
+                      })}
+                      title={t("timeline.barTitle", {
+                        title: task.title,
+                        due: task.due_date ?? "—",
+                      })}
                       draggable
                       onDragEnd={(e) => {
                         const rect = (e.target as HTMLElement).getBoundingClientRect();
                         const shift = Math.round(((e.clientX - rect.left) / columnWidth) * zoomDays(zoom));
-                        if (shift !== 0) setReschedule({ task: t, shiftDays: shift });
+                        if (shift !== 0) setReschedule({ task, shiftDays: shift });
                       }}
-                      onClick={() => navigate(`/tasks/${t.id}`)}
+                      onClick={() => navigate(`/tasks/${task.id}`)}
                       className={cn(
                         "absolute top-1.5 h-7 cursor-grab overflow-hidden rounded border px-2 text-start text-2xs font-medium text-foreground transition-shadow duration-150 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                        STATUS_BAR[t.status],
+                        STATUS_BAR[task.status],
                       )}
                       style={{ insetInlineStart: left, width }}
-                      data-testid={`timeline-bar-${t.id}`}
+                      data-testid={`timeline-bar-${task.id}`}
                     >
                       {/* Progress segment */}
                       {progress !== null ? (
@@ -441,10 +448,10 @@ export function TimelinePage({ projectId: projectIdProp }: { projectId?: string 
                         />
                       ) : null}
                       <span className="relative flex items-center gap-1 leading-7">
-                        {t.assignee ? (
-                          <Avatar name={t.assignee.display_name} size="xs" className="h-4 w-4" />
+                        {task.assignee ? (
+                          <Avatar name={task.assignee.display_name} size="xs" className="h-4 w-4" />
                         ) : null}
-                        <bdi className="truncate">{t.title}</bdi>
+                        <bdi className="truncate">{task.title}</bdi>
                       </span>
                     </button>
                     {/* Deadline diamond */}
@@ -452,9 +459,9 @@ export function TimelinePage({ projectId: projectIdProp }: { projectId?: string 
                       <span
                         className="absolute top-3 h-3 w-3 rotate-45 border border-destructive/60 bg-destructive/20"
                         style={{ insetInlineStart: deadlineLeft - 6 }}
-                        title={`Deadline ${t.deadline}`}
-                        aria-label={`Deadline ${t.deadline}`}
-                        data-testid={`timeline-deadline-${t.id}`}
+                        title={t("timeline.deadlineTitle", { date: task.deadline })}
+                        aria-label={t("timeline.deadlineTitle", { date: task.deadline })}
+                        data-testid={`timeline-deadline-${task.id}`}
                       >
                         <Flag className="h-2 w-2 -rotate-45" aria-hidden />
                       </span>
@@ -470,21 +477,23 @@ export function TimelinePage({ projectId: projectIdProp }: { projectId?: string 
       <Dialog open={reschedule !== null} onOpenChange={(v) => !v && setReschedule(null)}>
         <DialogContent role="alertdialog">
           <DialogHeader>
-            <DialogTitle>Reschedule this task?</DialogTitle>
+            <DialogTitle>{t("timeline.reschedule.title")}</DialogTitle>
             <DialogDescription>
               {reschedule
-                ? `"${reschedule.task.title}" moves ${reschedule.shiftDays > 0 ? "later" : "earlier"} by ${Math.abs(
-                    reschedule.shiftDays,
-                  )} day${Math.abs(reschedule.shiftDays) === 1 ? "" : "s"}.`
+                ? t("timeline.reschedule.desc", {
+                    title: reschedule.task.title,
+                    direction: reschedule.shiftDays > 0 ? t("timeline.reschedule.later") : t("timeline.reschedule.earlier"),
+                    count: Math.abs(reschedule.shiftDays),
+                  })
                 : ""}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setReschedule(null)}>
-              Cancel
+              {t("timeline.reschedule.cancel")}
             </Button>
             <Button onClick={confirmReschedule} data-testid="confirm-reschedule">
-              Reschedule
+              {t("timeline.reschedule.confirm")}
             </Button>
           </DialogFooter>
         </DialogContent>

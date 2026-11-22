@@ -231,38 +231,35 @@ pub async fn list_admin_users(
     let columns = "id, email, display_name, username, \
                    CASE WHEN is_active THEN 1 ELSE 0 END AS active_flag, \
                    instance_role, created_at";
-    let rows = match &like {
-        Some(pattern) => {
-            let mut args = Args::new();
-            args.s(pattern.clone())
-                .s(pattern.clone())
-                .s(pattern.clone())
-                .i(page_size)
-                .i(offset);
-            conn.fetch_all(
-                &format!(
-                    "SELECT {columns} FROM users \
-                     WHERE email LIKE ? ESCAPE '|' \
-                        OR display_name LIKE ? ESCAPE '|' \
-                        OR username LIKE ? ESCAPE '|' \
-                     ORDER BY created_at DESC LIMIT ? OFFSET ?"
-                ),
-                args,
-            )
-            .await?
-        }
-        None => {
-            let mut args = Args::new();
-            args.i(page_size).i(offset);
-            conn.fetch_all(
-                &format!(
-                    "SELECT {columns} FROM users \
-                     ORDER BY created_at DESC LIMIT ? OFFSET ?"
-                ),
-                args,
-            )
-            .await?
-        }
+    let rows = if let Some(pattern) = &like {
+        let mut args = Args::new();
+        args.s(pattern.clone())
+            .s(pattern.clone())
+            .s(pattern.clone())
+            .i(page_size)
+            .i(offset);
+        conn.fetch_all(
+            &format!(
+                "SELECT {columns} FROM users \
+                 WHERE email LIKE ? ESCAPE '|' \
+                    OR display_name LIKE ? ESCAPE '|' \
+                    OR username LIKE ? ESCAPE '|' \
+                 ORDER BY created_at DESC LIMIT ? OFFSET ?"
+            ),
+            args,
+        )
+        .await?
+    } else {
+        let mut args = Args::new();
+        args.i(page_size).i(offset);
+        conn.fetch_all(
+            &format!(
+                "SELECT {columns} FROM users \
+                 ORDER BY created_at DESC LIMIT ? OFFSET ?"
+            ),
+            args,
+        )
+        .await?
     };
 
     let mut users_out: Vec<AdminUser> = Vec::with_capacity(rows.len());

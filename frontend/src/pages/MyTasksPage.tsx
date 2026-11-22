@@ -102,7 +102,7 @@ export function MyTasksPage() {
   const totalPages = tasks.data ? Math.max(1, Math.ceil(tasks.data.total / 25)) : 1;
 
   return (
-    <div className="flex h-full min-h-0">
+    <div className="flex h-full min-h-0" data-testid="my-tasks-page">
       <div className="min-w-0 flex-1 overflow-y-auto scrollbar-thin p-6">
         <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>

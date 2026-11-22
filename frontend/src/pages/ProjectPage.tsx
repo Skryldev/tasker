@@ -28,6 +28,7 @@ import { TaskTable } from "@/components/app/TaskTable";
 import { TaskDetailPanel } from "@/components/app/TaskDetailPanel";
 import { TaskDialog } from "@/components/app/TaskDialog";
 import { useTranslation } from "react-i18next";
+import { useApiErrorMessage } from "@/i18n/useApiError";
 import { useToast } from "@/components/ui/toast";
 import { EmptyState, ErrorState } from "@/components/app/EmptyState";
 import { PRIORITIES, TASK_STATUSES, priorityKey, statusKey, formatNumber } from "@/lib/utils";
@@ -37,6 +38,7 @@ type View = "list" | "board" | "timeline";
 
 export function ProjectPage() {
   const { t } = useTranslation("common");
+  const errorMessage = useApiErrorMessage();
   const { projectId } = useParams<{ projectId: string }>();
   const [params, setParams] = useSearchParams();
   const updateTask = useUpdateTask();
@@ -441,7 +443,7 @@ export function ProjectPage() {
                         });
                       },
                       onError: (error) =>
-                        push("error", t("project.reassignFailed"), error instanceof Error ? error.message : undefined),
+                        push("error", t("project.reassignFailed"), errorMessage(error)),
                     },
                   );
                 } else if (field === "priority") {
@@ -453,7 +455,7 @@ export function ProjectPage() {
                         push("success", t("project.priorityUpdated"));
                       },
                       onError: (error) =>
-                        push("error", t("project.priorityFailed"), error instanceof Error ? error.message : undefined),
+                        push("error", t("project.priorityFailed"), errorMessage(error)),
                     },
                   );
                 } else if (field === "label" && value) {
@@ -465,7 +467,7 @@ export function ProjectPage() {
                         push("success", t("project.labelAdded"));
                       },
                       onError: (error) =>
-                        push("error", t("project.labelFailed"), error instanceof Error ? error.message : undefined),
+                        push("error", t("project.labelFailed"), errorMessage(error)),
                     },
                   );
                 }

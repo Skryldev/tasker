@@ -1,4 +1,5 @@
 import { Fragment, useMemo, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { ChevronDown, Flag, ListChecks } from "lucide-react";
 import type { Task } from "@/api/client";
 import { useUserInfo } from "@/api/hooks";
@@ -6,7 +7,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PriorityBadge, StatusBadge } from "./TaskBadges";
 import { LabelChip } from "./LabelChip";
-import { cn, STATUS_LABELS, TASK_STATUSES, type TaskStatus } from "@/lib/utils";
+import { cn, statusKey, TASK_STATUSES, type TaskStatus } from "@/lib/utils";
 import { formatJalaliDate } from "@/lib/jalali";
 
 /**
@@ -53,28 +54,29 @@ function dayDiff(iso: string, todayISO: string): number {
 
 /** Relative, color-coded due label; the absolute Jalali date is the hover. */
 function DueCell({ value }: { value: string | null | undefined }) {
+  const { t } = useTranslation("tasks");
   if (!value) return <span className="text-xs text-muted-foreground">—</span>;
   const diff = dayDiff(value, tehranTodayISO());
   let label: string;
   let tone: string;
   if (diff < 0) {
-    label = diff === -1 ? "1d overdue" : `${-diff}d overdue`;
+    label = t("table.due.overdueDays", { days: -diff });
     tone = "text-destructive";
   } else if (diff === 0) {
-    label = "Due today";
+    label = t("table.due.today");
     tone = "text-warning";
   } else if (diff === 1) {
-    label = "Tomorrow";
+    label = t("table.due.tomorrow");
     tone = "text-foreground";
   } else if (diff <= 3) {
-    label = `in ${diff}d`;
+    label = t("table.due.inDays", { days: diff });
     tone = "text-foreground";
   } else {
-    label = `in ${diff}d`;
+    label = t("table.due.inDays", { days: diff });
     tone = "text-muted-foreground";
   }
   return (
-    <span className={cn("text-xs tabular-nums", tone)} title={`Due ${formatJalaliDate(value)}`}>
+    <span className={cn("text-xs tabular-nums", tone)} title={t("table.due.title", { date: formatJalaliDate(value) })}>
       {label}
     </span>
   );
@@ -82,6 +84,7 @@ function DueCell({ value }: { value: string | null | undefined }) {
 
 /** WS3: red-tinted deadline flag with the Jalali date on hover. */
 function DeadlineCell({ value }: { value: string | null | undefined }) {
+  const { t } = useTranslation("tasks");
   if (!value) return null;
   const overdue = dayDiff(value, tehranTodayISO()) < 0;
   return (
@@ -90,7 +93,7 @@ function DeadlineCell({ value }: { value: string | null | undefined }) {
         "inline-flex items-center gap-0.5 rounded-full border px-1.5 py-px text-2xs font-medium",
         overdue ? "border-destructive/60 bg-destructive/15 text-destructive" : "border-destructive/40 bg-destructive/10 text-destructive",
       )}
-      title={`Deadline ${formatJalaliDate(value)}`}
+      title={t("table.deadlineTitle", { date: formatJalaliDate(value) })}
       data-testid={`deadline-${value}`}
     >
       <Flag className="h-2.5 w-2.5" aria-hidden />
@@ -118,6 +121,7 @@ export function TaskTable({
   /** Manual ordering (Phase 11): move `task` above `before` in its column. */
   onReorder?: (task: Task, beforeTaskId?: string) => void;
 }) {
+  const { t } = useTranslation("tasks");
   // One batched identity request powers every hover card in the table.
   const assigneeIds = useMemo(
     () => [...new Set(tasks.map((t) => t.assignee?.id).filter((id): id is string => Boolean(id)))],
@@ -158,7 +162,15 @@ export function TaskTable({
       .join("\n");
   };
 
-  const columns = ["Selected", "Task", "Status", "Priority", "Assignee", "Due"] as const;
+  const columns = [
+    t("table.col.selected"),
+    t("table.col.task"),
+    t("table.col.status"),
+    t("table.col.priority"),
+    t("table.col.assignee"),
+    t("table.col.due"),
+  ] as const;
+  const selectedColumn = t("table.col.selected");
   const skeletonRows = [0, 1, 2, 3];
 
   const renderRow = (task: Task, groupTasks: Task[]) => {
@@ -210,7 +222,7 @@ export function TaskTable({
         aria-selected={selected}
       >
         <td className="px-3">
-          <Checkbox checked={selected} aria-label="Selected task" />
+          <Checkbox checked={selected} aria-label={t("table.selectedAria")} />
         </td>
         <td className="max-w-[24rem] px-3">
           <span className="flex items-center gap-2">
@@ -228,7 +240,10 @@ export function TaskTable({
             {task.subtasks && task.subtasks.length > 0 ? (
               <span
                 className="hidden shrink-0 items-center gap-1 rounded-full bg-muted px-1.5 py-px text-2xs tabular-nums text-muted-foreground md:inline-flex"
-                title={`${task.subtasks.filter((s) => s.status === "closed").length} of ${task.subtasks.length} subtasks closed`}
+                title={t("table.subtasksTitle", {
+                  closed: task.subtasks.filter((s) => s.status === "closed").length,
+                  total: task.subtasks.length,
+                })}
               >
                 <ListChecks className="h-2.5 w-2.5" aria-hidden />
                 {task.subtasks.filter((s) => s.status === "closed").length}/{task.subtasks.length}
@@ -291,7 +306,7 @@ export function TaskTable({
                 key={c}
                 className={cn(
                   "px-3 py-2 text-2xs font-medium uppercase tracking-wide text-muted-foreground",
-                  c === "Selected" && "sr-only",
+                  c === selectedColumn && "sr-only",
                 )}
               >
                 {c}
@@ -329,7 +344,7 @@ export function TaskTable({
                           aria-hidden
                         />
                         <span className={cn("h-1.5 w-1.5 rounded-full", STATUS_DOT[status])} aria-hidden />
-                        {STATUS_LABELS[status]}
+                        {t(statusKey(status))}
                         <span className="tabular-nums">({items.length})</span>
                       </button>
                     </td>
@@ -341,7 +356,7 @@ export function TaskTable({
       </table>
       {total !== undefined && total > tasks.length ? (
         <div className="border-t bg-muted/30 px-3 py-1.5 text-2xs text-muted-foreground">
-          Showing {tasks.length} of {total} tasks
+          {t("table.showing", { count: tasks.length, total })}
         </div>
       ) : null}
     </div>

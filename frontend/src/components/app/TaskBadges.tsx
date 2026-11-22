@@ -1,5 +1,6 @@
+import { useTranslation } from "react-i18next";
 import { IndicatorDot } from "@/components/ui/badge";
-import { cn, PRIORITY_LABELS, STATUS_LABELS, type Priority, type TaskStatus } from "@/lib/utils";
+import { cn, PRIORITIES, priorityKey, statusKey, TASK_STATUSES, type Priority, type TaskStatus } from "@/lib/utils";
 
 const STATUS_DOT: Record<TaskStatus, string> = {
   backlog: "bg-status-backlog",
@@ -11,7 +12,9 @@ const STATUS_DOT: Record<TaskStatus, string> = {
 };
 
 export function StatusBadge({ status, className }: { status: string; className?: string }) {
+  const { t } = useTranslation("tasks");
   const s = status as TaskStatus;
+  const known = (TASK_STATUSES as readonly string[]).includes(status);
   return (
     <span
       className={cn(
@@ -20,13 +23,14 @@ export function StatusBadge({ status, className }: { status: string; className?:
       )}
     >
       <IndicatorDot className={STATUS_DOT[s] ?? "bg-muted-foreground"} />
-      {STATUS_LABELS[s] ?? status}
+      {known ? t(statusKey(status)) : status}
     </span>
   );
 }
 
 /** Three ascending bars; filled per priority level, pulsing for critical. */
 export function PriorityBadge({ priority, className }: { priority: string; className?: string }) {
+  const { t } = useTranslation("tasks");
   const p = priority as Priority;
   const level: Record<Priority, number> = { none: 0, low: 1, medium: 2, high: 3, urgent: 3, critical: 3 };
   const color: Record<Priority, string> = {
@@ -38,6 +42,8 @@ export function PriorityBadge({ priority, className }: { priority: string; class
     critical: "text-priority-urgent",
   };
   const filled = level[p] ?? 1;
+  const known = (PRIORITIES as readonly string[]).includes(priority);
+  const label = known ? t(priorityKey(priority)) : priority;
   return (
     <span
       className={cn(
@@ -45,7 +51,7 @@ export function PriorityBadge({ priority, className }: { priority: string; class
         p === "critical" && "animate-pulse",
         className,
       )}
-      title={`Priority: ${PRIORITY_LABELS[p] ?? priority}`}
+      title={t("badges.priorityTitle", { priority: label })}
     >
       <span className="flex items-end gap-px" aria-hidden>
         {[3, 5, 7].map((h, i) => (
@@ -56,7 +62,7 @@ export function PriorityBadge({ priority, className }: { priority: string; class
           />
         ))}
       </span>
-      {PRIORITY_LABELS[p] ?? priority}
+      {label}
     </span>
   );
 }

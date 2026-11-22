@@ -381,22 +381,23 @@ function AcceptDialog({
   assigneeName?: string;
   onSubmit: () => void;
 }) {
+  const { t } = useTranslation("tasks");
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent role="alertdialog">
         <DialogHeader>
-          <DialogTitle>Accept and close this task?</DialogTitle>
+          <DialogTitle>{t("status.accept.title")}</DialogTitle>
           <DialogDescription>
-            This will close the task{assigneeName ? ` — ${assigneeName} will be notified` : "; the assignee will be notified"}.
-            Closed tasks cannot reopen, but they stay visible in the project history.
+            {assigneeName ? t("status.accept.descNamed", { name: assigneeName }) : t("status.accept.descUnnamed")}
+            {t("status.accept.descClosed")}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
-            Cancel
+            {t("status.accept.cancel")}
           </Button>
           <Button onClick={onSubmit} disabled={pending} data-testid="confirm-accept">
-            {pending ? "Closing…" : "Accept & Close"}
+            {pending ? t("status.accept.closing") : t("status.acceptClose")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -428,14 +429,15 @@ function BlockersDialog({
   pending: boolean;
   onSubmit: () => void;
 }) {
+  const { t } = useTranslation("tasks");
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent role="alertdialog">
         <DialogHeader>
-          <DialogTitle>Open dependencies block this close</DialogTitle>
+          <DialogTitle>{t("status.blockers.title")}</DialogTitle>
           <DialogDescription>
-            {note ?? "This task is blocked by open dependencies."} Provide a reason to close it
-            anyway — the override is recorded in the audit trail.
+            {note ?? t("status.blockers.desc")}{" "}
+            {t("status.blockers.reasonPrompt")}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -448,12 +450,12 @@ function BlockersDialog({
           data-testid="blockers-override-form"
         >
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="blockers-override-reason">Override reason</Label>
+            <Label htmlFor="blockers-override-reason">{t("status.blockers.overrideReason")}</Label>
             <Textarea
               id="blockers-override-reason"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="Why is it safe to close this task before its dependencies?"
+              placeholder={t("status.blockers.overridePlaceholder")}
               rows={3}
               autoFocus
               aria-invalid={Boolean(error)}
@@ -465,10 +467,10 @@ function BlockersDialog({
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
-              Cancel
+              {t("status.blockers.cancel")}
             </Button>
             <Button type="submit" disabled={pending} data-testid="blockers-override-submit">
-              {pending ? "Closing…" : "Close with override"}
+              {pending ? t("status.blockers.closing") : t("status.blockers.closeWithOverride")}
             </Button>
           </DialogFooter>
         </form>
@@ -494,13 +496,14 @@ function RejectDialog({
   pending: boolean;
   onSubmit: () => void;
 }) {
+  const { t } = useTranslation("tasks");
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Reject this work?</DialogTitle>
+          <DialogTitle>{t("status.reject.title")}</DialogTitle>
           <DialogDescription>
-            The task returns to In Progress and the assignee is notified with your reason.
+            {t("status.reject.desc")}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -513,12 +516,12 @@ function RejectDialog({
           data-testid="reject-form"
         >
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="reject-reason">Reason</Label>
+            <Label htmlFor="reject-reason">{t("status.reject.reasonLabel")}</Label>
             <Textarea
               id="reject-reason"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="What needs to change before this can be accepted?"
+              placeholder={t("status.reject.reasonPlaceholder")}
               rows={3}
               autoFocus
               aria-invalid={Boolean(error)}
@@ -530,10 +533,10 @@ function RejectDialog({
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t("status.reject.cancel")}
             </Button>
             <Button type="submit" variant="destructive" disabled={pending} data-testid="reject-submit">
-              {pending ? "Rejecting…" : "Reject & send back"}
+              {pending ? t("status.reject.rejecting") : t("status.reject.confirm")}
             </Button>
           </DialogFooter>
         </form>

@@ -51,6 +51,12 @@ fn seal(key: &[u8], plaintext: &str) -> Result<String, AppError> {
             "integration secret exceeds the size limit",
         ));
     }
+    seal_no_limit(key, plaintext)
+}
+
+fn seal_no_limit(key: &[u8], plaintext: &str) -> Result<String, AppError> {
+    // The caller enforces its own size bound (webhook secrets: 255; the App
+    // private key: 5000 - matching migration 0025's storage column).
     crate::mfa::encrypt_secret(key, plaintext.as_bytes())
 }
 
@@ -143,6 +149,33 @@ async fn load_active_envelope(
             r.try_get::<String, _>("secret_encrypted").ok()?,
         ))
     }))
+}
+
+/// Seal arbitrary secret material with the integration credential envelope
+/// (public surface for the GitHub App private key, which shares the same
+/// encrypted-at-rest lifecycle as the webhook secret).
+pub fn seal_for(key: &[u8], plaintext: &str) -> Result<String, AppError> {
+    // The GitHub App private key is far larger than a webhook secret
+    // (an RSA-2048 PKCS#8 PEM is ~1.9 KB); its bound matches the storage
+    // column (VARCHAR(5000) on MySQL, migration 0025).
+    if plaintext.chars().count() > crate::integrations::limits::APP_PRIVATE_KEY_MAX_CHARS {
+        return Err(AppError::internal(
+            "GitHub App private key exceeds the size limit",
+        ));
+    }
+    seal_no_limit(key, plaintext)
+}
+
+/// Open envelope-sealed secret material (GitHub App private key path).
+/// Fail-closed on key/decryption problems.
+pub fn open_for(key: &[u8], envelope: &str) -> Result<String, AppError> {
+    crate::mfa::decrypt_secret(key, envelope)
+        .map_err(|_| AppError::internal("integration secret envelope contained invalid data"))
+        .and_then(|bytes| {
+            String::from_utf8(bytes).map_err(|_| {
+                AppError::internal("integration secret envelope contained invalid utf-8")
+            })
+        })
 }
 
 /// Load the decrypted verification secret for the integration's active

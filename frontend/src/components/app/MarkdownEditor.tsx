@@ -4,6 +4,7 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Bold,
   Code,
@@ -47,18 +48,31 @@ export type EditorAction =
   | "quote"
   | "link";
 
-const TOOLBAR: { action: EditorAction; label: string; icon: React.ReactNode; key?: string }[] = [
-  { action: "bold", label: "Bold (Ctrl+B)", icon: <Bold />, key: "b" },
-  { action: "italic", label: "Italic (Ctrl+I)", icon: <Italic />, key: "i" },
-  { action: "strike", label: "Strikethrough (Ctrl+Shift+X)", icon: <Strikethrough /> },
-  { action: "code", label: "Inline code", icon: <Code /> },
-  { action: "h2", label: "Heading", icon: <Heading2 /> },
-  { action: "bullet", label: "Bullet list", icon: <List /> },
-  { action: "numbered", label: "Numbered list", icon: <ListOrdered /> },
-  { action: "task", label: "Task list", icon: <ListTodo /> },
-  { action: "quote", label: "Blockquote", icon: <Quote /> },
-  { action: "link", label: "Link", icon: <Link2 /> },
+const TOOLBAR: { action: EditorAction; labelKey: string; icon: React.ReactNode; key?: string }[] = [
+  { action: "bold", labelKey: "editor.bold", icon: <Bold />, key: "b" },
+  { action: "italic", labelKey: "editor.italic", icon: <Italic />, key: "i" },
+  { action: "strike", labelKey: "editor.strike", icon: <Strikethrough /> },
+  { action: "code", labelKey: "editor.inlineCode", icon: <Code /> },
+  { action: "h2", labelKey: "editor.heading", icon: <Heading2 /> },
+  { action: "bullet", labelKey: "editor.bulletList", icon: <List /> },
+  { action: "numbered", labelKey: "editor.numberedList", icon: <ListOrdered /> },
+  { action: "task", labelKey: "editor.taskList", icon: <ListTodo /> },
+  { action: "quote", labelKey: "editor.blockquote", icon: <Quote /> },
+  { action: "link", labelKey: "editor.link", icon: <Link2 /> },
 ];
+
+/** SLASH_COMMANDS labels come from lib/markdown (English source); render translated. */
+const SLASH_LABEL_KEYS: Record<string, string> = {
+  h1: "editor.slash.h1",
+  h2: "editor.slash.h2",
+  h3: "editor.slash.h3",
+  bullet: "editor.slash.bullet",
+  numbered: "editor.slash.numbered",
+  task: "editor.slash.task",
+  quote: "editor.slash.quote",
+  code: "editor.slash.code",
+  codeblock: "editor.slash.codeblock",
+};
 
 export function MarkdownEditor({
   value,
@@ -82,6 +96,7 @@ export function MarkdownEditor({
   autoFocus?: boolean;
   testId?: string;
 }) {
+  const { t } = useTranslation("tasks");
   const ref = useRef<HTMLTextAreaElement>(null);
   const [slashOpen, setSlashOpen] = useState(false);
   const [slashQuery, setSlashQuery] = useState("");
@@ -210,22 +225,22 @@ export function MarkdownEditor({
       <div
         className="flex h-8 items-center gap-0.5 border-b px-1"
         role="toolbar"
-        aria-label="Formatting"
+        aria-label={t("editor.formattingAria")}
       >
-        {TOOLBAR.map((t) => (
+        {TOOLBAR.map((tb) => (
           <button
-            key={t.action}
+            key={tb.action}
             type="button"
-            aria-label={t.label}
-            title={t.label}
+            aria-label={t(tb.labelKey)}
+            title={t(tb.labelKey)}
             tabIndex={-1}
             onMouseDown={(e) => {
               e.preventDefault();
-              apply(t.action);
+              apply(tb.action);
             }}
             className="inline-flex h-7 w-7 items-center justify-center rounded text-muted-foreground transition-colors duration-100 hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            {t.icon}
+            {tb.icon}
           </button>
         ))}
       </div>
@@ -251,7 +266,7 @@ export function MarkdownEditor({
         {slashOpen && filtered.length > 0 ? (
           <ul
             role="listbox"
-            aria-label="Insert markdown block"
+            aria-label={t("editor.slashAria")}
             className="absolute start-2 top-2 z-10 max-h-48 w-56 overflow-y-auto rounded-md border bg-popover p-1 shadow-md"
             data-testid="slash-menu"
           >
@@ -270,7 +285,7 @@ export function MarkdownEditor({
                     i === slashIndex ? "bg-accent text-accent-foreground" : "hover:bg-accent/60",
                   )}
                 >
-                  /{c.label}
+                  /{SLASH_LABEL_KEYS[c.id] ? t(SLASH_LABEL_KEYS[c.id]!) : c.label}
                 </button>
               </li>
             ))}
@@ -278,7 +293,7 @@ export function MarkdownEditor({
         ) : null}
       </div>
       <p className="border-t px-2 py-1 text-2xs text-muted-foreground">
-        Markdown supported · / for blocks · Ctrl+Enter to save · Esc to cancel
+        {t("editor.hint")}
       </p>
     </div>
   );

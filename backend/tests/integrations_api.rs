@@ -21,18 +21,10 @@ use tasker::integrations::production_registry;
 use tasker::security::password;
 use tasker::state::AppState;
 
-const TEST_KEY: &[u8] = &[19u8; 32];
+#[path = "common_db.rs"]
+mod common_db;
 
-fn test_db_urls() -> Vec<(String, String)> {
-    vec![(
-        "sqlite".to_string(),
-        format!(
-            "sqlite:{}/{}",
-            std::env::temp_dir().display(),
-            Uuid::now_v7()
-        ),
-    )]
-}
+const TEST_KEY: &[u8] = &[19u8; 32];
 
 fn test_config(database_url: String) -> Config {
     Config {
@@ -317,7 +309,7 @@ async fn create_integration(
 
 #[tokio::test]
 async fn integrations_management_matrix() {
-    for (engine, url) in test_db_urls() {
+    for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;
         let suffix = Uuid::now_v7().simple().to_string();
         let fx = seed_team(&app, &suffix).await;
@@ -450,7 +442,7 @@ async fn integrations_management_matrix() {
         )
         .await;
         assert_eq!(code, StatusCode::OK, "[{engine}] disable");
-        let (code, state) = send_json(
+        let (_code, state) = send_json(
             &app.app,
             "GET",
             &format!("/api/v1/teams/{}/integrations/{integration_id}", fx.team_id),
@@ -788,7 +780,7 @@ async fn integrations_management_matrix() {
         let (code, detail) = send_json(
             &app.app,
             "GET",
-            &format!("{deliveries_uri}/{}", dead_row_id),
+            &format!("{deliveries_uri}/{dead_row_id}"),
             Some(&fx.owner),
             Value::Null,
         )
@@ -799,7 +791,7 @@ async fn integrations_management_matrix() {
         let (code, _) = send_json(
             &app.app,
             "POST",
-            &format!("{deliveries_uri}/{}/replay", dead_row_id),
+            &format!("{deliveries_uri}/{dead_row_id}/replay"),
             Some(&fx.owner),
             json!({"reason": "fixed upstream"}),
         )
@@ -808,7 +800,7 @@ async fn integrations_management_matrix() {
         let (code, _) = send_json(
             &app.app,
             "POST",
-            &format!("{deliveries_uri}/{}/replay", dead_row_id),
+            &format!("{deliveries_uri}/{dead_row_id}/replay"),
             Some(&fx.member),
             json!({}),
         )
@@ -821,7 +813,7 @@ async fn integrations_management_matrix() {
         let (code, _) = send_json(
             &app.app,
             "POST",
-            &format!("{deliveries_uri}/{}/replay", dead_row_id),
+            &format!("{deliveries_uri}/{dead_row_id}/replay"),
             Some(&fx.owner),
             json!({}),
         )
@@ -870,7 +862,7 @@ async fn integrations_management_matrix() {
         let (code, _) = send_json(
             &app.app,
             "POST",
-            &format!("{deliveries_uri}/{}/replay", dead_row_id),
+            &format!("{deliveries_uri}/{dead_row_id}/replay"),
             Some(&fx.owner),
             json!({}),
         )

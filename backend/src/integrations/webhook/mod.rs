@@ -40,6 +40,7 @@
 //! `unsupported`, `dead_letter`) are never silently reopened; `dead_letter`
 //! reopens only through the audited [`delivery::replay_dead_letter`].
 
+pub mod artifacts;
 pub mod delivery;
 pub mod intake;
 pub mod worker;
@@ -47,6 +48,7 @@ pub mod worker;
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use crate::integrations::webhook::artifacts::ArtifactUpsert;
 use crate::integrations::{Provider, limits};
 use crate::rules::events::IntegrationTriggerType;
 
@@ -149,6 +151,15 @@ pub trait ProviderAdapter: Send + Sync {
 
     /// Normalize a stored delivery's payload for processing.
     fn normalize(&self, event_type_raw: &str, payload: &str) -> NormalizedOutcome;
+
+    /// Extract normalized development-artifact upserts from a delivery
+    /// payload (Phase 8C). Default: none. Extracted upserts persist in the
+    /// processing transaction alongside the domain event; they never bypass
+    /// the durable engine.
+    fn extract_artifacts(&self, event_type_raw: &str, payload: &str) -> Vec<ArtifactUpsert> {
+        let _ = (event_type_raw, payload);
+        Vec::new()
+    }
 }
 
 /// Maximum serialized size of a normalized state snapshot persisted on the

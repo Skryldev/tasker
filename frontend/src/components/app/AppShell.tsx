@@ -19,6 +19,7 @@ import {
   Settings,
   ShieldAlert,
   Target,
+  Zap,
 } from "lucide-react";
 import { NotificationBell } from "@/components/app/NotificationBell";
 import { Button } from "@/components/ui/button";
@@ -65,7 +66,7 @@ function ShortcutsManagerSlot() {
 }
 import { useTranslation } from "react-i18next";
 import { useAuth, useLogout } from "@/lib/auth";
-import { teamLink, WorkspaceProvider, useWorkspace } from "@/lib/workspace";
+import { teamLink, WorkspaceProvider, useWorkspace, useCanManageProjects } from "@/lib/workspace";
 import { teamAvatarUrl } from "@/lib/avatar-version";
 import { cn } from "@/lib/utils";
 
@@ -223,6 +224,7 @@ export function SidebarNav({
   firstLinkRef?: React.RefObject<HTMLAnchorElement | null>;
 }) {
   const { teamId } = useWorkspace();
+  const canManage = useCanManageProjects();
   const { t } = useTranslation();
   return (
     <>
@@ -272,6 +274,16 @@ export function SidebarNav({
               onNavigate={onNavigate}
               collapsed={collapsed}
             />
+            {canManage ? (
+              <SidebarLink
+                to={`/teams/${teamId}/automations`}
+                icon={<Zap className="h-4 w-4" />}
+                label={t("nav.automations")}
+                matchPrefix={`/teams/${teamId}/automations`}
+                onNavigate={onNavigate}
+                collapsed={collapsed}
+              />
+            ) : null}
             <SidebarLink
               to={`/teams/${teamId}/settings`}
               icon={<Settings className="h-4 w-4" />}

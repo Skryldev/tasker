@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -37,6 +38,9 @@ import { useToast } from "@/components/ui/toast";
 // Bug 4: the edit dialog pulls the Doran stack; loaded on first open so the
 // eager task views do not carry it (Phase 10 rule).
 const TaskDialog = lazy(() => import("@/components/app/TaskDialog").then((m) => ({ default: m.TaskDialog })));
+const LazyDevelopmentPanel = lazy(() =>
+  import("@/components/app/DevelopmentPanel").then((m) => ({ default: m.DevelopmentPanel })),
+);
 
 /**
  * Bug 4 (Phase 12.5): the task detail as a dedicated, Staff-level page —
@@ -59,6 +63,7 @@ export function TaskPage() {
   const taskId = params.taskId;
   const [searchParams] = useSearchParams();
   const focusParam = searchParams.get("focus");
+  const { t } = useTranslation("tasks");
 
   const query = useQuery({
     queryKey: ["task", taskId],
@@ -92,8 +97,8 @@ export function TaskPage() {
     return (
       <div className="p-6">
         <ErrorState
-          title="This task is no longer available"
-          detail="It may have been deleted, or you no longer have access to its team."
+          title={t("detail.page.unavailableTitle")}
+          detail={t("detail.page.unavailableDesc")}
           onRetry={() => void query.refetch()}
         />
       </div>
@@ -120,6 +125,7 @@ function TaskPageInner({
   routeTeamId?: string;
   routeProjectId?: string;
 }) {
+  const { t } = useTranslation("tasks");
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { push } = useToast();
@@ -138,7 +144,7 @@ function TaskPageInner({
     queryFn: () => api.getProject(initialTask.project_id),
     enabled: Boolean(initialTask.project_id),
   });
-  const projectName = project.data?.name ?? "Project";
+  const projectName = project.data?.name ?? t("detail.page.projectFallback");
 
   const isClosed = initialTask.status === "closed";
   const teamId = routeTeamId ?? initialTask.team_id;
@@ -153,10 +159,10 @@ function TaskPageInner({
       {
         onSuccess: (updated) => {
           void qc.setQueryData(["task", updated.id], updated);
-          push("success", "Title updated");
+          push("success", t("detail.page.titleUpdated"));
         },
         onError: (error) =>
-          push("error", "Could not rename task", error instanceof Error ? error.message : undefined),
+          push("error", t("detail.page.renameFailed"), error instanceof Error ? error.message : undefined),
       },
     );
   };
@@ -170,7 +176,7 @@ function TaskPageInner({
         ? (initialTask.status as "backlog" | "todo" | "in_progress")
         : "todo";
       const copy = await api.createTask(projectId, {
-        title: `${initialTask.title} (copy)`,
+        title: `${initialTask.title} ${t("detail.page.copySuffix")}`,
         description: initialTask.description ?? undefined,
         status: creationStatus,
         priority: initialTask.priority,
@@ -179,12 +185,12 @@ function TaskPageInner({
         deadline: initialTask.deadline ?? undefined,
         label_ids: initialTask.labels.map((l) => l.id),
       });
-      push("success", "Task duplicated");
+      push("success", t("detail.page.duplicated"));
       void qc.invalidateQueries({ queryKey: ["board"] });
       void qc.invalidateQueries({ queryKey: ["tasks"] });
       navigate(`/teams/${teamId}/projects/${projectId}/tasks/${copy.id}`);
     } catch (error) {
-      push("error", "Could not duplicate task", error instanceof Error ? error.message : undefined);
+      push("error", t("detail.page.duplicateFailed"), error instanceof Error ? error.message : undefined);
     } finally {
       setDuplicating(false);
     }
@@ -194,21 +200,21 @@ function TaskPageInner({
     const url = `${window.location.origin}/teams/${teamId}/projects/${projectId}/tasks/${initialTask.id}`;
     void navigator.clipboard
       ?.writeText(url)
-      .then(() => push("success", "Link copied"))
-      .catch(() => push("error", "Could not copy the link"));
+      .then(() => push("success", t("detail.toast.linkCopied")))
+      .catch(() => push("error", t("detail.toast.copyLinkFailed")));
   };
 
   const confirmDeleteTask = () => {
     deleteTask.mutate(initialTask.id, {
       onSuccess: () => {
-        push("info", "Task deleted");
+        push("info", t("detail.toast.deleted"));
         setDeleteOpen(false);
         void qc.invalidateQueries({ queryKey: ["board"] });
         void qc.invalidateQueries({ queryKey: ["tasks"] });
         navigate(`/projects/${projectId}?team=${teamId}`);
       },
       onError: (error) =>
-        push("error", "Could not delete task", error instanceof Error ? error.message : undefined),
+        push("error", t("detail.toast.deleteFailed"), error instanceof Error ? error.message : undefined),
     });
   };
 
@@ -220,15 +226,15 @@ function TaskPageInner({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Back to the project"
+            aria-label={t("detail.page.backAria")}
             onClick={() => navigate(-1)}
             data-testid="task-page-back"
           >
             <ArrowLeft className="rtl:rotate-180" />
           </Button>
-          <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+          <nav aria-label={t("detail.page.breadcrumbAria")} className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
             <Link to={`/teams/${teamId}`} className="truncate hover:text-foreground hover:underline">
-              Team
+              {t("detail.page.team")}
             </Link>
             <ChevronRight className="h-3 w-3 shrink-0 rtl:rotate-180" aria-hidden />
             <Link
@@ -244,21 +250,21 @@ function TaskPageInner({
             <StatusControl task={initialTask} />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon-sm" aria-label="Task actions" data-testid="task-actions">
+                <Button variant="ghost" size="icon-sm" aria-label={t("detail.aria.taskActions")} data-testid="task-actions">
                   <MoreHorizontal />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-44">
                 {!isClosed ? (
                   <DropdownMenuItem onSelect={() => setEditOpen(true)} data-testid="edit-task">
-                    <Pencil /> Edit fields…
+                    <Pencil /> {t("detail.menu.editFields")}
                   </DropdownMenuItem>
                 ) : null}
                 <DropdownMenuItem onSelect={() => void duplicate()} disabled={duplicating} data-testid="duplicate-task">
-                  <Copy /> Duplicate task
+                  <Copy /> {t("detail.menu.duplicate")}
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={copyLink} data-testid="copy-link">
-                  <Link2 /> Copy link
+                  <Link2 /> {t("detail.menu.copyLink")}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
@@ -266,7 +272,7 @@ function TaskPageInner({
                   onSelect={() => setDeleteOpen(true)}
                   data-testid="delete-task"
                 >
-                  <Trash2 /> Delete task
+                  <Trash2 /> {t("detail.menu.deleteTask")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -284,13 +290,13 @@ function TaskPageInner({
         >
           <div className="mb-4">
             <p className="flex items-center gap-1.5 font-mono text-2xs text-muted-foreground">
-              Task · {initialTask.id.slice(0, 8)}
+              {t("detail.taskId", { id: initialTask.id.slice(0, 8) })}
               {isClosed ? (
                 <span
                   className="inline-flex items-center gap-1 rounded-full border border-muted-foreground/30 bg-muted px-1.5 py-0.5 font-sans text-2xs font-medium"
                   data-testid="task-locked"
                 >
-                  <Lock className="h-2.5 w-2.5" aria-hidden /> Locked
+                  <Lock className="h-2.5 w-2.5" aria-hidden /> {t("detail.locked")}
                 </span>
               ) : null}
             </p>
@@ -304,10 +310,10 @@ function TaskPageInner({
                     if (e.key === "Escape") setTitleEditing(false);
                   }}
                   autoFocus
-                  aria-label="Task title"
+                  aria-label={t("detail.page.titleAria")}
                   data-testid="task-page-title-input"
                 />
-                <Button variant="ghost" size="icon-sm" aria-label="Save title" onClick={saveTitle}>
+                <Button variant="ghost" size="icon-sm" aria-label={t("detail.page.saveTitleAria")} onClick={saveTitle}>
                   <Check />
                 </Button>
               </div>
@@ -321,7 +327,7 @@ function TaskPageInner({
                   }}
                   disabled={isClosed}
                   className="min-w-0 flex-1 text-start hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:hover:bg-transparent"
-                  aria-label="Rename task"
+                  aria-label={t("detail.page.renameAria")}
                   data-testid="task-page-title"
                 >
                   {initialTask.title}
@@ -335,13 +341,27 @@ function TaskPageInner({
             readOnly={isClosed}
             onChange={(body, label) => updateTaskBody(initialTask.id, body, label)}
           />
+
+          {/* Development (Phase 8C): linked PRs / runs / releases. Rendered
+              below the body so the anchored sections above keep their
+              scroll offsets. */}
+          <section className="mt-6 border-t pt-4" data-testid="task-development">
+            <h2 className="mb-2 text-sm font-semibold text-muted-foreground">
+              {t("development.title", "Development")}
+            </h2>
+            <Suspense
+              fallback={<div className="h-10 w-full animate-pulse rounded bg-muted" />}
+            >
+              <LazyDevelopmentPanel taskId={initialTask.id} />
+            </Suspense>
+          </section>
         </div>
 
         {/* Metadata rail: the same shared MetadataBand the quick view uses. */}
         <aside
           className="shrink-0 border-t bg-muted/20 p-4 lg:w-[340px] lg:border-s lg:border-t-0"
           data-testid="task-page-rail"
-          aria-label="Task metadata"
+          aria-label={t("detail.page.metadataAria")}
         >
           <MetadataBand
             task={initialTask}
@@ -350,15 +370,15 @@ function TaskPageInner({
           />
           <dl className="mt-5 flex flex-col gap-1.5 text-2xs text-muted-foreground">
             <div className="flex justify-between gap-2">
-              <dt>Status</dt>
+              <dt>{t("detail.page.status")}</dt>
               <dd className="text-foreground">{initialTask.status.replaceAll("_", " ")}</dd>
             </div>
             <div className="flex justify-between gap-2">
-              <dt>Created</dt>
+              <dt>{t("detail.page.created")}</dt>
               <dd className="text-foreground"><Timestamp value={initialTask.created_at} /></dd>
             </div>
             <div className="flex justify-between gap-2">
-              <dt>Updated</dt>
+              <dt>{t("detail.page.updated")}</dt>
               <dd className="text-foreground"><Timestamp value={initialTask.updated_at} /></dd>
             </div>
           </dl>
@@ -368,9 +388,9 @@ function TaskPageInner({
       <ConfirmDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
-        title="Delete this task?"
-        description={`"${initialTask.title}" and its subtasks are permanently removed.`}
-        confirmLabel="Delete task"
+        title={t("detail.delete.title")}
+        description={t("detail.delete.desc", { title: initialTask.title })}
+        confirmLabel={t("detail.menu.deleteTask")}
         pending={deleteTask.isPending}
         onConfirm={confirmDeleteTask}
       />

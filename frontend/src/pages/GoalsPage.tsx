@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { Target } from "lucide-react";
 import { api, ApiError, type Goal, type GoalStatus } from "@/api/client";
 import { Avatar } from "@/components/ui/avatar";
@@ -30,11 +31,12 @@ import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { formatJalaliDate } from "@/lib/jalali";
 
+/** Status labels as i18n keys; rendered via t() inside the components. */
 const GOAL_STATUS_LABELS: Record<GoalStatus, string> = {
-  draft: "Draft",
-  active: "Active",
-  completed: "Completed",
-  cancelled: "Cancelled",
+  draft: "status.draft",
+  active: "status.active",
+  completed: "status.completed",
+  cancelled: "status.cancelled",
 };
 
 const STATUS_TONE: Record<GoalStatus, string> = {
@@ -45,6 +47,7 @@ const STATUS_TONE: Record<GoalStatus, string> = {
 };
 
 export function GoalStatusBadge({ status }: { status: string }) {
+  const { t } = useTranslation("goals");
   const s = status as GoalStatus;
   return (
     <span
@@ -54,7 +57,7 @@ export function GoalStatusBadge({ status }: { status: string }) {
       )}
       data-testid={`goal-status-${status}`}
     >
-      {GOAL_STATUS_LABELS[s] ?? status}
+      {GOAL_STATUS_LABELS[s] ? t(GOAL_STATUS_LABELS[s]) : status}
     </span>
   );
 }
@@ -82,6 +85,7 @@ type StatusFilter = "all" | GoalStatus;
 
 /** Team goals list — Manager+ creates; all members view. */
 export function GoalsPage() {
+  const { t } = useTranslation("goals");
   const { teamId: routeTeam } = useParams<{ teamId: string }>();
   const { teamId: workspaceTeam } = useWorkspace();
   const teamId = routeTeam ?? workspaceTeam;
@@ -100,8 +104,8 @@ export function GoalsPage() {
     return (
       <EmptyState
         icon={<Target className="h-8 w-8" />}
-        title="No team selected"
-        description="Select a team to see its goals."
+        title={t("page.noTeam")}
+        description={t("page.noTeamHint")}
       />
     );
   }
@@ -111,20 +115,20 @@ export function GoalsPage() {
       <header className="mb-5 flex items-center justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-lg font-semibold">
-            <Target className="h-5 w-5 text-primary" /> Goals
+            <Target className="h-5 w-5 text-primary" /> {t("page.title")}
           </h1>
           <p className="text-xs text-muted-foreground">
-            Team objectives with measurable key results.
+            {t("page.subtitle")}
           </p>
         </div>
         {canManage ? (
           <Button onClick={() => setCreateOpen(true)} data-testid="create-goal">
-            <Target className="h-4 w-4" /> New goal
+            <Target className="h-4 w-4" /> {t("page.newGoal")}
           </Button>
         ) : null}
       </header>
 
-      <div className="mb-4 flex flex-wrap gap-1" role="tablist" aria-label="Filter by status">
+      <div className="mb-4 flex flex-wrap gap-1" role="tablist" aria-label={t("filter.aria")}>
         {(["all", "draft", "active", "completed", "cancelled"] as const).map((s) => (
           <button
             key={s}
@@ -139,7 +143,7 @@ export function GoalsPage() {
             )}
             data-testid={`filter-${s}`}
           >
-            {s === "all" ? "All" : GOAL_STATUS_LABELS[s]}
+            {s === "all" ? t("filter.all") : t(GOAL_STATUS_LABELS[s])}
           </button>
         ))}
       </div>
@@ -151,15 +155,21 @@ export function GoalsPage() {
           ))}
         </div>
       ) : goals.isError ? (
-        <ErrorState title="Could not load goals" onRetry={() => void goals.refetch()} />
+        <ErrorState title={t("error.load")} onRetry={() => void goals.refetch()} />
       ) : (goals.data?.items.length ?? 0) === 0 ? (
         <EmptyState
           icon={<Target className="h-8 w-8" />}
-          title={statusFilter === "all" ? "No goals yet" : `No ${GOAL_STATUS_LABELS[statusFilter].toLowerCase()} goals`}
+          title={
+            statusFilter === "all"
+              ? t("empty.none")
+              : t("empty.statusGoals", {
+                  status: t(GOAL_STATUS_LABELS[statusFilter]).toLowerCase(),
+                })
+          }
           description={
             canManage
-              ? "Create a team objective and measure it with key results."
-              : "Managers can create team objectives here."
+              ? t("empty.manageHint")
+              : t("empty.memberHint")
           }
         />
       ) : (
@@ -187,11 +197,10 @@ export function GoalsPage() {
                       {goal.owner.display_name}
                     </span>
                   ) : null}
-                  {goal.due_date ? <span>Due {formatJalaliDate(goal.due_date)}</span> : null}
-                  <span>
-                    {goal.key_result_count ?? 0} key result{" "}
-                    {(goal.key_result_count ?? 0) === 1 ? "" : "s"}
-                  </span>
+                  {goal.due_date ? (
+                    <span>{t("card.due", { date: formatJalaliDate(goal.due_date) })}</span>
+                  ) : null}
+                  <span>{t("card.keyResults", { count: goal.key_result_count ?? 0 })}</span>
                 </div>
                 {goal.progress !== undefined && goal.progress !== null ? (
                   <div className="mt-2">
@@ -199,7 +208,7 @@ export function GoalsPage() {
                   </div>
                 ) : (
                   <p className="mt-2 text-2xs italic text-muted-foreground">
-                    No key results — progress undefined
+                    {t("card.noKeyResults")}
                   </p>
                 )}
               </Link>
@@ -230,6 +239,7 @@ export function GoalFormDialog({
   teamId: string;
   goal?: Goal;
 }) {
+  const { t } = useTranslation("goals");
   const { push } = useToast();
   const qc = useQueryClient();
   const members = useQuery({
@@ -266,7 +276,7 @@ export function GoalFormDialog({
       return api.createGoal(teamId, body);
     },
     onSuccess: () => {
-      push("success", goal ? "Goal updated" : "Goal created");
+      push("success", goal ? t("toast.updated") : t("toast.created"));
       void qc.invalidateQueries({ queryKey: ["goals"] });
       void qc.invalidateQueries({ queryKey: ["goal", goal?.id] });
       onOpenChange(false);
@@ -277,7 +287,7 @@ export function GoalFormDialog({
         for (const e of err.problem.errors) map[e.field] = e.message;
         setErrors(map);
       } else {
-        push("error", "Could not save goal", err instanceof Error ? err.message : undefined);
+        push("error", t("toast.saveFailed"), err instanceof Error ? err.message : undefined);
       }
     },
   });
@@ -286,9 +296,9 @@ export function GoalFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{goal ? "Edit goal" : "New goal"}</DialogTitle>
+          <DialogTitle>{goal ? t("form.editTitle") : t("form.newTitle")}</DialogTitle>
           <DialogDescription>
-            Objectives start in Draft. Add key results before activating.
+            {t("form.hint")}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -297,7 +307,7 @@ export function GoalFormDialog({
             e.preventDefault();
             setErrors({});
             if (!title.trim()) {
-              setErrors({ title: "Title is required" });
+              setErrors({ title: t("form.titleRequired") });
               return;
             }
             save.mutate();
@@ -306,12 +316,12 @@ export function GoalFormDialog({
           data-testid="goal-form"
         >
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="goal-title">Title</Label>
+            <Label htmlFor="goal-title">{t("form.title")}</Label>
             <Input
               id="goal-title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Grow activation"
+              placeholder={t("form.titlePlaceholder")}
               autoFocus
               aria-invalid={Boolean(errors.title)}
             />
@@ -320,7 +330,7 @@ export function GoalFormDialog({
             ) : null}
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="goal-description">Description</Label>
+            <Label htmlFor="goal-description">{t("form.description")}</Label>
             <Textarea
               id="goal-description"
               value={description}
@@ -330,22 +340,22 @@ export function GoalFormDialog({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="goal-start">Start date</Label>
+              <Label htmlFor="goal-start">{t("form.startDate")}</Label>
               <DateField
                 id="goal-start"
                 value={startDate || null}
                 onChange={setStartDate}
-                ariaLabel="Start date"
+                ariaLabel={t("form.startDate")}
                 invalid={Boolean(errors.start_date)}
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="goal-due">Due date</Label>
+              <Label htmlFor="goal-due">{t("form.dueDate")}</Label>
               <DateField
                 id="goal-due"
                 value={dueDate || null}
                 onChange={setDueDate}
-                ariaLabel="Due date"
+                ariaLabel={t("form.dueDate")}
                 invalid={Boolean(errors.due_date)}
               />
               {errors.due_date ? (
@@ -354,14 +364,14 @@ export function GoalFormDialog({
             </div>
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="goal-owner">Owner</Label>
+            <Label htmlFor="goal-owner">{t("form.owner")}</Label>
             <Select value={ownerId || "caller"} onValueChange={setOwnerId}>
               <SelectTrigger id="goal-owner">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="caller" data-testid="goal-owner-you">
-                  {callerName ? `${callerName} (you)` : "Me"}
+                  {callerName ? t("form.ownerYou", { name: callerName }) : t("form.ownerMe")}
                 </SelectItem>
                 {(members.data?.items ?? []).map((m) => (
                   <SelectItem key={m.user.id} value={m.user.id}>
@@ -376,10 +386,10 @@ export function GoalFormDialog({
           ) : null}
           <DialogFooter>
             <Button variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t("actions.cancel")}
             </Button>
             <Button type="submit" disabled={save.isPending} data-testid="goal-submit">
-              {save.isPending ? "Saving…" : goal ? "Save changes" : "Create goal"}
+              {save.isPending ? t("actions.saving") : goal ? t("actions.saveChanges") : t("form.create")}
             </Button>
           </DialogFooter>
         </form>

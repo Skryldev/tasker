@@ -286,6 +286,14 @@ const POSTGRES_MIGRATIONS: &[(&str, &str)] = &[
         "0024_taskless_automation",
         include_str!("../migrations/postgres/0024_taskless_automation.sql"),
     ),
+    (
+        "0025_github_artifacts",
+        include_str!("../migrations/postgres/0025_github_artifacts.sql"),
+    ),
+    (
+        "0026_automation_schedules",
+        include_str!("../migrations/postgres/0026_automation_schedules.sql"),
+    ),
 ];
 const MYSQL_MIGRATIONS: &[(&str, &str)] = &[
     (
@@ -376,6 +384,14 @@ const MYSQL_MIGRATIONS: &[(&str, &str)] = &[
         "0024_taskless_automation",
         include_str!("../migrations/mysql/0024_taskless_automation.sql"),
     ),
+    (
+        "0025_github_artifacts",
+        include_str!("../migrations/mysql/0025_github_artifacts.sql"),
+    ),
+    (
+        "0026_automation_schedules",
+        include_str!("../migrations/mysql/0026_automation_schedules.sql"),
+    ),
 ];
 const SQLITE_MIGRATIONS: &[(&str, &str)] = &[
     (
@@ -461,6 +477,14 @@ const SQLITE_MIGRATIONS: &[(&str, &str)] = &[
     (
         "0024_taskless_automation",
         include_str!("../migrations/sqlite/0024_taskless_automation.sql"),
+    ),
+    (
+        "0025_github_artifacts",
+        include_str!("../migrations/sqlite/0025_github_artifacts.sql"),
+    ),
+    (
+        "0026_automation_schedules",
+        include_str!("../migrations/sqlite/0026_automation_schedules.sql"),
     ),
 ];
 
@@ -1031,7 +1055,7 @@ mod tests {
         .await
         .unwrap();
         let migrations = migrations_for(Driver::Sqlite);
-        assert_eq!(migrations.len(), 21, "expected migrations 0001..0024");
+        assert_eq!(migrations.len(), 23, "expected migrations 0001..0026");
         // Build the PRE-0005 schema: 0001..0004 only.
         for (version, sql) in &migrations[..4] {
             for statement in split_statements(sql) {

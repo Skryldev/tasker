@@ -131,7 +131,7 @@ test.describe.serial("Phase 3 guests, dependencies, workload, templates", () => 
     await gp.getByLabel("Email").fill(GUEST.email);
     await gp.getByLabel("Password").fill(GUEST.password);
     await gp.getByTestId("login-submit").click();
-    await gp.waitForURL(/\/$|\?team=/, { timeout: 15_000 });
+    await gp.getByTestId("my-tasks-page").waitFor({ state: "visible", timeout: 15_000 });
 
     await gp.goto(`/projects/${projectId}`);
     await expect(gp.getByTestId("guest-banner")).toContainText("read-only guest access");
@@ -175,7 +175,7 @@ test.describe.serial("Phase 3 guests, dependencies, workload, templates", () => 
     await gp.getByLabel("Email").fill(GUEST.email);
     await gp.getByLabel("Password").fill(GUEST.password);
     await gp.getByTestId("login-submit").click();
-    await gp.waitForURL(/\/$|\?team=/, { timeout: 15_000 });
+    await gp.getByTestId("my-tasks-page").waitFor({ state: "visible", timeout: 15_000 });
 
     const members = await gp.request.get(`/api/v1/teams/${teamId}/members`);
     expect(members.status()).toBe(404);
@@ -193,7 +193,7 @@ test.describe.serial("Phase 3 guests, dependencies, workload, templates", () => 
     await mp.getByLabel("Email").fill(MEMBER.email);
     await mp.getByLabel("Password").fill(MEMBER.password);
     await mp.getByTestId("login-submit").click();
-    await mp.waitForURL(/\/$|\?team=/, { timeout: 15_000 });
+    await mp.getByTestId("my-tasks-page").waitFor({ state: "visible", timeout: 15_000 });
 
     // Foundation blocks Dependent.
     // Phase 14 (ADR-0023): typed engine — from_task_id body, blocks type.
@@ -238,7 +238,7 @@ test.describe.serial("Phase 3 guests, dependencies, workload, templates", () => 
     await gp.getByLabel("Email").fill(GUEST.email);
     await gp.getByLabel("Password").fill(GUEST.password);
     await gp.getByTestId("login-submit").click();
-    await gp.waitForURL(/\/$|\?team=/, { timeout: 15_000 });
+    await gp.getByTestId("my-tasks-page").waitFor({ state: "visible", timeout: 15_000 });
     const guestWorkload = await gp.request.get(`/api/v1/teams/${teamId}/workload`);
     expect(guestWorkload.status()).toBe(404);
     await guestContext.close();
@@ -293,7 +293,7 @@ test.describe.serial("Phase 3 guests, dependencies, workload, templates", () => 
     await gp.getByLabel("Email").fill(GUEST.email);
     await gp.getByLabel("Password").fill(GUEST.password);
     await gp.getByTestId("login-submit").click();
-    await gp.waitForURL(/\/$|\?team=/, { timeout: 15_000 });
+    await gp.getByTestId("my-tasks-page").waitFor({ state: "visible", timeout: 15_000 });
     const projectRead = await gp.request.get(`/api/v1/projects/${projectId}`);
     expect(projectRead.status()).toBe(404);
     const taskRead = await gp.request.get(`/api/v1/tasks/${taskId}`);

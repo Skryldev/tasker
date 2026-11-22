@@ -6,6 +6,7 @@ use std::time::Instant;
 use crate::config::Config;
 use crate::db::Database;
 use crate::http::metrics::Metrics;
+use crate::integrations::github::app::InstallationTokenCache;
 use crate::integrations::webhook::ProviderRegistry;
 use crate::security::RateLimiter;
 
@@ -18,6 +19,11 @@ use crate::security::RateLimiter;
 pub struct IntegrationRuntime {
     pub registry: ProviderRegistry,
     pub key: Option<Vec<u8>>,
+    /// Process-local GitHub App installation-token cache (never persisted).
+    pub github_tokens: std::sync::Arc<InstallationTokenCache>,
+    /// GitHub API base URL (production default; the test suite injects a
+    /// mock server address).
+    pub github_api_base_url: String,
 }
 
 pub struct AppStateInner {
@@ -43,6 +49,18 @@ impl AppState {
     /// provider adapter tasks).
     #[must_use]
     pub fn with_registry(db: Database, config: Config, registry: ProviderRegistry) -> Self {
+        Self::with_github_base_url(db, config, registry, "https://api.github.com".to_string())
+    }
+
+    /// Build state with an explicit provider registry AND GitHub API base
+    /// URL (the integration suite injects a mock-server address).
+    #[must_use]
+    pub fn with_github_base_url(
+        db: Database,
+        config: Config,
+        registry: ProviderRegistry,
+        github_api_base_url: String,
+    ) -> Self {
         let key = config.integrations_key.clone();
         Self(Arc::new(AppStateInner {
             db,
@@ -50,7 +68,12 @@ impl AppState {
             rate_limiter: RateLimiter::new(),
             metrics: Metrics::new(),
             started_at: Instant::now(),
-            integrations: IntegrationRuntime { registry, key },
+            integrations: IntegrationRuntime {
+                registry,
+                key,
+                github_tokens: InstallationTokenCache::new(),
+                github_api_base_url,
+            },
         }))
     }
 }
@@ -60,5 +83,13 @@ impl std::ops::Deref for AppState {
 
     fn deref(&self) -> &Self::Target {
         &self.0
+    }
+}
+
+impl AppState {
+    /// The GitHub installation-token cache (per-process, expiry-aware).
+    #[must_use]
+    pub fn github_tokens(&self) -> &InstallationTokenCache {
+        &self.integrations.github_tokens
     }
 }

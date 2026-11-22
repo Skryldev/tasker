@@ -1,5 +1,6 @@
 import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   CalendarDays,
   Check,
@@ -22,7 +23,7 @@ import {
 import { api, type Task } from "@/api/client";
 import { avatarUrl } from "@/lib/avatar-version";
 import { useTemplates } from "@/api/hooks";
-import { cn, PRIORITY_LABELS, PRIORITIES, type Priority } from "@/lib/utils";
+import { cn, PRIORITIES, priorityKey, resolutionKey } from "@/lib/utils";
 import {
   useActivity,
   useAttachments,
@@ -80,21 +81,26 @@ import { formatJalaliDate } from "@/lib/jalali";
 import { renderMarkdown } from "@/lib/markdown";
 import { useQueryClient } from "@tanstack/react-query";
 
-const EVENT_LABELS: Record<string, string> = {
-  task_created: "created this task",
-  task_updated: "updated this task",
-  task_status_changed: "changed status",
-  task_priority_changed: "changed priority",
-  task_assignee_changed: "changed assignee",
-  task_due_date_changed: "changed due date",
-  comment_added: "commented",
-  comment_edited: "edited a comment",
-  comment_deleted: "deleted a comment",
+const EVENT_KEYS: Record<string, string> = {
+  task_created: "detail.activity.task_created",
+  task_updated: "detail.activity.task_updated",
+  task_status_changed: "detail.activity.task_status_changed",
+  task_priority_changed: "detail.activity.task_priority_changed",
+  task_assignee_changed: "detail.activity.task_assignee_changed",
+  task_due_date_changed: "detail.activity.task_due_date_changed",
+  comment_added: "detail.activity.comment_added",
+  comment_edited: "detail.activity.comment_edited",
+  comment_deleted: "detail.activity.comment_deleted",
 };
 
-function eventDetail(field: string | null, oldValue: string | null | undefined, newValue: string | null | undefined): string {
+function eventDetail(
+  field: string | null,
+  oldValue: string | null | undefined,
+  newValue: string | null | undefined,
+  noneLabel: string,
+): string {
   if (!field) return newValue ?? "";
-  const fmt = (v: string | null | undefined) => v ?? "none";
+  const fmt = (v: string | null | undefined) => v ?? noneLabel;
   return `${field.replaceAll("_", " ")}: ${fmt(oldValue)} → ${fmt(newValue)}`;
 }
 
@@ -114,6 +120,7 @@ export function TaskDetailPanel({
 }) {
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const { t } = useTranslation("tasks");
   const navigate = useNavigate();
   const { push } = useToast();
   const qc = useQueryClient();
@@ -146,7 +153,7 @@ export function TaskDetailPanel({
     return (
       <div className="flex w-full flex-col items-center justify-center gap-3 p-10 text-sm text-muted-foreground">
         <History className="h-8 w-8 opacity-40" />
-        Select a task to see its details.
+        {t("detail.empty")}
       </div>
     );
   }
@@ -154,12 +161,12 @@ export function TaskDetailPanel({
   const confirmDeleteTask = () => {
     deleteTask.mutate(task.id, {
       onSuccess: () => {
-        push("info", "Task deleted");
+        push("info", t("detail.toast.deleted"));
         setDeleteOpen(false);
         onClose();
       },
       onError: (error) =>
-        push("error", "Could not delete task", error instanceof Error ? error.message : undefined),
+        push("error", t("detail.toast.deleteFailed"), error instanceof Error ? error.message : undefined),
     });
   };
 
@@ -167,8 +174,8 @@ export function TaskDetailPanel({
     const url = `${window.location.origin}/teams/${task.team_id}/projects/${task.project_id}/tasks/${task.id}`;
     void navigator.clipboard
       ?.writeText(url)
-      .then(() => push("success", "Link copied"))
-      .catch(() => push("error", "Could not copy the link"));
+      .then(() => push("success", t("detail.toast.linkCopied")))
+      .catch(() => push("error", t("detail.toast.copyLinkFailed")));
   };
 
   return (
@@ -182,13 +189,13 @@ export function TaskDetailPanel({
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="flex items-center gap-1.5 font-mono text-2xs text-muted-foreground">
-              Task · {task.id.slice(0, 8)}
+              {t("detail.taskId", { id: task.id.slice(0, 8) })}
               {isClosed ? (
                 <span
                   className="inline-flex items-center gap-1 rounded-full border border-muted-foreground/30 bg-muted px-1.5 py-0.5 font-sans text-2xs font-medium"
                   data-testid="task-locked"
                 >
-                  <Lock className="h-2.5 w-2.5" aria-hidden /> Locked
+                  <Lock className="h-2.5 w-2.5" aria-hidden /> {t("detail.locked")}
                 </span>
               ) : null}
             </p>
@@ -200,8 +207,8 @@ export function TaskDetailPanel({
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label="Open task as full page"
-              title="Open full page (⌘⇧O)"
+              aria-label={t("detail.aria.openFullPage")}
+              title={t("detail.aria.openFullPageTitle")}
               onClick={openFullPage}
               data-testid="expand-full-page"
               className={pulseOnce ? "animate-[tasker-pulse_150ms_ease-out_2]" : undefined}
@@ -210,21 +217,21 @@ export function TaskDetailPanel({
             </Button>
             <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label="Task actions" data-testid="task-actions">
+              <Button variant="ghost" size="icon-sm" aria-label={t("detail.aria.taskActions")} data-testid="task-actions">
                 <MoreHorizontal />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44">
               <DropdownMenuItem onSelect={openFullPage} data-testid="open-full-page">
-                <Maximize2 /> Open full page
+                <Maximize2 /> {t("detail.menu.openFullPage")}
               </DropdownMenuItem>
               {isClosed ? null : (
                 <DropdownMenuItem onSelect={() => setEditOpen(true)} data-testid="edit-task">
-                  <Pencil /> Edit fields…
+                  <Pencil /> {t("detail.menu.editFields")}
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem onSelect={copyLink} data-testid="copy-link">
-                <Link2 /> Copy link
+                <Link2 /> {t("detail.menu.copyLink")}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
@@ -232,7 +239,7 @@ export function TaskDetailPanel({
                 onSelect={() => setDeleteOpen(true)}
                 data-testid="delete-task"
               >
-                <Trash2 /> Delete task
+                <Trash2 /> {t("detail.menu.deleteTask")}
               </DropdownMenuItem>
             </DropdownMenuContent>
             </DropdownMenu>
@@ -261,9 +268,9 @@ export function TaskDetailPanel({
       <ConfirmDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
-        title="Delete this task?"
-        description={`"${task.title}" and its subtasks are permanently removed.`}
-        confirmLabel="Delete task"
+        title={t("detail.delete.title")}
+        description={t("detail.delete.desc", { title: task.title })}
+        confirmLabel={t("detail.menu.deleteTask")}
         pending={deleteTask.isPending}
         onConfirm={confirmDeleteTask}
       />
@@ -292,6 +299,7 @@ export function TaskDetailPanel({
 export function useUpdateTaskBody() {
   const updateTask = useUpdateTask();
   const { push } = useToast();
+  const { t } = useTranslation("tasks");
   const qc = useQueryClient();
   return (taskId: string, body: Record<string, unknown>, label?: string) =>
     updateTask.mutate(
@@ -302,7 +310,7 @@ export function useUpdateTaskBody() {
           if (label) push("success", label);
         },
         onError: (error) =>
-          push("error", "Could not update task", error instanceof Error ? error.message : undefined),
+          push("error", t("detail.toast.updateFailed"), error instanceof Error ? error.message : undefined),
       },
     );
 }
@@ -329,6 +337,7 @@ export function TaskDetailBody({
   // Parent-with-replies delete confirmation (Phase 11 threading).
   const [deleteReplies, setDeleteReplies] = useState<{ id: string; count: number } | null>(null);
   const { push } = useToast();
+  const { t } = useTranslation("tasks");
 
   const taskId = task.id;
   const comments = useComments(taskId);
@@ -362,7 +371,7 @@ export function TaskDetailBody({
   const hoverInfo = useUserInfo(hoverIds);
   const templates = useTemplates(task.project_id);
   const templateName = (id: string) =>
-    templates.data?.items.find((t) => t.id === id)?.name ?? "template";
+    templates.data?.items.find((tpl) => tpl.id === id)?.name ?? t("detail.templateFallback");
   const hoverTitle = (id: string | undefined, name: string): string | undefined => {
     if (!id) return undefined;
     const info = hoverInfo.data?.items.find((i) => i.id === id);
@@ -378,7 +387,7 @@ export function TaskDetailBody({
       await createComment.mutateAsync({ body: commentDraft.trim() });
       setCommentDraft("");
     } catch (error) {
-      push("error", "Could not add comment", error instanceof Error ? error.message : undefined);
+      push("error", t("detail.toast.commentAddFailed"), error instanceof Error ? error.message : undefined);
     }
   };
 
@@ -390,7 +399,7 @@ export function TaskDetailBody({
           data-testid="from-template-badge"
         >
           <Stamp className="h-3 w-3" aria-hidden />
-          From template: {templateName(task.from_template_id)}
+          {t("detail.fromTemplate", { name: templateName(task.from_template_id) })}
         </p>
       ) : null}
 
@@ -412,7 +421,7 @@ export function TaskDetailBody({
         >
           {task.resolution === "accepted" ? (
             <>
-              Accepted{task.resolved_by ? ` by ${task.resolved_by.display_name}` : ""}
+              {task.resolved_by ? t("detail.acceptedBy", { name: task.resolved_by.display_name }) : t(resolutionKey("accepted"))}
               {task.resolved_at ? (
                 <> · <Timestamp value={task.resolved_at} /></>
               ) : (
@@ -421,17 +430,18 @@ export function TaskDetailBody({
             </>
           ) : (
             <>
-              Rejected
-              {task.resolution_note ? ` — "${task.resolution_note}"` : ""}
+              {task.resolution_note
+                ? t("detail.rejectedWithNote", { note: task.resolution_note })
+                : t(resolutionKey("rejected"))}
             </>
           )}
         </div>
       ) : null}
 
       {task.subtasks && task.subtasks.length > 0 ? (
-        <section className="mt-5" aria-label="Subtasks">
+        <section className="mt-5" aria-label={t("detail.subtasks.aria")}>
           <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold">
-            <ListTree className="h-3.5 w-3.5" /> Subtasks ({task.subtasks.length})
+            <ListTree className="h-3.5 w-3.5" /> {t("detail.subtasks.title", { count: task.subtasks.length })}
           </h3>
           <ul className="flex flex-col gap-1">
             {task.subtasks.map((sub) => (
@@ -455,15 +465,15 @@ export function TaskDetailBody({
         progress={progress.data}
         onCreate={(title) => createItem.mutate(title, {
           onError: (error) =>
-            push("error", "Could not add checklist item", error instanceof Error ? error.message : undefined),
+            push("error", t("detail.toast.checklistAddFailed"), error instanceof Error ? error.message : undefined),
         })}
         onToggle={(itemId, checked) => updateItem.mutate({ itemId, body: { is_checked: checked } }, {
           onError: (error) =>
-            push("error", "Could not update checklist item", error instanceof Error ? error.message : undefined),
+            push("error", t("detail.toast.checklistUpdateFailed"), error instanceof Error ? error.message : undefined),
         })}
         onDelete={(itemId) => deleteItem.mutate(itemId, {
           onError: (error) =>
-            push("error", "Could not delete checklist item", error instanceof Error ? error.message : undefined),
+            push("error", t("detail.toast.checklistDeleteFailed"), error instanceof Error ? error.message : undefined),
         })}
       />
 
@@ -471,21 +481,21 @@ export function TaskDetailBody({
         readOnly={readOnly}
         attachments={attachments}
         onUpload={(file) => uploadAttachment.mutate(file, {
-          onSuccess: () => push("success", "File attached"),
+          onSuccess: () => push("success", t("detail.toast.fileAttached")),
           onError: (error: unknown) =>
-            push("error", "Could not upload file", error instanceof Error ? error.message : undefined),
+            push("error", t("detail.toast.uploadFailed"), error instanceof Error ? error.message : undefined),
         })}
         onDelete={(attachmentId) => deleteAttachment.mutate(attachmentId, {
           onError: (error) =>
-            push("error", "Could not delete attachment", error instanceof Error ? error.message : undefined),
+            push("error", t("detail.toast.attachmentDeleteFailed"), error instanceof Error ? error.message : undefined),
         })}
       />
 
       <Separator className="my-5" />
 
-      <section aria-label="Comments" className="mt-1" id="task-comments">
+      <section aria-label={t("detail.comments.aria")} className="mt-1" id="task-comments">
         <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold">
-          <MessageSquare className="h-3.5 w-3.5" /> Comments ({comments.data?.total ?? 0})
+          <MessageSquare className="h-3.5 w-3.5" /> {t("detail.comments.title", { count: comments.data?.total ?? 0 })}
         </h3>
         {readOnly ? (
           <p
@@ -493,7 +503,7 @@ export function TaskDetailBody({
             data-testid="comments-locked"
           >
             <Lock className="h-3 w-3" aria-hidden />
-            This task is closed; commenting is disabled.
+            {t("detail.comments.locked")}
           </p>
         ) : (
           <form
@@ -528,9 +538,9 @@ export function TaskDetailBody({
                 onReply={(body) =>
                   createComment
                     .mutateAsync({ body, parentId: thread.parent.id })
-                    .then(() => push("success", "Reply posted"))
+                    .then(() => push("success", t("detail.toast.replyPosted")))
                     .catch((error) =>
-                      push("error", "Could not reply", error instanceof Error ? error.message : undefined),
+                      push("error", t("detail.toast.replyFailed"), error instanceof Error ? error.message : undefined),
                     )
                 }
                 replyPending={createComment.isPending}
@@ -539,7 +549,7 @@ export function TaskDetailBody({
                     .mutateAsync({ commentId, body })
                     .then(() => setEditingComment(null))
                     .catch((error) =>
-                      push("error", "Could not update comment", error instanceof Error ? error.message : undefined),
+                      push("error", t("detail.toast.commentUpdateFailed"), error instanceof Error ? error.message : undefined),
                     )
                 }
                 editingComment={editingComment}
@@ -553,7 +563,7 @@ export function TaskDetailBody({
                   } else {
                     deleteComment.mutate(comment.id, {
                       onError: (error) =>
-                        push("error", "Could not delete comment", error instanceof Error ? error.message : undefined),
+                        push("error", t("detail.toast.commentDeleteFailed"), error instanceof Error ? error.message : undefined),
                     });
                   }
                 }}
@@ -572,16 +582,16 @@ export function TaskDetailBody({
         onOpenChange={(v) => {
           if (!v) setDeleteReplies(null);
         }}
-        title={`Delete this comment and its ${deleteReplies?.count ?? 0} repl${deleteReplies?.count === 1 ? "y" : "ies"}?`}
-        description="Deleting the parent removes its replies too. This cannot be undone."
-        confirmLabel="Delete all"
+        title={t("detail.deleteReplies.title", { count: deleteReplies?.count ?? 0 })}
+        description={t("detail.deleteReplies.desc")}
+        confirmLabel={t("detail.deleteReplies.confirm")}
         pending={deleteComment.isPending}
         onConfirm={() => {
           if (deleteReplies) {
             deleteComment.mutate(deleteReplies.id, {
               onSuccess: () => setDeleteReplies(null),
               onError: (error) =>
-                push("error", "Could not delete comment", error instanceof Error ? error.message : undefined),
+                push("error", t("detail.toast.commentDeleteFailed"), error instanceof Error ? error.message : undefined),
             });
           }
         }}
@@ -637,6 +647,7 @@ export function MetadataBand({
 }) {
   const members = useMembers(task.team_id);
   const labels = useLabels(task.team_id);
+  const { t } = useTranslation("tasks");
   const [dueEditing, setDueEditing] = useState(false);
   const [deadlineEditing, setDeadlineEditing] = useState(false);
   const [labelsOpen, setLabelsOpen] = useState(false);
@@ -647,11 +658,14 @@ export function MetadataBand({
     "inline-flex max-w-[14rem] items-center gap-1.5 rounded-full border px-2 py-1 text-2xs";
 
   const selectedLabelIds = new Set(task.labels.map((l) => l.id));
+  const priorityLabel = (PRIORITIES as readonly string[]).includes(task.priority)
+    ? t(priorityKey(task.priority))
+    : task.priority;
   const toggleLabel = (id: string) => {
     const next = task.labels.some((l) => l.id === id)
       ? task.labels.filter((l) => l.id !== id).map((l) => l.id)
       : [...task.labels.map((l) => l.id), id];
-    onChange({ label_ids: next }, "Labels updated");
+    onChange({ label_ids: next }, t("detail.chips.labelsUpdated"));
   };
 
   // WS3: the deadline chip is red-tinted and flags the hard cutoff; when the
@@ -678,7 +692,7 @@ export function MetadataBand({
               <span className="truncate">{task.reporter.display_name}</span>
             </>
           ) : (
-            <span className="text-muted-foreground">No reporter</span>
+            <span className="text-muted-foreground">{t("detail.chips.noReporter")}</span>
           )}
         </span>
       ) : (
@@ -691,7 +705,7 @@ export function MetadataBand({
                 <span className="truncate">{task.reporter.display_name}</span>
               </>
             ) : (
-              <span className="text-muted-foreground">No reporter</span>
+              <span className="text-muted-foreground">{t("detail.chips.noReporter")}</span>
             )}
             <ChevronDown className="h-3 w-3 text-muted-foreground" aria-hidden />
           </button>
@@ -700,7 +714,7 @@ export function MetadataBand({
           {(members.data?.items ?? []).map((m) => (
             <DropdownMenuItem
               key={m.user.id}
-              onSelect={() => onChange({ reporter_id: m.user.id }, "Reporter updated")}
+              onSelect={() => onChange({ reporter_id: m.user.id }, t("detail.chips.reporterUpdated"))}
               className="justify-between"
             >
               <span className="flex min-w-0 items-center gap-2">
@@ -723,7 +737,7 @@ export function MetadataBand({
               <span className="truncate">{task.assignee.display_name}</span>
             </>
           ) : (
-            <span className="text-muted-foreground">Unassigned</span>
+            <span className="text-muted-foreground">{t("detail.chips.unassigned")}</span>
           )}
         </span>
       ) : (
@@ -737,7 +751,7 @@ export function MetadataBand({
               </>
             ) : (
               <span className="text-muted-foreground">
-                <Plus className="me-0.5 inline h-3 w-3" aria-hidden /> Assign
+                <Plus className="me-0.5 inline h-3 w-3" aria-hidden /> {t("detail.chips.assign")}
               </span>
             )}
             <ChevronDown className="h-3 w-3 text-muted-foreground" aria-hidden />
@@ -745,15 +759,15 @@ export function MetadataBand({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-56">
           <DropdownMenuItem
-            onSelect={() => onChange({ assignee_id: "" }, "Assignee cleared")}
+            onSelect={() => onChange({ assignee_id: "" }, t("detail.chips.assigneeCleared"))}
             data-testid="assignee-none"
           >
-            <span className="text-muted-foreground">Unassigned</span>
+            <span className="text-muted-foreground">{t("detail.chips.unassigned")}</span>
           </DropdownMenuItem>
           {(members.data?.items ?? []).map((m) => (
             <DropdownMenuItem
               key={m.user.id}
-              onSelect={() => onChange({ assignee_id: m.user.id }, "Assignee updated")}
+              onSelect={() => onChange({ assignee_id: m.user.id }, t("detail.chips.assigneeUpdated"))}
               className="justify-between"
             >
               <span className="flex min-w-0 items-center gap-2">
@@ -771,14 +785,14 @@ export function MetadataBand({
       {readOnly ? (
         <span className={staticChipClass} data-testid="chip-priority">
           <PriorityBars priority={task.priority} />
-          {PRIORITY_LABELS[task.priority as Priority] ?? task.priority}
+          {priorityLabel}
         </span>
       ) : (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button type="button" className={chipClass} data-testid="chip-priority">
             <PriorityBars priority={task.priority} />
-            {PRIORITY_LABELS[task.priority as Priority] ?? task.priority}
+            {priorityLabel}
             <ChevronDown className="h-3 w-3 text-muted-foreground" aria-hidden />
           </button>
         </DropdownMenuTrigger>
@@ -786,11 +800,11 @@ export function MetadataBand({
           {PRIORITIES.map((p) => (
             <DropdownMenuItem
               key={p}
-              onSelect={() => onChange({ priority: p }, "Priority updated")}
+              onSelect={() => onChange({ priority: p }, t("detail.chips.priorityUpdated"))}
               className="justify-between"
               data-testid={`priority-${p}`}
             >
-              {PRIORITY_LABELS[p]}
+              {t(priorityKey(p))}
               {task.priority === p ? <Check className="h-3.5 w-3.5" /> : null}
             </DropdownMenuItem>
           ))}
@@ -813,16 +827,16 @@ export function MetadataBand({
               id="chip-due-edit"
               value={task.due_date}
               onChange={(value) => {
-                onChange({ due_date: value || null }, value ? "Due date updated" : "Due date cleared");
+                onChange({ due_date: value || null }, value ? t("detail.chips.dueUpdated") : t("detail.chips.dueCleared"));
                 setDueEditing(false);
               }}
-              ariaLabel="Edit due date"
+              ariaLabel={t("detail.chips.editDueAria")}
             />
           </Suspense>
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Cancel due date edit"
+            aria-label={t("detail.chips.cancelDueAria")}
             onClick={() => setDueEditing(false)}
           >
             <X />
@@ -833,11 +847,11 @@ export function MetadataBand({
           type="button"
           className={chipClass}
           onClick={() => setDueEditing(true)}
-          title={task.due_date ? `Due ${formatJalaliDate(task.due_date)}` : "Set a due date"}
+          title={task.due_date ? t("detail.chips.dueTitle", { date: formatJalaliDate(task.due_date) }) : t("detail.chips.setDue")}
           data-testid="chip-due"
         >
           <CalendarDays className="h-3 w-3 text-muted-foreground" aria-hidden />
-          {task.due_date ? formatJalaliDate(task.due_date) : <span className="text-muted-foreground">Due date</span>}
+          {task.due_date ? formatJalaliDate(task.due_date) : <span className="text-muted-foreground">{t("detail.chips.dueDate")}</span>}
         </button>
       )}
 
@@ -857,16 +871,16 @@ export function MetadataBand({
                 id="chip-deadline-edit"
                 value={task.deadline}
                 onChange={(value) => {
-                  onChange({ deadline: value || null }, value ? "Deadline updated" : "Deadline cleared");
+                  onChange({ deadline: value || null }, value ? t("detail.chips.deadlineUpdated") : t("detail.chips.deadlineCleared"));
                   setDeadlineEditing(false);
                 }}
-                ariaLabel="Edit deadline"
+                ariaLabel={t("detail.chips.editDeadlineAria")}
               />
             </Suspense>
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label="Cancel deadline edit"
+              aria-label={t("detail.chips.cancelDeadlineAria")}
               onClick={() => setDeadlineEditing(false)}
             >
               <X />
@@ -877,11 +891,11 @@ export function MetadataBand({
             type="button"
             className={deadlineChipClass}
             onClick={() => setDeadlineEditing(true)}
-            title={task.deadline ? `Deadline ${formatJalaliDate(task.deadline)}` : "Set a deadline"}
+            title={task.deadline ? t("detail.chips.deadlineTitle", { date: formatJalaliDate(task.deadline) }) : t("detail.chips.setDeadline")}
             data-testid="chip-deadline"
           >
             <Flag className="h-3 w-3" aria-hidden />
-            {task.deadline ? formatJalaliDate(task.deadline) : <span>Deadline</span>}
+            {task.deadline ? formatJalaliDate(task.deadline) : <span>{t("detail.chips.deadline")}</span>}
           </button>
         )
       ) : null}
@@ -913,7 +927,7 @@ export function MetadataBand({
               </>
             ) : (
               <span className="text-muted-foreground">
-                <Plus className="me-0.5 inline h-3 w-3" aria-hidden /> Label
+                <Plus className="me-0.5 inline h-3 w-3" aria-hidden /> {t("detail.chips.label")}
               </span>
             )}
           </button>
@@ -921,7 +935,7 @@ export function MetadataBand({
         <DropdownMenuContent align="start" className="w-52">
           {(labels.data?.items ?? []).length === 0 ? (
             <DropdownMenuItem disabled className="text-2xs">
-              No labels in this team yet
+              {t("detail.chips.noLabels")}
             </DropdownMenuItem>
           ) : null}
           {(labels.data?.items ?? []).map((l) => (
@@ -969,10 +983,14 @@ function PriorityBars({ priority }: { priority: string }) {
 }
 
 function PriorityBadgeInline({ priority, className }: { priority: string; className?: string }) {
+  const { t } = useTranslation("tasks");
+  const label = (PRIORITIES as readonly string[]).includes(priority)
+    ? t(priorityKey(priority))
+    : priority;
   return (
     <span className={cn("inline-flex items-center gap-1 text-2xs text-muted-foreground", className)}>
       <PriorityBars priority={priority} />
-      {PRIORITY_LABELS[priority as Priority] ?? priority}
+      {label}
     </span>
   );
 }
@@ -990,6 +1008,7 @@ function DescriptionBlock({
   readOnly: boolean;
   onCommit: (description: string) => void;
 }) {
+  const { t } = useTranslation("tasks");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
 
@@ -1013,7 +1032,7 @@ function DescriptionBlock({
           onSubmit={commit}
           onCancel={() => setEditing(false)}
           rows={5}
-          ariaLabel="Edit description"
+          ariaLabel={t("detail.description.editAria")}
           autoFocus
           testId="description-markdown"
         />
@@ -1044,7 +1063,7 @@ function DescriptionBlock({
           type="button"
           onClick={start}
           className="w-full px-2 py-1.5 text-start text-sm leading-relaxed text-foreground/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label="Edit description"
+          aria-label={t("detail.description.editAria")}
         >
           {renderMarkdown(value, "desc")}
         </button>
@@ -1055,7 +1074,7 @@ function DescriptionBlock({
           className="w-full px-2 py-1.5 text-start text-sm text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           data-testid="description-empty"
         >
-          Add a description…
+          {t("detail.description.add")}
         </button>
       )}
     </div>
@@ -1085,6 +1104,7 @@ function ActivitySection({
   isLoading: boolean;
   hoverTitle: (id: string | undefined, name: string) => string | undefined;
 }) {
+  const { t } = useTranslation("tasks");
   const [showAll, setShowAll] = useState(false);
 
   const groups = useMemo(() => {
@@ -1103,14 +1123,14 @@ function ActivitySection({
   const collapsed = !showAll && activity.length > ACTIVITY_COLLAPSE_AT;
 
   return (
-    <section aria-label="Activity history">
+    <section aria-label={t("detail.activity.aria")}>
       <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold">
-        <History className="h-3.5 w-3.5" /> Activity
+        <History className="h-3.5 w-3.5" /> {t("detail.activity.title")}
       </h3>
       {isLoading ? (
         <Skeleton className="h-20 w-full" />
       ) : activity.length === 0 ? (
-        <p className="text-xs text-muted-foreground">No activity yet.</p>
+        <p className="text-xs text-muted-foreground">{t("detail.activity.empty")}</p>
       ) : (
         <>
           {(collapsed
@@ -1136,13 +1156,13 @@ function ActivitySection({
                       <span className="flex h-5 w-5 items-center justify-center rounded-full bg-muted text-[9px]">?</span>
                     )}
                     <div>
-                      <span className="font-medium">{event.actor?.display_name ?? "Someone"}</span>{" "}
+                      <span className="font-medium">{event.actor?.display_name ?? t("detail.activity.someone")}</span>{" "}
                       <span className="text-muted-foreground">
-                        {EVENT_LABELS[event.event] ?? event.event}
+                        {EVENT_KEYS[event.event] ? t(EVENT_KEYS[event.event]!) : event.event}
                       </span>
                       {event.field ? (
                         <div className="text-2xs text-muted-foreground">
-                          {eventDetail(event.field, event.old_value, event.new_value)}
+                          {eventDetail(event.field, event.old_value, event.new_value, t("detail.activity.none"))}
                         </div>
                       ) : null}
                       <div className="text-2xs text-muted-foreground"><Timestamp value={event.created_at} /></div>
@@ -1159,7 +1179,7 @@ function ActivitySection({
               onClick={() => setShowAll(true)}
               data-testid="activity-show-all"
             >
-              Show all {activity.length} events
+              {t("detail.activity.showAll", { count: activity.length })}
             </Button>
           ) : null}
         </>
@@ -1194,6 +1214,7 @@ function ChecklistSection({
   onToggle: (itemId: string, checked: boolean) => void;
   onDelete: (itemId: string) => void;
 }) {
+  const { t } = useTranslation("tasks");
   const [draft, setDraft] = useState("");
   const items = checklist.data?.items ?? [];
 
@@ -1210,10 +1231,10 @@ function ChecklistSection({
   const pct = progress?.progress_pct ?? null;
 
   return (
-    <section className="mt-5" aria-label="Checklist" data-testid="task-checklist">
+    <section className="mt-5" aria-label={t("detail.checklist.aria")} data-testid="task-checklist">
       <div className="mb-2 flex items-center justify-between gap-2">
         <h3 className="flex items-center gap-1.5 text-xs font-semibold">
-          Check
+          {t("detail.checklist.title")}
           <span className="text-muted-foreground">
             ({done}/{total})
           </span>
@@ -1231,7 +1252,7 @@ function ChecklistSection({
           aria-valuenow={pct ?? 0}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-label="Task progress"
+          aria-label={t("detail.checklist.progressAria")}
         >
           <div
             className="h-full rounded-full bg-success transition-[width] duration-200"
@@ -1246,7 +1267,7 @@ function ChecklistSection({
               type="button"
               role="checkbox"
               aria-checked={item.is_checked}
-              aria-label={`Toggle ${item.title}`}
+              aria-label={t("detail.checklist.toggleAria", { title: item.title })}
               disabled={readOnly}
               onClick={() => onToggle(item.id, !item.is_checked)}
               className={cn(
@@ -1266,7 +1287,7 @@ function ChecklistSection({
             {!readOnly ? (
               <button
                 type="button"
-                aria-label={`Delete ${item.title}`}
+                aria-label={t("detail.checklist.deleteAria", { title: item.title })}
                 onClick={() => onDelete(item.id)}
                 className="opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
                 data-testid={`checklist-delete-${item.id}`}
@@ -1283,13 +1304,13 @@ function ChecklistSection({
             type="text"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder="Add checklist item…"
+            placeholder={t("detail.checklist.placeholder")}
             maxLength={200}
-            aria-label="New checklist item"
+            aria-label={t("detail.checklist.newItemAria")}
             className="h-7 w-full rounded-md border bg-transparent px-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             data-testid="checklist-input"
           />
-          <Button type="submit" variant="ghost" size="icon-sm" aria-label="Add checklist item" disabled={!draft.trim()}>
+          <Button type="submit" variant="ghost" size="icon-sm" aria-label={t("detail.checklist.addAria")} disabled={!draft.trim()}>
             <Plus />
           </Button>
         </form>
@@ -1320,13 +1341,14 @@ function AttachmentsSection({
   onUpload: (file: File) => void;
   onDelete: (attachmentId: string) => void;
 }) {
+  const { t } = useTranslation("tasks");
   const inputRef = useRef<HTMLInputElement>(null);
   const items = attachments.data?.items ?? [];
 
   return (
-    <section className="mt-5" aria-label="Attachments" data-testid="task-attachments">
+    <section className="mt-5" aria-label={t("detail.attachments.aria")} data-testid="task-attachments">
       <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold">
-        <Paperclip className="h-3.5 w-3.5" /> Attachments ({items.length})
+        <Paperclip className="h-3.5 w-3.5" /> {t("detail.attachments.title", { count: items.length })}
         {!readOnly ? (
           <>
             <input
@@ -1338,14 +1360,14 @@ function AttachmentsSection({
                 if (file) onUpload(file);
                 e.target.value = "";
               }}
-              aria-label="Upload attachment"
+              aria-label={t("detail.attachments.uploadAria")}
             />
             <Button
               type="button"
               variant="ghost"
               size="icon-sm"
               className="ms-auto"
-              aria-label="Upload attachment"
+              aria-label={t("detail.attachments.uploadAria")}
               onClick={() => inputRef.current?.click()}
               data-testid="attachment-upload"
             >
@@ -1356,7 +1378,7 @@ function AttachmentsSection({
       </h3>
       {items.length === 0 ? (
         <p className="text-xs text-muted-foreground">
-          {readOnly ? "No files were attached." : "Drop in files via the + button above."}
+          {readOnly ? t("detail.attachments.emptyReadOnly") : t("detail.attachments.empty")}
         </p>
       ) : (
         <ul className="flex flex-col gap-1">
@@ -1380,7 +1402,7 @@ function AttachmentsSection({
               {!readOnly ? (
                 <button
                   type="button"
-                  aria-label={`Delete ${a.filename}`}
+                  aria-label={t("detail.attachments.deleteAria", { name: a.filename })}
                   onClick={() => onDelete(a.id)}
                   className="opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
                   data-testid={`attachment-delete-${a.id}`}

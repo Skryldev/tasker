@@ -1,1 +1,67 @@
-{}
+{
+  "bell": {
+    "title": "Notifications",
+    "ariaUnread_one": "Notifications ({{count, number}} non lue)",
+    "ariaUnread_many": "Notifications ({{count, number}} non lues)",
+    "ariaUnread_other": "Notifications ({{count, number}} non lues)"
+  },
+  "tabs": {
+    "all": "Toutes",
+    "unread": "Non lues",
+    "mentions": "Mentions",
+    "assigned": "Assignées",
+    "activity": "Activité des tâches",
+    "filterAria": "Filtre des notifications"
+  },
+  "search": {
+    "placeholder": "Rechercher des notifications…",
+    "aria": "Rechercher des notifications"
+  },
+  "groups": {
+    "today": "Aujourd'hui",
+    "yesterday": "Hier",
+    "thisWeek": "Cette semaine",
+    "earlier": "Plus tôt"
+  },
+  "pinned": {
+    "title": "Épinglées"
+  },
+  "actions": {
+    "markAllRead": "Tout marquer comme lu",
+    "reply": "Répondre",
+    "replyTitle": "Répondre dans la discussion",
+    "reschedule": "Replanifier",
+    "rescheduleTitle": "Replanifier la tâche",
+    "viewTask": "Voir la tâche",
+    "viewTaskTitle": "Ouvrir la tâche",
+    "pin": "Épingler",
+    "unpin": "Désépingler",
+    "pinTitle": "Épingler la notification",
+    "unpinTitle": "Désépingler la notification"
+  },
+  "batch": {
+    "moreAria_one": "{{count, number}} de plus dans ce groupe",
+    "moreAria_many": "{{count, number}} de plus dans ce groupe",
+    "moreAria_other": "{{count, number}} de plus dans ce groupe",
+    "showMore_one": "Afficher {{count, number}} de plus",
+    "showMore_many": "Afficher {{count, number}} de plus",
+    "showMore_other": "Afficher {{count, number}} de plus"
+  },
+  "list": {
+    "loadMore_one": "Charger plus ({{count, number}} restante)",
+    "loadMore_many": "Charger plus ({{count, number}} restantes)",
+    "loadMore_other": "Charger plus ({{count, number}} restantes)"
+  },
+  "empty": {
+    "noMatches": "Aucun résultat",
+    "caughtUp": "Vous êtes à jour",
+    "hint": "Les assignations, mentions et demandes de revue apparaîtront ici."
+  },
+  "error": {
+    "loadFailed": "Impossible de charger les notifications.",
+    "retry": "Réessayer"
+  },
+  "row": {
+    "unread": "non lue"
+  }
+}

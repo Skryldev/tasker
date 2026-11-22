@@ -17,7 +17,8 @@
   "sections": {
     "account": "Account",
     "security": "Security",
-    "users": "Users"
+    "users": "Users",
+    "language": "Language"
   },
   "profile": {
     "title": "Profile",
@@ -254,7 +255,7 @@
   },
   "members": {
     "sectionAria": "Team members",
-    "title": "Members ({{total}})",
+    "title": "Members ({{total, number}})",
     "add": "Add member",
     "searchPlaceholder": "Search name, email or @username…",
     "searchAria": "Search members",
@@ -399,8 +400,8 @@
     "title": "Deleted projects",
     "subtitle": "Projects stay here for 30 days before they can only be purged permanently.",
     "empty": "Nothing here — no deleted projects.",
-    "taskCount_one": "{{count}} task · deleted {{deleted}} · retention ends {{ends}}",
-    "taskCount_other": "{{count}} tasks · deleted {{deleted}} · retention ends {{ends}}",
+    "taskCount_one": "{{count, number}} task · deleted {{deleted}} · retention ends {{ends}}",
+    "taskCount_other": "{{count, number}} tasks · deleted {{deleted}} · retention ends {{ends}}",
     "restore": "Restore",
     "purge": "Purge",
     "purging": "Purging…",
@@ -501,10 +502,10 @@
       "label": "Read the audit log",
       "description": "The team's audit trail is visible."
     },
-    "summary_one": "{{count}} grant",
-    "summary_other": "{{count}} grants",
-    "footer_one": "{{count}} team-scoped grant; the rest are scoped per project. Saving applies every add and removal in one pass — a failed step rolls the batch back.",
-    "footer_other": "{{count}} team-scoped grants; the rest are scoped per project. Saving applies every add and removal in one pass — a failed step rolls the batch back.",
+    "summary_one": "{{count, number}} grant",
+    "summary_other": "{{count, number}} grants",
+    "footer_one": "{{count, number}} team-scoped grant; the rest are scoped per project. Saving applies every add and removal in one pass — a failed step rolls the batch back.",
+    "footer_other": "{{count, number}} team-scoped grants; the rest are scoped per project. Saving applies every add and removal in one pass — a failed step rolls the batch back.",
     "drawerAria": "Permissions for {{name}}",
     "closeDrawerAria": "Close permissions drawer",
     "close": "Close",

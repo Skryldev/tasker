@@ -49,8 +49,12 @@ const REQUIRED_TOKENS = [
 /** Extract `selector { … }` blocks from the stylesheet. */
 function cssBlock(selector: string): string | undefined {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const re = new RegExp(`${escaped}\\s*\\{([\\s\\S]*?)\\}`);
-  return re.exec(css)?.[1];
+  const re = new RegExp(`${escaped}\\s*\\{([\\s\\S]*?)\\}`, "g");
+  // Phase 15 added typographic-token blocks BEFORE the theme tokens; the
+  // theme `:root` block is the one carrying the HSL token list.
+  const blocks = [...css.matchAll(re)].map((m) => m[1]);
+  if (selector !== ":root") return blocks[0];
+  return blocks.find((b) => b?.includes("--background:")) ?? blocks[0];
 }
 
 function token(block: string | undefined, name: string): [number, number, number] | undefined {

@@ -1,1 +1,14 @@
-{}
+{
+  "types": {
+    "unauthenticated": "You need to sign in to continue.",
+    "forbidden": "You do not have permission to do that.",
+    "not-found": "This item does not exist or you cannot see it.",
+    "bad-request": "The request could not be processed.",
+    "validation-failed": "The entered information is not valid.",
+    "conflict": "This conflicts with the current state — refresh and try again.",
+    "rate-limited": "Too many requests. Please wait a moment.",
+    "busy": "The server is busy. Please try again shortly.",
+    "internal-error": "Something went wrong on our side.",
+    "unknown": "Something went wrong."
+  }
+}

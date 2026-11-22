@@ -1,4 +1,5 @@
 import { Suspense, lazy, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Link2, ListTree, Plus, Trash2, Users, Network } from "lucide-react";
@@ -6,7 +7,7 @@ import { api, ApiError, type DependencyRef2, type DependencyType, type Task } fr
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/toast";
-import { cn, STATUS_LABELS, type TaskStatus } from "@/lib/utils";
+import { cn, statusKey, TASK_STATUSES } from "@/lib/utils";
 
 /**
  * Dependency panel (Phase 14 WS6, ADR-0023): grouped edges by type, a
@@ -17,32 +18,32 @@ import { cn, STATUS_LABELS, type TaskStatus } from "@/lib/utils";
 
 export const DEPENDENCY_TYPES: {
   id: DependencyType;
-  label: string;
-  description: string;
+  labelKey: string;
+  descriptionKey: string;
   color: string;
 }[] = [
   {
     id: "blocks",
-    label: "Blocks",
-    description: "Must finish before this task (prevents cycles, feeds scheduling).",
+    labelKey: "deps.type.blocks",
+    descriptionKey: "deps.type.blocksDesc",
     color: "#ef4444",
   },
   {
     id: "relates_to",
-    label: "Relates to",
-    description: "Informational link; no scheduling effect.",
+    labelKey: "deps.type.relates_to",
+    descriptionKey: "deps.type.relates_toDesc",
     color: "#3b82f6",
   },
   {
     id: "duplicates",
-    label: "Duplicates",
-    description: "Tracks the same work as another task.",
+    labelKey: "deps.type.duplicates",
+    descriptionKey: "deps.type.duplicatesDesc",
     color: "#8b5cf6",
   },
   {
     id: "causes",
-    label: "Causes",
-    description: "This task's outcome drives the other one.",
+    labelKey: "deps.type.causes",
+    descriptionKey: "deps.type.causesDesc",
     color: "#f59e0b",
   },
 ];
@@ -77,9 +78,13 @@ function DependencyCard({
   onRemove?: () => void;
   direction: "blocked_by" | "blocking";
 }) {
+  const { t } = useTranslation("tasks");
   const meta = TYPE_META[dep.type] ?? TYPE_META.blocks;
   const atRisk = isAtRisk(dep, todayIso());
   const closed = dep.status === "closed";
+  const statusLabel = (TASK_STATUSES as readonly string[]).includes(dep.status)
+    ? t(statusKey(dep.status))
+    : dep.status;
   return (
     <div
       className="group flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm"
@@ -91,7 +96,7 @@ function DependencyCard({
           "h-2 w-2 shrink-0 rounded-full",
           closed ? "bg-status-closed" : "bg-status-in-progress",
         )}
-        aria-label={closed ? "closed" : "not closed"}
+        aria-label={closed ? t("deps.card.statusClosed") : t("deps.card.statusNotClosed")}
       />
       <span className={cn("min-w-0 truncate", closed && "text-muted-foreground line-through")}>
         {dep.title}
@@ -99,25 +104,25 @@ function DependencyCard({
       <span
         className="shrink-0 rounded-full px-1.5 py-0.5 text-2xs font-medium"
         style={{ backgroundColor: `${meta.color}1f`, color: meta.color }}
-        title={meta.description}
+        title={t(meta.descriptionKey)}
       >
-        {meta.label}
+        {t(meta.labelKey)}
       </span>
       {atRisk ? (
         <Badge className="shrink-0 bg-warning/15 text-warning" data-testid="dep-at-risk">
-          At Risk
+          {t("deps.atRisk")}
         </Badge>
       ) : null}
       <span className="ms-auto shrink-0 text-2xs text-muted-foreground">
-        {direction === "blocked_by" ? "must finish first" : "waits on this"}
+        {direction === "blocked_by" ? t("deps.mustFinishFirst") : t("deps.waitsOnThis")}
         {" · "}
-        {STATUS_LABELS[dep.status as TaskStatus] ?? dep.status}
+        {statusLabel}
       </span>
       {onRemove ? (
         <button
           type="button"
           onClick={onRemove}
-          aria-label="Remove dependency"
+          aria-label={t("deps.removeAria")}
           className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
           data-testid={`dep-remove-${dep.dep_id}`}
         >
@@ -142,6 +147,7 @@ function TaskPicker({
   placeholder: string;
   testId: string;
 }) {
+  const { t } = useTranslation("tasks");
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -176,17 +182,17 @@ function TaskPicker({
           }
         }}
         placeholder={placeholder}
-        aria-label="Search for a task"
+        aria-label={t("deps.picker.searchAria")}
         className="h-8 w-full rounded-md border bg-background px-2.5 text-xs outline-none focus:ring-1 focus:ring-primary"
         data-testid={`${testId}-search`}
       />
       <ul
         className="max-h-40 overflow-y-auto rounded-md border scrollbar-thin"
         role="listbox"
-        aria-label="Task candidates"
+        aria-label={t("deps.picker.listAria")}
       >
         {filtered.length === 0 ? (
-          <li className="p-2 text-center text-2xs text-muted-foreground">No matching tasks.</li>
+          <li className="p-2 text-center text-2xs text-muted-foreground">{t("deps.picker.noMatch")}</li>
         ) : (
           filtered.map((c, i) => (
             <li key={c.id} role="none">
@@ -203,7 +209,7 @@ function TaskPicker({
               >
                 <span className="min-w-0 truncate">{c.title}</span>
                 <span className="shrink-0 text-2xs text-muted-foreground">
-                  {STATUS_LABELS[c.status as TaskStatus] ?? c.status}
+                  {(TASK_STATUSES as readonly string[]).includes(c.status) ? t(statusKey(c.status)) : c.status}
                 </span>
               </button>
             </li>
@@ -220,6 +226,7 @@ const DependencyGraphModal = lazy(() =>
 );
 
 export function DependenciesPanel({ task }: { task: Task }) {
+  const { t } = useTranslation("tasks");
   const qc = useQueryClient();
   const { push } = useToast();
   const [addOpen, setAddOpen] = useState(false);
@@ -255,12 +262,12 @@ export function DependenciesPanel({ task }: { task: Task }) {
       setCandidate(null);
       setAutoSchedule(false);
       refresh();
-      push("success", "Dependency added");
+      push("success", t("deps.toast.added"));
     } catch (error) {
       push(
         "error",
-        "Could not add dependency",
-        error instanceof ApiError ? error.message : "Check the task selection.",
+        t("deps.toast.addFailed"),
+        error instanceof ApiError ? error.message : t("deps.toast.checkSelection"),
       );
     }
   };
@@ -270,7 +277,7 @@ export function DependenciesPanel({ task }: { task: Task }) {
       await api.removeDependency(task.id, depId);
       refresh();
     } catch (error) {
-      push("error", "Could not remove dependency", error instanceof Error ? error.message : undefined);
+      push("error", t("deps.toast.removeFailed"), error instanceof Error ? error.message : undefined);
     }
   };
 
@@ -286,13 +293,13 @@ export function DependenciesPanel({ task }: { task: Task }) {
   }
 
   return (
-    <section aria-label="Dependencies" className="mt-5" data-testid="dependencies-panel">
+    <section aria-label={t("deps.aria")} className="mt-5" data-testid="dependencies-panel">
       <div className="mb-2 flex items-center justify-between">
         <h3 className="flex items-center gap-1.5 text-xs font-semibold">
-          <Link2 className="h-3.5 w-3.5" /> Dependencies
+          <Link2 className="h-3.5 w-3.5" /> {t("deps.title")}
           {openBlockers > 0 ? (
             <Badge className="ms-1 bg-destructive/10 text-destructive" data-testid="blocked-count">
-              {openBlockers} open blocker{openBlockers === 1 ? "" : "s"}
+              {t("deps.openBlockers", { count: openBlockers })}
             </Badge>
           ) : null}
         </h3>
@@ -304,7 +311,7 @@ export function DependenciesPanel({ task }: { task: Task }) {
               onClick={() => setGraphOpen(true)}
               data-testid="show-dependency-graph"
             >
-              <Network /> Graph
+              <Network /> {t("deps.graph")}
             </Button>
           ) : null}
           {canManage ? (
@@ -314,7 +321,7 @@ export function DependenciesPanel({ task }: { task: Task }) {
               onClick={() => setAddOpen((v) => !v)}
               data-testid="add-dependency"
             >
-              <Plus /> Add
+              <Plus /> {t("deps.add")}
             </Button>
           ) : null}
         </div>
@@ -324,34 +331,34 @@ export function DependenciesPanel({ task }: { task: Task }) {
         <div className="mb-3 flex flex-col gap-2 rounded-md border p-3" data-testid="dependency-picker">
           <TaskPicker
             candidates={(candidates.data?.items ?? [])
-              .filter((t) => t.id !== task.id)
-              .map((t) => ({ id: t.id, title: t.title, status: t.status }))}
+              .filter((c) => c.id !== task.id)
+              .map((c) => ({ id: c.id, title: c.title, status: c.status }))}
             value={candidate}
             onPick={setCandidate}
-            placeholder="Search for a task that this one relates to…"
+            placeholder={t("deps.picker.placeholder")}
             testId="dependency-task-picker"
           />
-          <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Dependency type">
-            {DEPENDENCY_TYPES.map((t) => (
+          <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label={t("deps.typeAria")}>
+            {DEPENDENCY_TYPES.map((dt) => (
               <button
-                key={t.id}
+                key={dt.id}
                 type="button"
                 role="radio"
-                aria-checked={depType === t.id}
-                title={t.description}
-                onClick={() => setDepType(t.id)}
+                aria-checked={depType === dt.id}
+                title={t(dt.descriptionKey)}
+                onClick={() => setDepType(dt.id)}
                 className={cn(
                   "rounded-full border px-2 py-0.5 text-2xs font-medium transition-colors",
-                  depType === t.id ? "border-transparent" : "text-muted-foreground hover:bg-accent",
+                  depType === dt.id ? "border-transparent" : "text-muted-foreground hover:bg-accent",
                 )}
                 style={
-                  depType === t.id
-                    ? { backgroundColor: `${t.color}1f`, color: t.color, borderColor: `${t.color}55` }
+                  depType === dt.id
+                    ? { backgroundColor: `${dt.color}1f`, color: dt.color, borderColor: `${dt.color}55` }
                     : undefined
                 }
-                data-testid={`dep-type-${t.id}`}
+                data-testid={`dep-type-${dt.id}`}
               >
-                {t.label}
+                {t(dt.labelKey)}
               </button>
             ))}
           </div>
@@ -364,7 +371,7 @@ export function DependenciesPanel({ task }: { task: Task }) {
                 className="h-3.5 w-3.5 rounded border-input accent-primary"
                 data-testid="auto-schedule-toggle"
               />
-              Auto-schedule: pull this task's due date forward when the dependency's moves later
+              {t("deps.autoSchedule")}
             </label>
           ) : null}
           <div className="flex justify-end">
@@ -374,20 +381,20 @@ export function DependenciesPanel({ task }: { task: Task }) {
               disabled={!candidate}
               data-testid="dependency-submit"
             >
-              Link
+              {t("deps.link")}
             </Button>
           </div>
         </div>
       ) : null}
 
       {blockedBy.length === 0 && blocking.length === 0 ? (
-        <p className="text-xs text-muted-foreground">No dependencies.</p>
+        <p className="text-xs text-muted-foreground">{t("deps.none")}</p>
       ) : (
         <div className="flex flex-col gap-3">
           {blockedBy.length > 0 ? (
             <div>
               <p className="mb-1 text-2xs uppercase tracking-wide text-muted-foreground">
-                Depends on ({blockedBy.length})
+                {t("deps.dependsOn", { count: blockedBy.length })}
               </p>
               <div className="flex flex-col gap-1">
                 {blockedBy.map((b) => (
@@ -404,7 +411,7 @@ export function DependenciesPanel({ task }: { task: Task }) {
           {blocking.length > 0 ? (
             <div>
               <p className="mb-1 text-2xs uppercase tracking-wide text-muted-foreground">
-                Other tasks waiting on this ({blocking.length})
+                {t("deps.blocking", { count: blocking.length })}
               </p>
               <div className="flex flex-col gap-1">
                 {blocking.map((b) => (
@@ -427,19 +434,20 @@ export function DependenciesPanel({ task }: { task: Task }) {
 
 /** Compact navigation card used on project pages to reach workload & guests. */
 export function ProjectToolsLinks({ projectId }: { projectId: string }) {
+  const { t } = useTranslation("tasks");
   return (
     <div className="flex gap-2">
       <Link
         to={`/projects/${projectId}?view=workload`}
         className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-accent"
       >
-        <ListTree className="h-3.5 w-3.5" /> Workload
+        <ListTree className="h-3.5 w-3.5" /> {t("deps.links.workload")}
       </Link>
       <Link
         to={`/projects/${projectId}/guests`}
         className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-accent"
       >
-        <Users className="h-3.5 w-3.5" /> Guests
+        <Users className="h-3.5 w-3.5" /> {t("deps.links.guests")}
       </Link>
     </div>
   );

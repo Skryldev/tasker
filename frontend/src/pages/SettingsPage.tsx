@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { KeyRound, UserRound, Users } from "lucide-react";
+import { KeyRound, UserRound,
+  Languages, Users } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
+import { LanguageSwitcher } from "@/i18n/LanguageSwitcher";
 import { useAuth } from "@/lib/auth";
 import { Skeleton } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -33,6 +35,7 @@ interface SettingsSection {
 
 const SECTIONS: SettingsSection[] = [
   { id: "account", label: "sections.account", icon: UserRound },
+  { id: "language", label: "sections.language", icon: Languages },
   { id: "security", label: "sections.security", icon: KeyRound },
   { id: "users", label: "sections.users", icon: Users, ownerOnly: true },
 ];
@@ -163,6 +166,14 @@ export default function SettingsPage() {
           <Suspense fallback={<Skeleton className="h-64 w-full" />}>
             <AccountPage />
           </Suspense>
+        </section>
+
+        <section id="language" aria-label={t("sections.language")} className="mt-10 border-t pt-8 scroll-mt-4">
+          <div className="mb-4 flex items-center gap-2">
+            <Languages className="h-4 w-4 text-muted-foreground" />
+            <h2 className="text-sm font-semibold">{t("sections.language")}</h2>
+          </div>
+          <LanguageSwitcher />
         </section>
 
         {isOwner ? (

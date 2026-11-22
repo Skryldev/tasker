@@ -406,7 +406,45 @@ pub(crate) async fn complete_intent(
             "automation outbox row is no longer owned by this claim".into(),
         ));
     }
+    // All-intents-terminal roll-up (no-op while siblings are in flight).
+    let execution_id = execution_id_of_intent(conn, outbox_id).await?;
+    roll_up_execution_status(conn, &execution_id, now).await?;
     Ok(())
+}
+
+/// Execution status roll-up (Increment 18 gap fix): once every intent of
+/// an execution has reached a terminal state, the execution transitions
+/// from `planned` to `completed` (all delivered) or `failed` (any
+/// dead-letter), atomically in the caller's transaction. Called after every
+/// fenced intent settlement; a no-op while any intent is still in flight.
+pub(crate) async fn roll_up_execution_status(
+    conn: &mut Conn<'_>,
+    execution_id: &str,
+    now: i64,
+) -> Result<(), AppError> {
+    conn.execute(
+        "UPDATE rule_executions SET            status = CASE WHEN EXISTS (SELECT 1 FROM automation_outbox o                WHERE o.execution_id = rule_executions.id AND o.status = 'dead_letter')              THEN 'failed' ELSE 'completed' END,            error_category = COALESCE(rule_executions.error_category,              (SELECT o.last_error_category FROM automation_outbox o               WHERE o.execution_id = rule_executions.id AND o.status = 'dead_letter'               ORDER BY o.updated_at DESC LIMIT 1)),            completed_at = COALESCE(rule_executions.completed_at, ?)          WHERE id = ? AND status = 'planned'            AND NOT EXISTS (SELECT 1 FROM automation_outbox o                WHERE o.execution_id = rule_executions.id                AND o.status IN ('pending', 'processing', 'retryable_failed'))",
+        {
+            let mut a = Args::new();
+            a.i(now).s(execution_id);
+            a
+        },
+    )
+    .await?;
+    Ok(())
+}
+
+/// Resolve the execution id of an outbox row (primary-key lookup).
+async fn execution_id_of_intent(conn: &mut Conn<'_>, outbox_id: &str) -> Result<String, AppError> {
+    let mut args = Args::new();
+    args.s(outbox_id);
+    conn.fetch_optional(
+        "SELECT execution_id FROM automation_outbox WHERE id = ?",
+        args,
+    )
+    .await?
+    .and_then(|r| r.try_get::<String, _>("execution_id").ok())
+    .ok_or_else(|| AppError::internal("settled outbox row vanished"))
 }
 
 /// Execute a taskless integration intent (Phase 8B, Task 5). Action
@@ -704,6 +742,10 @@ pub async fn record_failure(
             "automation outbox claim is no longer owned by this worker".into(),
         ));
     }
+    // Terminal failure settles the execution (no-op while sibling intents
+    // are in flight); reschedules stay in flight and roll up later.
+    let execution_id = execution_id_of_intent(conn, &intent.outbox_id).await?;
+    roll_up_execution_status(conn, &execution_id, now).await?;
     if status == "dead_letter" {
         Ok(FailureDisposition::DeadLettered)
     } else {

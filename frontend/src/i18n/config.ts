@@ -11,6 +11,8 @@ export const NAMESPACES = [
   "errors",
   "notifications",
   "goals",
+  "integrations",
+  "automations",
 ] as const;
 export type Namespace = (typeof NAMESPACES)[number];
 /** Loaded before first render so the shell paints translated. */
@@ -38,7 +40,22 @@ export async function initI18n(locale: Locale): Promise<I18nInstance> {
     // no ICU plugin). `.` in keys is the nesting/separator convention.
     nsSeparator: ":",
     keySeparator: ".",
-    interpolation: { escapeValue: false },
+    interpolation: {
+      escapeValue: false,
+      // Locale-aware number rendering: {{count, number}} formats through
+      // Intl (Persian digits for fa-IR, French grouping for fr-FR).
+      format: (value, format, lng) => {
+        if (format === "number") {
+          const tag = lng === "fa" ? "fa-IR" : lng === "fr" ? "fr-FR" : lng || "en";
+          try {
+            return new Intl.NumberFormat(tag).format(Number(value));
+          } catch {
+            return String(value);
+          }
+        }
+        return String(value);
+      },
+    },
     react: { useSuspense: false },
     returnEmptyString: false,
   });

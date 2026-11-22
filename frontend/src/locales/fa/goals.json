@@ -1,1 +1,167 @@
-{}
+{
+  "page": {
+    "title": "اهداف",
+    "subtitle": "هدف‌های تیمی با نتایج کلیدی قابل اندازه‌گیری.",
+    "newGoal": "هدف جدید",
+    "noTeam": "تیمی انتخاب نشده است",
+    "noTeamHint": "برای دیدن اهداف، تیمی را انتخاب کنید.",
+    "back": "بازگشت",
+    "owner": "مالک: {{name}}",
+    "start": "شروع {{date}}",
+    "due": "سررسید {{date}}",
+    "created": "ایجاد {{when}}"
+  },
+  "filter": {
+    "aria": "پالایش بر اساس وضعیت",
+    "all": "همه"
+  },
+  "status": {
+    "draft": "پیش‌نویس",
+    "active": "فعال",
+    "completed": "تکامل‌یافته",
+    "cancelled": "لغو‌شده"
+  },
+  "card": {
+    "due": "سررسید {{date}}",
+    "keyResults_one": "{{count, number}} نتیجهٔ کلیدی",
+    "keyResults_other": "{{count, number}} نتیجهٔ کلیدی",
+    "noKeyResults": "بدون نتیجهٔ کلیدی — پیشرفت تعریف‌نشده"
+  },
+  "empty": {
+    "none": "هنوز هدفی وجود ندارد",
+    "statusGoals": "بدون هدفِ {{status}}",
+    "manageHint": "یک هدف تیمی بسازید و با نتایج کلیدی بسنجیدش.",
+    "memberHint": "راهبرها می‌توانند اینجا هدف تیمی بسازند."
+  },
+  "error": {
+    "load": "بارگذاری اهداف ممکن نشد",
+    "unavailable": "هدف در دسترس نیست",
+    "unavailableDetail": "ممکن است حذف شده باشد یا عضو تیم آن نباشید."
+  },
+  "progress": {
+    "title": "پیشرفت اندازه‌گیری‌شده (نتایج کلیدی)",
+    "none": "هنوز نتیجهٔ کلیدی‌ای نیست — پیشرفت کلی تعریف‌نشده است."
+  },
+  "actions": {
+    "edit": "ویرایش",
+    "activate": "فعال‌سازی",
+    "markCompleted": "علامت‌گذاری به‌عنوان تکمیل‌یافته",
+    "reopen": "بازگشایی",
+    "cancelGoal": "لغو هدف",
+    "delete": "حذف",
+    "cancel": "انصراف",
+    "saving": "در حال ذخیره…",
+    "saveChanges": "ذخیره تغییرات"
+  },
+  "confirm": {
+    "deleteGoalTitle": "این هدف حذف شود؟",
+    "deleteGoalDesc": "«{{title}}» همراه با نتایج کلیدی و پیوندهایش حذف می‌شود.",
+    "deleteGoalLabel": "حذف هدف",
+    "deleteKrTitle": "این نتیجهٔ کلیدی حذف شود؟",
+    "deleteKrDesc": "«{{title}}» از هدف حذف می‌شود.",
+    "deleteKrLabel": "حذف نتیجهٔ کلیدی"
+  },
+  "kr": {
+    "sectionAria": "نتایج کلیدی",
+    "count_one": "نتایج کلیدی ({{count, number}})",
+    "count_other": "نتایج کلیدی ({{count, number}})",
+    "add": "افزودن نتیجهٔ کلیدی",
+    "emptyTitle": "بدون نتیجهٔ کلیدی",
+    "emptyDesc": "نتایج کلیدی این هدف را قابل اندازه‌گیری می‌کنند. پیش از فعال‌سازی دست‌کم یکی بیفزایید.",
+    "metricTooltip": "سنجه: {{type}}",
+    "editAria": "ویرایش {{title}}",
+    "deleteAria": "حذف {{title}}",
+    "currentValue": "کنونی: {{value}}{{unit}}",
+    "fromValue": " · از {{value}}",
+    "targetValue": " · هدف {{value}}",
+    "editTitle": "ویرایش نتیجهٔ کلیدی",
+    "newTitle": "نتیجهٔ کلیدی جدید",
+    "dialogDesc": "یک نتیجهٔ قابل اندازه‌گیری. پیشرفت از مقادیر محاسبه می‌شود — هرگز دستی وارد نمی‌شود.",
+    "title": "عنوان",
+    "titlePlaceholder": "مثلاً کاربران فعال ۱۰۰ → ۵۰۰",
+    "titleRequired": "عنوان الزامی است",
+    "valuesRequired": "مقدار آغاز و هدف الزامی‌اند",
+    "metricType": "نوع سنجه",
+    "metricIncrease": "افزایشی (به سمت هدف بالاتر)",
+    "metricDecrease": "کاهشی (به سمت هدف پایین‌تر)",
+    "metricBoolean": "دوصحتی (انجام‌شده یا نه)",
+    "achievedLabel": "تحقق‌یافته؟",
+    "notAchieved": "محقق نشده (۰٪)",
+    "achieved": "محقق‌شده (۱۰۰٪)",
+    "startLabel": "آغاز",
+    "currentLabel": "کنونی",
+    "targetLabel": "هدف",
+    "unitLabel": "واحد (اختیاری)",
+    "unitPlaceholder": "مثلاً کاربر، ٪، میلی‌ثانیه"
+  },
+  "work": {
+    "sectionAria": "کارهای مشارکت‌کننده",
+    "title": "پروژه‌ها و تسک‌های مشارکت‌کننده",
+    "addProject": "افزودن پروژهٔ مشارکت‌کننده",
+    "addTask": "افزودن تسک مشارکت‌کننده",
+    "none": "هنوز پروژه یا تسکی مرتبط نشده است.",
+    "projects": "پروژه‌ها",
+    "tasks": "تسک‌ها",
+    "removeProjectAria": "حذف {{name}} از هدف",
+    "removeTaskAria": "حذف {{title}} از هدف"
+  },
+  "execution": {
+    "title": "پیشرفت اجرای تسک‌ها (نه تحقق هدف)",
+    "summary_one": "{{count, number}} تسک مرتبط · {{completed}} تکمیل‌شده",
+    "summary_other": "{{count, number}} تسک مرتبط · {{completed}} تکمیل‌شده"
+  },
+  "activity": {
+    "sectionAria": "فعالیت هدف",
+    "title": "فعالیت",
+    "someone": "شخصی",
+    "none": "هنوز فعالیتی ثبت نشده است.",
+    "goalCreated": "این هدف را ساخت",
+    "goalUpdated": "این هدف را به‌روزرسانی کرد",
+    "statusChanged": "وضعیت را تغییر داد",
+    "goalDeleted": "این هدف را حذف کرد",
+    "krCreated": "نتیجهٔ کلیدی افزود",
+    "krUpdated": "نتیجهٔ کلیدی را به‌روزرسانی کرد",
+    "krDeleted": "نتیجهٔ کلیدی حذف کرد",
+    "projectAssociated": "پروژه‌ای را مرتبط کرد",
+    "projectDisassociated": "ارتباط پروژه را حذف کرد",
+    "taskAssociated": "تسکی را مرتبط کرد",
+    "taskDisassociated": "ارتباط تسک را حذف کرد"
+  },
+  "form": {
+    "editTitle": "ویرایش هدف",
+    "newTitle": "هدف جدید",
+    "hint": "اهداف با پیش‌نویس شروع می‌شوند. پیش از فعال‌سازی نتیجهٔ کلیدی بیفزایید.",
+    "title": "عنوان",
+    "titlePlaceholder": "مثلاً رشد فعال‌سازی",
+    "titleRequired": "عنوان الزامی است",
+    "description": "توضیحات",
+    "startDate": "تاریخ شروع",
+    "dueDate": "تاریخ سررسید",
+    "owner": "مالک",
+    "ownerYou": "{{name}} (خودتان)",
+    "ownerMe": "خودم",
+    "create": "ساخت هدف"
+  },
+  "toast": {
+    "updated": "هدف به‌روزرسانی شد",
+    "created": "هدف ساخته شد",
+    "saveFailed": "ذخیرهٔ هدف ممکن نشد",
+    "statusUpdated": "وضعیت هدف به‌روزرسانی شد",
+    "transitionRejected": "انتقال رد شد",
+    "deleted": "هدف حذف شد",
+    "deleteFailed": "حذف هدف ممکن نشد",
+    "krDeleted": "نتیجهٔ کلیدی حذف شد",
+    "krDeleteFailed": "حذف نتیجهٔ کلیدی ممکن نشد",
+    "krUpdated": "نتیجهٔ کلیدی به‌روزرسانی شد",
+    "krAdded": "نتیجهٔ کلیدی افزوده شد",
+    "krSaveFailed": "ذخیرهٔ نتیجهٔ کلیدی ممکن نشد",
+    "projectLinked": "پروژه به هدف متصل شد",
+    "projectLinkFailed": "اتصال پروژه ممکن نشد",
+    "projectRemoved": "پروژه از هدف حذف شد",
+    "projectRemoveFailed": "حذف پروژه ممکن نشد",
+    "taskLinked": "تسک به هدف متصل شد",
+    "taskLinkFailed": "اتصال تسک ممکن نشد",
+    "taskRemoved": "تسک از هدف حذف شد",
+    "taskRemoveFailed": "حذف تسک ممکن نشد"
+  }
+}

@@ -28,6 +28,14 @@ struct RouteStats {
 /// Bounded outbox dispatcher counters (Task 5). Fixed label set — no task,
 /// rule, or intent identifiers. Atomic so [`Metrics`] stays `Clone + Send`.
 #[derive(Default)]
+pub struct SchedulerStats {
+    fired: AtomicU64,
+    skipped: AtomicU64,
+    lease_recovered: AtomicU64,
+    stale_rejected: AtomicU64,
+}
+
+#[derive(Default)]
 pub struct OutboxStats {
     claimed: AtomicU64,
     executed: AtomicU64,
@@ -43,6 +51,13 @@ pub struct OutboxStats {
 
 /// Dispatcher metric events.
 #[derive(Debug, Clone, Copy)]
+pub enum SchedulerEvent {
+    Fired(u64),
+    Skipped(u64),
+    LeaseRecovered(u64),
+    StaleRejected,
+}
+
 pub enum OutboxEvent {
     Claimed(u64),
     Executed { duration_ms: f64 },
@@ -108,6 +123,7 @@ pub struct Metrics {
     routes: Arc<Mutex<HashMap<RouteKey, RouteStats>>>,
     requests_total: Arc<Mutex<u64>>,
     outbox: Arc<OutboxStats>,
+    scheduler: Arc<SchedulerStats>,
     webhook: Arc<WebhookStats>,
 }
 
@@ -140,6 +156,23 @@ impl Metrics {
     }
 
     /// Record one dispatcher event.
+    pub fn observe_scheduler(&self, event: SchedulerEvent) {
+        match event {
+            SchedulerEvent::Fired(n) => {
+                self.scheduler.fired.fetch_add(n, Ordering::Relaxed);
+            }
+            SchedulerEvent::Skipped(n) => {
+                self.scheduler.skipped.fetch_add(n, Ordering::Relaxed);
+            }
+            SchedulerEvent::LeaseRecovered(n) => {
+                self.scheduler.lease_recovered.fetch_add(n, Ordering::Relaxed);
+            }
+            SchedulerEvent::StaleRejected => {
+                self.scheduler.stale_rejected.fetch_add(1, Ordering::Relaxed);
+            }
+        }
+    }
+
     pub fn observe_outbox(&self, event: OutboxEvent) {
         match event {
             OutboxEvent::Claimed(n) => self.outbox.claimed.fetch_add(n, Ordering::Relaxed),
@@ -326,6 +359,30 @@ impl Metrics {
             "tasker_outbox_stale_rejections_total",
             "Completions rejected because the claim token was stale",
             self.outbox.stale_rejected.load(Ordering::Relaxed),
+        );
+        counter(
+            &mut out,
+            "tasker_scheduler_occurrences_fired_total",
+            "Schedule occurrences fired through the standard pipeline",
+            self.scheduler.fired.load(Ordering::Relaxed),
+        );
+        counter(
+            &mut out,
+            "tasker_scheduler_occurrences_skipped_total",
+            "Schedule occurrences skipped by the catch-up policy",
+            self.scheduler.skipped.load(Ordering::Relaxed),
+        );
+        counter(
+            &mut out,
+            "tasker_scheduler_leases_recovered_total",
+            "Schedule claim leases recovered after worker crashes",
+            self.scheduler.lease_recovered.load(Ordering::Relaxed),
+        );
+        counter(
+            &mut out,
+            "tasker_scheduler_stale_rejections_total",
+            "Fenced schedule updates rejected (stale claim)",
+            self.scheduler.stale_rejected.load(Ordering::Relaxed),
         );
         out.push_str(
             "# HELP tasker_outbox_execution_duration_seconds Internal action execution duration.\n",

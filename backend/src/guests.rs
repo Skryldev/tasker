@@ -15,10 +15,10 @@
 //!   `view_project`           GET /projects/{id} (project scope)
 //!   `view_project_tasks`     GET /projects/{id}/tasks (project scope)
 //!   `view_project_board`     GET /projects/{id}/board (project scope)
-//!   `view_project_timeline`  list_tasks with `view=timeline` (project scope)
+//!   `view_project_timeline`  `list_tasks` with `view=timeline` (project scope)
 //!   `view_task`              GET /tasks/{id} base fields (project scope)
-//!   `view_task_own`          like view_task, but only assigned tasks
-//!   `view_task_dates`        due_date/deadline inside task payloads
+//!   `view_task_own`          like `view_task`, but only assigned tasks
+//!   `view_task_dates`        `due_date/deadline` inside task payloads
 //!   `view_task_comments`     GET /tasks/{id}/comments (guest-visible only)
 //!   `view_task_activity`     GET /tasks/{id}/activity
 //!   `comment_task`           POST /tasks/{id}/comments
@@ -48,11 +48,8 @@ use crate::util;
 /// Granular RBAC v2 permission set (Phase 14 WS2, ADR-0021), grouped by
 /// domain. Only `blocks`-style dependency semantics do not apply here;
 /// deny-by-default governs everything.
-pub const GUEST_PERMISSIONS_TEAM: [&str; 3] = [
-    "view_team",
-    "view_team_members",
-    "view_team_activity",
-];
+pub const GUEST_PERMISSIONS_TEAM: [&str; 3] =
+    ["view_team", "view_team_members", "view_team_activity"];
 pub const GUEST_PERMISSIONS_PROJECT: [&str; 8] = [
     "view_project_list",
     "view_project",
@@ -844,4 +841,3 @@ async fn reject_invite_request(
     conn.commit().await?;
     Ok(Json(row))
 }
-

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   ArrowRight,
   AtSign,
@@ -59,20 +60,25 @@ const EVENT_META: Record<string, { Icon: LucideIcon; color: string }> = {
 
 const FALLBACK_META = { Icon: Bell, color: "#64748b" } as const;
 
-/** Action-center time groups. */
+/** Action-center time groups (i18n keys; rendered via t() at the call site). */
 function timeGroup(ms: number): string {
   const day = new Date(ms);
   day.setHours(0, 0, 0, 0);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const diffDays = Math.round((today.getTime() - day.getTime()) / 86_400_000);
-  if (diffDays <= 0) return "Today";
-  if (diffDays === 1) return "Yesterday";
-  if (diffDays < 7) return "This Week";
-  return "Earlier";
+  if (diffDays <= 0) return "groups.today";
+  if (diffDays === 1) return "groups.yesterday";
+  if (diffDays < 7) return "groups.thisWeek";
+  return "groups.earlier";
 }
 
-const GROUP_ORDER = ["Today", "Yesterday", "This Week", "Earlier"] as const;
+const GROUP_ORDER = [
+  "groups.today",
+  "groups.yesterday",
+  "groups.thisWeek",
+  "groups.earlier",
+] as const;
 
 /** A batch: one leader notification plus the quiet followers. */
 interface Batch {
@@ -114,12 +120,12 @@ function batchNotifications(items: Notification[]): { batches: Batch[]; singles:
   return { batches, singles };
 }
 
-const TABS: { id: NotificationTab; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "unread", label: "Unread" },
-  { id: "mentions", label: "Mentions" },
-  { id: "assigned", label: "Assigned" },
-  { id: "activity", label: "Task Activity" },
+const TABS: { id: NotificationTab; labelKey: string }[] = [
+  { id: "all", labelKey: "tabs.all" },
+  { id: "unread", labelKey: "tabs.unread" },
+  { id: "mentions", labelKey: "tabs.mentions" },
+  { id: "assigned", labelKey: "tabs.assigned" },
+  { id: "activity", labelKey: "tabs.activity" },
 ];
 
 export function NotificationBellContent({
@@ -133,6 +139,7 @@ export function NotificationBellContent({
   onClose: () => void;
   unreadCount: number;
 }) {
+  const { t } = useTranslation("notifications");
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
@@ -236,12 +243,12 @@ export function NotificationBellContent({
                 <bdi>{notification.summary}</bdi>
               </span>
               {!notification.read_at ? (
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-label="unread" />
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-label={t("row.unread")} />
               ) : null}
               {extraCount > 0 ? (
                 <span
                   className="shrink-0 rounded-full bg-muted px-1.5 text-2xs font-medium text-muted-foreground"
-                  aria-label={`${extraCount} more in this burst`}
+                  aria-label={t("batch.moreAria", { count: extraCount })}
                 >
                   +{extraCount}
                 </span>
@@ -260,11 +267,11 @@ export function NotificationBellContent({
             onKeyDown={(e) => e.stopPropagation()}
           >
             <QuickAction
-              label={notification.event === "comment_mention" ? "Reply" : "Reschedule"}
+              label={notification.event === "comment_mention" ? t("actions.reply") : t("actions.reschedule")}
               title={
                 notification.event === "comment_mention"
-                  ? "Reply in the discussion"
-                  : "Reschedule the task"
+                  ? t("actions.replyTitle")
+                  : t("actions.rescheduleTitle")
               }
               onClick={() =>
                 focusTask(notification, notification.event === "comment_mention" ? "comments" : "dates")
@@ -279,15 +286,15 @@ export function NotificationBellContent({
               testId={`quick-${notification.id}`}
             />
             <QuickAction
-              label="View Task"
-              title="Open the task"
+              label={t("actions.viewTask")}
+              title={t("actions.viewTaskTitle")}
               onClick={() => openNotification(notification)}
               icon={<ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />}
               testId={`view-${notification.id}`}
             />
             <QuickAction
-              label={notification.pinned ? "Unpin" : "Pin"}
-              title={notification.pinned ? "Unpin notification" : "Pin notification"}
+              label={notification.pinned ? t("actions.unpin") : t("actions.pin")}
+              title={notification.pinned ? t("actions.unpinTitle") : t("actions.pinTitle")}
               onClick={() => togglePin.mutate({ id: notification.id, pinned: !notification.pinned })}
               icon={notification.pinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
               testId={`pin-${notification.id}`}
@@ -327,7 +334,7 @@ export function NotificationBellContent({
             }
             data-testid={`expand-batch-${batchId}`}
           >
-            Show {extraCount} more
+            {t("batch.showMore", { count: extraCount })}
           </button>
         ) : null}
       </div>
@@ -340,7 +347,7 @@ export function NotificationBellContent({
   return (
     <DropdownMenuContent align="end" className="w-[26rem] max-w-[92vw] p-0">
       <div className="flex items-center justify-between px-3 py-2">
-        <DropdownMenuLabel className="p-0">Notifications</DropdownMenuLabel>
+        <DropdownMenuLabel className="p-0">{t("bell.title")}</DropdownMenuLabel>
         <Button
           variant="ghost"
           size="sm"
@@ -348,32 +355,32 @@ export function NotificationBellContent({
           disabled={unreadCount === 0}
           data-testid="mark-all-read"
         >
-          <CheckCheck /> Mark all read
+          <CheckCheck /> {t("actions.markAllRead")}
         </Button>
       </div>
       {/* Action center tabs (ADR-0022) with live counts. */}
-      <div className="flex flex-wrap gap-1 px-3 pb-2" role="tablist" aria-label="Notification filter">
-        {TABS.map((t) => {
-          const active = t.id === tab;
+      <div className="flex flex-wrap gap-1 px-3 pb-2" role="tablist" aria-label={t("tabs.filterAria")}>
+        {TABS.map((entry) => {
+          const active = entry.id === tab;
           const tabCount =
-            t.id === "all" || t.id === "unread"
+            entry.id === "all" || entry.id === "unread"
               ? unreadCount
-              : counts.data?.[t.id]?.unread ?? 0;
+              : counts.data?.[entry.id]?.unread ?? 0;
           return (
             <Button
-              key={t.id}
+              key={entry.id}
               role="tab"
               aria-selected={active}
               variant={active ? "secondary" : "ghost"}
               size="sm"
               className="h-7 px-2 text-xs"
               onClick={() => {
-                onTabChange(t.id);
+                onTabChange(entry.id);
                 setPage(1);
               }}
-              data-testid={`notification-tab-${t.id}`}
+              data-testid={`notification-tab-${entry.id}`}
             >
-              {t.label}
+              {t(entry.labelKey)}
               {tabCount > 0 ? (
                 <span className="ms-1 rounded-full bg-primary/15 px-1.5 text-2xs font-semibold text-primary">
                   {tabCount > 99 ? "99+" : tabCount}
@@ -391,8 +398,8 @@ export function NotificationBellContent({
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search notifications…"
-          aria-label="Search notifications"
+          placeholder={t("search.placeholder")}
+          aria-label={t("search.aria")}
           className="h-8 w-full rounded-md border bg-background ps-8 pe-2 text-xs outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-primary"
           dir="auto"
           data-testid="notification-search"
@@ -408,23 +415,23 @@ export function NotificationBellContent({
           </div>
         ) : isError ? (
           <div className="p-4 text-center text-xs text-muted-foreground" role="alert">
-            Could not load notifications.{" "}
+            {t("error.loadFailed")}{" "}
             <button className="text-primary underline" onClick={() => void refetch()}>
-              Retry
+              {t("error.retry")}
             </button>
           </div>
         ) : !anyContent ? (
           <EmptyState
             icon={<Inbox className="h-6 w-6" />}
-            title={query ? "No matches" : "You're all caught up"}
-            description="Assignments, mentions, and review requests will appear here."
+            title={query ? t("empty.noMatches") : t("empty.caughtUp")}
+            description={t("empty.hint")}
           />
         ) : (
           <>
             {pinnedItems.length > 0 ? (
-              <section aria-label="Pinned">
+              <section aria-label={t("pinned.title")}>
                 <p className="sticky top-0 z-10 bg-popover/95 px-3 py-1 text-2xs font-medium uppercase tracking-wide text-muted-foreground backdrop-blur">
-                  Pinned
+                  {t("pinned.title")}
                 </p>
                 {pinnedItems
                   .filter((p) => !filtered.some((n) => n.id === p.id))
@@ -435,9 +442,9 @@ export function NotificationBellContent({
               // Re-batch within the group so bursts never span time headers.
               const { batches: gBatches, singles: gSingles } = batchNotifications(groupItems);
               return (
-                <section key={group} aria-label={group}>
+                <section key={group} aria-label={t(group)}>
                   <p className="sticky top-0 z-10 bg-popover/95 px-3 py-1 text-2xs font-medium uppercase tracking-wide text-muted-foreground backdrop-blur">
-                    {group}
+                    {t(group)}
                   </p>
                   {gBatches.map((b) =>
                     expanded.has(b.leader.id) ? (
@@ -460,7 +467,7 @@ export function NotificationBellContent({
                   onClick={() => setPage((p) => p + 1)}
                   data-testid="notifications-load-more"
                 >
-                  Load more ({totalAll - totalLoaded} remaining)
+                  {t("list.loadMore", { count: totalAll - totalLoaded })}
                 </Button>
               </div>
             ) : null}
