@@ -616,6 +616,13 @@ async fn run_pending_migrations(
         if applied.contains(*version) {
             continue;
         }
+        // Version strings share the fixed-width `NNNN_name` prefix, so a
+        // lexicographic comparison orders them exactly like the array does.
+        if let Some(limit) = upto
+            && version > &limit
+        {
+            continue;
+        }
         tracing::info!(version, driver = driver.name(), "applying migration");
         // A migration beginning with the `-- tasker:autocommit` marker runs
         // statement-by-statement WITHOUT the wrapping transaction. This is
