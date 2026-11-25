@@ -6,8 +6,8 @@ ALTER TABLE tasks DROP CHECK chk_tasks_priority;
 CREATE TABLE task_checklist_items (
     id         CHAR(36) NOT NULL,
     task_id    CHAR(36) NOT NULL,
-    title      TEXT NOT NULL,
-    is_checked TINYINT NOT NULL DEFAULT 0,
+    title      VARCHAR(200) NOT NULL,
+    is_checked SMALLINT NOT NULL DEFAULT 0,
     position   DOUBLE NOT NULL DEFAULT 0,
     created_by CHAR(36) NULL,
     created_at BIGINT NOT NULL,
@@ -21,10 +21,10 @@ CREATE INDEX idx_checklist_task ON task_checklist_items (task_id, position);
 CREATE TABLE task_attachments (
     id          CHAR(36) NOT NULL,
     task_id     CHAR(36) NOT NULL,
-    filename    TEXT NOT NULL,
-    mime_type   TEXT NOT NULL,
+    filename    VARCHAR(255) NOT NULL,
+    mime_type   VARCHAR(128) NOT NULL,
     size_bytes  BIGINT NOT NULL,
-    storage_key TEXT NOT NULL,
+    storage_key VARCHAR(512) NOT NULL,
     uploaded_by CHAR(36) NULL,
     created_at  BIGINT NOT NULL,
     deleted_at  BIGINT NULL,
@@ -35,4 +35,4 @@ CREATE TABLE task_attachments (
 CREATE INDEX idx_attachments_task ON task_attachments (task_id, deleted_at);
 
 ALTER TABLE labels ADD COLUMN icon VARCHAR(64) NULL;
-ALTER TABLE tasks ADD COLUMN deadline TEXT NULL;
+ALTER TABLE tasks ADD COLUMN deadline VARCHAR(64) NULL;

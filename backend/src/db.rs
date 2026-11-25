@@ -45,6 +45,10 @@ pub struct Database {
 
 static INSTALL_DRIVERS: Once = Once::new();
 
+/// In-process gate for `SQLite` migrators (see `migrate_upto_impl`).
+static SQLITE_MIGRATE_LOCK: std::sync::OnceLock<tokio::sync::Mutex<()>> =
+    std::sync::OnceLock::new();
+
 impl Database {
     /// Create the connection pool for the configured database URL.
     pub async fn connect(config: &Config) -> Result<Self, AppError> {
@@ -157,6 +161,23 @@ impl Database {
     }
 
     async fn migrate_upto_impl(&self, upto: Option<&str>) -> Result<(), AppError> {
+        // SQLite has no server-side advisory lock, and statement-level write
+        // serialization does not stop two migrators from interleaving BETWEEN
+        // statements (both would read the same `schema_migrations` set and
+        // collide mid-rebuild, e.g. on 0005's `tasks_new`). Serialize
+        // migrators within this process; cross-process concurrent startup on
+        // one SQLite file is not a supported topology.
+        let _sqlite_guard = if self.driver == Driver::Sqlite {
+            Some(
+                SQLITE_MIGRATE_LOCK
+                    .get_or_init(|| tokio::sync::Mutex::new(()))
+                    .lock()
+                    .await,
+            )
+        } else {
+            None
+        };
+
         let mut conn = self.pool.acquire().await.map_err(|e| {
             AppError::internal(format!("cannot acquire connection for migrations: {e}"))
         })?;
@@ -188,8 +209,11 @@ impl MigrationLock {
                 acquire_sql: Some("SELECT GET_LOCK('tasker_migration', 60)"),
                 release_sql: Some("SELECT RELEASE_LOCK('tasker_migration')"),
             },
-            // SQLite serializes writers itself; the busy timeout set on the
-            // connect URL makes concurrent startups wait instead of failing.
+            // SQLite: migrators are serialized in-process by
+            // `SQLITE_MIGRATE_LOCK` (statement-level write locking alone does
+            // not prevent two migrators from interleaving between statements
+            // and colliding mid-rebuild). Cross-process concurrent startup on
+            // one SQLite file is not a supported topology.
             Driver::Sqlite => Self {
                 acquire_sql: None,
                 release_sql: None,
@@ -307,6 +331,10 @@ const POSTGRES_MIGRATIONS: &[(&str, &str)] = &[
         "0026_automation_schedules",
         include_str!("../migrations/postgres/0026_automation_schedules.sql"),
     ),
+    (
+        "0027_outbox_execution_index",
+        include_str!("../migrations/postgres/0027_outbox_execution_index.sql"),
+    ),
 ];
 const MYSQL_MIGRATIONS: &[(&str, &str)] = &[
     (
@@ -405,6 +433,10 @@ const MYSQL_MIGRATIONS: &[(&str, &str)] = &[
         "0026_automation_schedules",
         include_str!("../migrations/mysql/0026_automation_schedules.sql"),
     ),
+    (
+        "0027_outbox_execution_index",
+        include_str!("../migrations/mysql/0027_outbox_execution_index.sql"),
+    ),
 ];
 const SQLITE_MIGRATIONS: &[(&str, &str)] = &[
     (
@@ -498,6 +530,10 @@ const SQLITE_MIGRATIONS: &[(&str, &str)] = &[
     (
         "0026_automation_schedules",
         include_str!("../migrations/sqlite/0026_automation_schedules.sql"),
+    ),
+    (
+        "0027_outbox_execution_index",
+        include_str!("../migrations/sqlite/0027_outbox_execution_index.sql"),
     ),
 ];
 
@@ -1076,7 +1112,7 @@ mod tests {
         .await
         .unwrap();
         let migrations = migrations_for(Driver::Sqlite);
-        assert_eq!(migrations.len(), 23, "expected migrations 0001..0026");
+        assert_eq!(migrations.len(), 24, "expected migrations 0001..0027");
         // Build the PRE-0005 schema: 0001..0004 only.
         for (version, sql) in &migrations[..4] {
             for statement in split_statements(sql) {

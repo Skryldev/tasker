@@ -2405,6 +2405,7 @@ paths:
               - git_branch_created
               - git_branch_deleted
               - git_release_published
+              - schedule
         - name: enabled
           in: query
           schema:
@@ -6800,6 +6801,7 @@ components:
             - git_branch_created
             - git_branch_deleted
             - git_release_published
+            - schedule
         enabled:
           type: boolean
         current_version:
@@ -6853,6 +6855,7 @@ components:
             - git_branch_created
             - git_branch_deleted
             - git_release_published
+            - schedule
         condition:
           description: Typed condition DSL tree (strictly validated; unknown fields rejected).
           type: object
@@ -6893,6 +6896,7 @@ components:
             - git_branch_created
             - git_branch_deleted
             - git_release_published
+            - schedule
         condition:
           type: object
         actions:
@@ -6932,6 +6936,7 @@ components:
             - git_branch_created
             - git_branch_deleted
             - git_release_published
+            - schedule
         condition:
           type: object
         actions:
@@ -7015,6 +7020,7 @@ components:
             - git_branch_created
             - git_branch_deleted
             - git_release_published
+            - schedule
         event_origin:
           type: string
           enum:
@@ -7041,6 +7047,7 @@ components:
             - git_branch_created
             - git_branch_deleted
             - git_release_published
+            - schedule
         condition_result:
           type: string
           enum:
@@ -8128,6 +8135,19 @@ components:
               type: "integer"
             failed:
               type: "integer"
+        scheduler:
+          type: "object"
+          properties:
+            active:
+              type: "integer"
+            paused:
+              type: "integer"
+            due_now:
+              type: "integer"
+            next_fire_at:
+              type:
+                - "integer"
+                - "null"
         intents:
           type: "object"
           description: "Outbox status counts (all time)."

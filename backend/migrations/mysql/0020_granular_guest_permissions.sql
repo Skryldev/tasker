@@ -2,7 +2,11 @@
 -- notification action center (WS5, ADR-0022) + guest invitations.
 -- See the SQLite variants for the model narratives and migration mapping.
 
--- WS2: granular permissions (widened enum).
+-- WS2: granular permissions (widened enum). MySQL constraint and unique-key
+-- names are SCHEMA-scoped: the renamed *_old table keeps holding
+-- fk_guest_permissions_guest / uq_guest_permissions until the DROP TABLE at
+-- the end of this migration, so the rebuilt table's identifiers must differ
+-- (fk_guest_permissions2_guest / uq_guest_permissions_granular).
 ALTER TABLE team_guest_permissions RENAME TO team_guest_permissions_old;
 CREATE TABLE team_guest_permissions (
     id            CHAR(36) PRIMARY KEY,
@@ -10,11 +14,11 @@ CREATE TABLE team_guest_permissions (
     permission    VARCHAR(32) NOT NULL,
     scope_type    VARCHAR(16) NOT NULL,
     scope_id      CHAR(36) NULL,
-    metadata_json TEXT NULL,
+    metadata_json VARCHAR(2000) NULL,
     granted_by    CHAR(36) NULL,
     created_at    BIGINT NOT NULL,
-    UNIQUE KEY uq_guest_permissions (guest_id, permission, scope_type, scope_id),
-    CONSTRAINT fk_guest_permissions_guest FOREIGN KEY (guest_id) REFERENCES team_guests (id) ON DELETE CASCADE,
+    UNIQUE KEY uq_guest_permissions_granular (guest_id, permission, scope_type, scope_id),
+    CONSTRAINT fk_guest_permissions2_guest FOREIGN KEY (guest_id) REFERENCES team_guests (id) ON DELETE CASCADE,
     CONSTRAINT chk_guest_permission CHECK (permission IN (
         'view_team', 'view_team_members', 'view_team_activity',
         'view_project_list', 'view_project', 'view_project_tasks',

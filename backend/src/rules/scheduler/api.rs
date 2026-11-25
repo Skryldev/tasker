@@ -6,7 +6,7 @@
 //! The rule's team scope resolves membership; outsiders/guests 404.
 
 use axum::extract::{Path, Query, State};
-use axum::routing::{delete, get, post};
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::Deserialize;
 use serde_json::Value;

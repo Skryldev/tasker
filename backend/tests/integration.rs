@@ -5392,7 +5392,7 @@ async fn rules_internal_actions_ledger_failure_atomicity() {
             let mut conn = db.conn();
             let trigger_name = format!("p8_fail_ledger_{suffix}");
             conn.execute(
-                "CREATE TABLE IF NOT EXISTS p8_fail_ledger (task_id TEXT PRIMARY KEY)",
+                "CREATE TABLE IF NOT EXISTS p8_fail_ledger (task_id VARCHAR(64) PRIMARY KEY)",
                 tasker::db::Args::new(),
             )
             .await
@@ -5422,9 +5422,16 @@ async fn rules_internal_actions_ledger_failure_atomicity() {
                      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'ledger injection'; END IF; END"
                 ),
             };
-            conn.execute(&create, tasker::db::Args::new())
-                .await
-                .unwrap();
+            // MySQL cannot CREATE TRIGGER over the prepared-statement
+            // protocol (error 1295): route DDL through the text protocol.
+            if engine == "mysql" {
+                let mut raw = db.pool().acquire().await.unwrap();
+                sqlx::raw_sql(&create).execute(&mut *raw).await.unwrap();
+            } else {
+                conn.execute(&create, tasker::db::Args::new())
+                    .await
+                    .unwrap();
+            }
             if engine == "postgres" {
                 conn.execute(
                     &format!(
@@ -5599,7 +5606,7 @@ async fn rules_capture_insert_failure_atomicity() {
                     ),
                 };
                 conn.execute(
-                    "CREATE TABLE IF NOT EXISTS p8_fail_targets (task_id TEXT PRIMARY KEY)",
+                    "CREATE TABLE IF NOT EXISTS p8_fail_targets (task_id VARCHAR(64) PRIMARY KEY)",
                     tasker::db::Args::new(),
                 )
                 .await
@@ -5609,9 +5616,19 @@ async fn rules_capture_insert_failure_atomicity() {
                 conn.execute("INSERT INTO p8_fail_targets (task_id) VALUES (?)", args)
                     .await
                     .unwrap();
-                conn.execute(&create, tasker::db::Args::new())
-                    .await
-                    .unwrap_or_else(|e| panic!("[{engine}] create trigger: {e}"));
+                // MySQL cannot CREATE TRIGGER over the prepared-statement
+                // protocol (error 1295): route DDL through the text protocol.
+                if engine == "mysql" {
+                    let mut raw = db.pool().acquire().await.unwrap();
+                    sqlx::raw_sql(&create)
+                        .execute(&mut *raw)
+                        .await
+                        .unwrap_or_else(|e| panic!("[{engine}] create trigger: {e}"));
+                } else {
+                    conn.execute(&create, tasker::db::Args::new())
+                        .await
+                        .unwrap_or_else(|e| panic!("[{engine}] create trigger: {e}"));
+                }
                 if engine == "postgres" {
                     conn.execute(
                         &format!(
@@ -5728,6 +5745,14 @@ async fn rules_capture_insert_failure_atomicity() {
                     )
                     .await
                     .unwrap();
+                } else if engine == "mysql" {
+                    // DROP TRIGGER is also unsupported in the MySQL prepared
+                    // protocol — text protocol via raw_sql.
+                    let mut raw = db.pool().acquire().await.unwrap();
+                    sqlx::raw_sql(&format!("DROP TRIGGER {trigger_name}"))
+                        .execute(&mut *raw)
+                        .await
+                        .unwrap();
                 } else {
                     conn.execute(
                         &format!("DROP TRIGGER {trigger_name}"),
@@ -7948,6 +7973,7 @@ async fn rules_management_api_matrix() {
     }
 }
 
+#[tokio::test]
 async fn rules_capture_atomicity_on_failure() {
     for (engine, url, _admin_url, _db_name) in common_db::test_db_urls().await {
         let app = spawn_app(&url).await;

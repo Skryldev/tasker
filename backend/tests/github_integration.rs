@@ -202,8 +202,6 @@ struct Fixture {
     integration_id: String,
     team_id: String,
     owner_cookie: String,
-    owner_id: String,
-    project_id: String,
     task_id: String,
 }
 
@@ -279,8 +277,6 @@ async fn seed_fixture(app: &TestApp, suffix: &str) -> Fixture {
         integration_id,
         team_id,
         owner_cookie,
-        owner_id,
-        project_id,
         task_id,
     }
 }

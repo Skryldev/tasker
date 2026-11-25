@@ -84,13 +84,17 @@ pub async fn provision_credential(
     now: i64,
 ) -> Result<i64, AppError> {
     let secret_encrypted = seal(key, plaintext)?;
+    // Bind count MUST equal the placeholder count: the statement ends with a
+    // literal NULL for `revoked_at` (an active credential), so there are six
+    // placeholders. A seventh bind here goes unnoticed on PostgreSQL/SQLite
+    // but shifts the MySQL binary-protocol parameter layout and fails the
+    // insert with a bogus "Data too long" on a CHAR(36) column.
     let mut args = Args::new();
     args.s(util::new_id())
         .s(integration_id)
         .s(&secret_encrypted)
         .i(1i64)
         .s(actor_id)
-        .i(now)
         .i(now);
     conn.execute(
         "INSERT INTO integration_credentials (id, integration_id, secret_encrypted, \

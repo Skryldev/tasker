@@ -50,9 +50,11 @@ services:
       retries: 60
       start_period: 15s
     command:
-      # Tests exercise live behavior: default 8.4 settings plus a bounded
-      # general log is NOT enabled; only innodb defaults are left stock.
-      # (mysql_native_password's --default-authentication-plugin flag was
-      # removed in 8.4 and must NOT be passed here.)
+      # Enlarged table_definition_cache: parallel test suites create hundreds
+      # of short-lived databases/tables; the default (400) thrashes the cache
+      # and surfaces as spurious "Prepared statement needs to be re-prepared"
+      # (1615) errors unrelated to the code under test.
+      - --table_definition_cache=4096
+      - --table_open_cache=4096
     tmpfs:
       - /var/lib/mysql

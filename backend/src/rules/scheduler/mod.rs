@@ -75,8 +75,10 @@ pub async fn run_once(
 /// fire loses nothing (the occurrence identity guards duplication).
 async fn recover_expired_leases(db: &Database, now: i64) -> Result<u64, AppError> {
     let mut conn = db.conn();
+    // Two placeholders (updated_at SET + the expiry predicate) require two
+    // binds: a missing bind is a malformed packet on MySQL's binary protocol.
     let mut args = Args::new();
-    args.i(now);
+    args.i(now).i(now);
     let affected = conn
         .execute(
             "UPDATE automation_schedules SET claim_token = NULL, worker_id = NULL, \
@@ -154,7 +156,8 @@ async fn process_schedule(
     let schedule = conn
         .fetch_optional(
             "SELECT s.rule_id, s.team_id, s.definition, s.timezone, s.next_due_at, s.state, \
-                    r.current_version, r.enabled, r.archived_at, r.condition_json, r.actions_json \
+                    r.current_version, CASE WHEN r.enabled THEN 1 ELSE 0 END AS enabled, \
+                    r.archived_at, r.condition_json, r.actions_json \
              FROM automation_schedules s \
              JOIN rules r ON r.id = s.rule_id \
              WHERE s.id = ? AND s.claim_token = ? AND s.lease_expires_at IS NOT NULL",
@@ -413,14 +416,17 @@ async fn fire_occurrence(
     let matched = condition.evaluate(&eval_ctx);
     if !matched {
         // Honest record: the schedule fired, the condition declined.
+        // Bind count MUST equal the placeholder count: trigger_type and
+        // condition_result are SQL literals here ('schedule'/'not_matched'
+        // in the VALUES list), so they take NO bind. Extra binds are
+        // tolerated by the PostgreSQL/SQLite drivers but shift the MySQL
+        // binary-protocol parameter layout and fail the statement.
         let mut args = Args::new();
         args.s(&crate::util::new_id())
             .s(rule_id)
             .i(rule_version)
             .s(&event_id)
             .s(team_id)
-            .s("schedule")
-            .s("not_matched")
             .opt_s(None::<String>)
             .i(now)
             .opt_i(None::<i64>);
@@ -445,6 +451,8 @@ async fn fire_occurrence(
     }
 
     // Execution record (matched) pinned to the exact version.
+    // Bind count MUST equal the placeholder count (trigger_type and
+    // condition_result are SQL literals in the VALUES list — see above).
     let execution_id = crate::util::new_id();
     let mut args = Args::new();
     args.s(&execution_id)
@@ -452,8 +460,6 @@ async fn fire_occurrence(
         .i(rule_version)
         .s(&event_id)
         .s(team_id)
-        .s("schedule")
-        .s("matched")
         .s(planned_summary)
         .i(now);
     conn.execute(

@@ -22,7 +22,7 @@ CREATE TABLE integrations (
     provider    VARCHAR(16) NOT NULL,
     name        VARCHAR(120) NOT NULL,
     description VARCHAR(500) NULL,
-    enabled     BOOLEAN NOT NULL DEFAULT FALSE,
+    enabled     SMALLINT NOT NULL DEFAULT 0,
     created_by  CHAR(36) NOT NULL,
     created_at  BIGINT NOT NULL,
     updated_at  BIGINT NOT NULL,
@@ -104,7 +104,10 @@ CREATE TABLE webhook_deliveries (
     status              VARCHAR(16) NOT NULL DEFAULT 'pending',
     attempts            BIGINT NOT NULL DEFAULT 0,
     next_attempt_at     BIGINT NOT NULL,
-    claim_token         CHAR(36) NULL,
+    -- VARCHAR(64): claim tokens are 43-char base64url (security::token::generate
+    -- = 32 random bytes); PG/SQLite TEXT hid the width, MySQL strict mode
+    -- rejects the insert, so the worker claim UPDATE must fit.
+    claim_token         VARCHAR(64) NULL,
     worker_id           VARCHAR(64) NULL,
     claimed_at          BIGINT NULL,
     lease_expires_at    BIGINT NULL,

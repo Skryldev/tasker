@@ -49,18 +49,89 @@ npm run build
 scripts/e2e.sh
 ```
 
-## Engine matrix verification (Phase 1 results)
+## Engine matrix verification (local Docker)
 
-The integration suite runs the identical security matrix against:
+The supported server engines are validated against real containers — never
+SQLite or MariaDB substitutes, and not only whatever version happens to be
+installed locally:
 
-- **SQLite** — bundled driver, temp-file database (default).
-- **PostgreSQL 18** — `TASKER_TEST_PG_URL` (tested against a local 18 instance).
-- **MySQL protocol** — `TASKER_TEST_MYSQL_URL` (tested against MariaDB
-  11.4.5; MySQL 8.x compatibility is covered by the portable SQL subset and
-  the dedicated migration dialect — see docs/database-support.md caveats).
+| Engine | Required image | Published loopback port |
+| --- | --- | --- |
+| PostgreSQL | `postgres:17` | 55432 |
+| MySQL | `mysql:8.4` | 53306 |
+| SQLite | bundled sqlx driver | — (temp file per test) |
 
-All three passed the full matrix, plus the 37-check API smoke suite on each
-engine (see the implementation report for the recorded runs).
+### One-command validation
+
+```bash
+scripts/test-cross-db.sh
+```
+
+This is the authoritative full-matrix gate. It runs, in order: the migration
+integrity suite (`backend/tests/migrations.rs` — fresh install, upgrade paths
+from pre-integration and immediately-preceding schemas, idempotent re-run,
+transactional rollback property, concurrent migrator serialization, embedded
+list vs. disk parity), the full HTTP integration matrix, the integration API,
+taskless automation, webhook, GitHub/GitLab integration, and development
+analytics suites — each against PostgreSQL 17, MySQL 8.4, and SQLite — then
+`cargo fmt --check`, `cargo clippy --all-targets --all-features -- -D
+warnings`, OpenAPI contract consistency (regenerating `openapi.json` from
+`openapi.yaml` and `schema.d.ts` from `openapi.json` and diffing against the
+committed artifacts), and the frontend typecheck, Vitest, and production
+build gates.
+
+Requirements: Docker Engine with Compose v2 (`docker compose`), roughly
+4 GB free disk for images and build caches, and no other service bound to
+the two loopback ports above (override with `TASKER_TEST_PORT_PG` /
+`TASKER_TEST_PORT_MYSQL`).
+
+### Focused modes
+
+```bash
+scripts/test-cross-db.sh --only pg         # one database: pg | mysql | sqlite
+scripts/test-cross-db.sh --only migrations # migration suite on all engines
+scripts/test-cross-db.sh --only checks     # fmt + clippy + OpenAPI gates
+scripts/test-cross-db.sh --only frontend   # typecheck + vitest + build
+scripts/test-cross-db.sh --keep-containers # leave the DB containers up for debugging
+```
+
+The runner returns a non-zero exit code when any mandatory gate fails. Full
+output of every suite is preserved under `${TMPDIR:-/tmp}/tasker-test-logs/<suite>.log`;
+the tail of a failing suite is echoed to the console. Cleanup removes only
+the `tasker-test` compose project (containers + volumes) — never unrelated
+Docker resources. The repository is mounted read-only into the build
+containers; build caches live in `${TMPDIR:-/tmp}/tasker-build`.
+
+### How the engines are provisioned
+
+`docker-compose.test.yml` starts `postgres:17` and `mysql:8.4` with
+health checks on loopback-only ports. Tests never use the published
+databases directly: `backend/tests/common_db.rs` connects with the
+`TASKER_TEST_PG_URL` / `TASKER_TEST_MYSQL_URL` admin URLs and creates a
+uniquely named database per test invocation, so suites are isolated by
+construction and parallel runs cannot collide. `Database::migrate()` applies
+the full embedded migration history per dialect (tracked in
+`schema_migrations`); see `docs/database-support.md` for the portable-SQL
+constraints that make one codebase serve all three engines.
+
+### Migration verification
+
+`backend/tests/migrations.rs` runs against every configured engine:
+
+- **Fresh install**: full history applies cleanly; `schema_migrations`
+  records exactly the embedded version list; core/artifact/automation tables
+  and representative indexes exist; BIGINT epoch and artifact `number`
+  round-trips are exact; app router initializes on the migrated schema; a
+  re-run of `migrate()` is a verified no-op.
+- **Upgrades**: the schema is built at `0022` (pre-integration-expansion) and
+  at `0024` (immediately preceding) with fixture data, then the full runner
+  finishes the remaining migrations on the populated database — data
+  preservation and new-object presence are asserted.
+- **Failure semantics**: DDL inside a rolled-back transaction leaves nothing
+  behind (the property every non-`tasker:autocommit` migration relies on);
+  concurrent `migrate()` calls serialize through the driver-appropriate lock.
+- **Parity**: the embedded per-driver lists must match `migrations/<driver>/`
+  on disk exactly, byte for byte.
 
 ## CI
 

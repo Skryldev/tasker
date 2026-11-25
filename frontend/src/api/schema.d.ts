@@ -3413,7 +3413,7 @@ export interface paths {
                 query?: {
                     page?: components["parameters"]["Page"];
                     page_size?: components["parameters"]["PageSize"];
-                    trigger_type?: "task_status_changed" | "task_priority_changed" | "task_assigned" | "git_push" | "git_pull_request_opened" | "git_pull_request_merged" | "git_pull_request_closed" | "git_branch_created" | "git_branch_deleted" | "git_release_published";
+                    trigger_type?: "task_status_changed" | "task_priority_changed" | "task_assigned" | "git_push" | "git_pull_request_opened" | "git_pull_request_merged" | "git_pull_request_closed" | "git_branch_created" | "git_branch_deleted" | "git_release_published" | "schedule";
                     enabled?: boolean;
                 };
                 header?: never;
@@ -7825,6 +7825,12 @@ export interface components {
                 completed?: number;
                 failed?: number;
             };
+            scheduler?: {
+                active?: number;
+                paused?: number;
+                due_now?: number;
+                next_fire_at?: number | null;
+            };
             /** @description Outbox status counts (all time). */
             intents: {
                 [key: string]: number;
@@ -7843,12 +7849,6 @@ export interface components {
                 total?: number;
                 failed?: number;
             }[];
-            scheduler?: {
-                active?: number;
-                paused?: number;
-                due_now?: number;
-                next_fire_at?: number | null;
-            };
         };
         AutomationExecution: {
             /** Format: uuid */

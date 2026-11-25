@@ -8,7 +8,7 @@ CREATE TABLE users (
     email         VARCHAR(255) NOT NULL UNIQUE,
     display_name  VARCHAR(120) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
-    is_active     BOOLEAN NOT NULL DEFAULT TRUE,
+    is_active     SMALLINT NOT NULL DEFAULT 1,
     created_at    BIGINT NOT NULL,
     updated_at    BIGINT NOT NULL
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;

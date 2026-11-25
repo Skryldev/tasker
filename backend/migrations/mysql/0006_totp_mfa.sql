@@ -5,8 +5,8 @@
 CREATE TABLE user_mfa (
     id                     CHAR(36) NOT NULL,
     user_id                CHAR(36) NOT NULL,
-    totp_secret_encrypted  TEXT NOT NULL,
-    recovery_codes_hashed  TEXT NOT NULL,
+    totp_secret_encrypted  VARCHAR(512) NOT NULL,
+    recovery_codes_hashed  VARCHAR(2000) NOT NULL,
     enabled_at             BIGINT NULL,
     last_used_at           BIGINT NULL,
     last_used_step         BIGINT NULL,

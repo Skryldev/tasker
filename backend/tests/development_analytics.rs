@@ -15,7 +15,6 @@ use tasker::config::{Config, Environment, PoolConfig};
 use tasker::db::Database;
 use tasker::http::build_router;
 use tasker::integrations::Provider;
-use tasker::integrations::analytics::{ci_rate, median_of};
 use tasker::integrations::production_registry;
 use tasker::integrations::store;
 use tasker::security::password;

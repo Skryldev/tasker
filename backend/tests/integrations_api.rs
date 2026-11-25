@@ -199,7 +199,6 @@ struct Fixture {
     team_id: String,
     other_team_project: String,
     project_id: String,
-    owner_id: String,
 }
 
 async fn seed_team(app: &TestApp, suffix: &str) -> Fixture {
@@ -208,7 +207,7 @@ async fn seed_team(app: &TestApp, suffix: &str) -> Fixture {
     let member_email = format!("intapi-m-{suffix}@test.local");
     let guest_email = format!("intapi-g-{suffix}@test.local");
     let outsider_email = format!("intapi-x-{suffix}@test.local");
-    let owner_id = seed_user(&app.db, &owner_email, "Owner").await;
+    seed_user(&app.db, &owner_email, "Owner").await;
     seed_user(&app.db, &admin_email, "Admin").await;
     seed_user(&app.db, &member_email, "Member").await;
     seed_user(&app.db, &guest_email, "Guest").await;
@@ -287,7 +286,6 @@ async fn seed_team(app: &TestApp, suffix: &str) -> Fixture {
         team_id,
         other_team_project,
         project_id,
-        owner_id,
     }
 }
 

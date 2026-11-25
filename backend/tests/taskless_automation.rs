@@ -1253,7 +1253,7 @@ async fn automation_operations_matrix() {
         assert_eq!(code, StatusCode::OK, "[{engine}] manager reads operations");
 
         // ---- Cross-team isolation: a second team's owner is an outsider.
-        let fx2 = seed_fixture(&app, &format!("{suffix}-b")).await;
+        let _fx2 = seed_fixture(&app, &format!("{suffix}-b")).await;
         let owner2_session = login_as(
             &app.app,
             &format!("tl-{suffix}-b@test.local"),
@@ -2111,7 +2111,7 @@ async fn scheduler_matrix() {
             &Arc::new(tokio::sync::Semaphore::new(1)),
         )
         .await;
-        let (skip_state, skip_reason) = {
+        let (_skip_state, skip_reason) = {
             let mut conn = app.db.conn();
             let mut args = tasker::db::Args::new();
             args.s(&rule2_id);
@@ -2130,7 +2130,7 @@ async fn scheduler_matrix() {
             )
         };
         assert_eq!(skip_reason.as_deref(), Some("missed_window"));
-        let next_due = {
+        let _next_due = {
             let mut conn = app.db.conn();
             let mut args = tasker::db::Args::new();
             args.s(&rule2_id);

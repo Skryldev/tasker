@@ -6,7 +6,7 @@ CREATE TABLE task_dependencies_new (
     from_task_id  CHAR(36) NOT NULL,
     to_task_id    CHAR(36) NOT NULL,
     type          VARCHAR(16) NOT NULL DEFAULT 'blocks',
-    auto_schedule TINYINT NOT NULL DEFAULT 0,
+    auto_schedule SMALLINT NOT NULL DEFAULT 0,
     created_by    CHAR(36) NULL,
     created_at    BIGINT NOT NULL,
     UNIQUE KEY uq_dep (from_task_id, to_task_id, type),

@@ -3723,7 +3723,8 @@
                 "git_pull_request_closed",
                 "git_branch_created",
                 "git_branch_deleted",
-                "git_release_published"
+                "git_release_published",
+                "schedule"
               ]
             }
           },
@@ -6880,16 +6881,6 @@
               }
             }
           },
-          "422": {
-            "description": "Invalid filter values.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
           "403": {
             "description": "Member.",
             "content": {
@@ -6902,6 +6893,16 @@
           },
           "404": {
             "description": "No membership.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid filter values.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -12243,6 +12244,26 @@
               }
             }
           },
+          "scheduler": {
+            "type": "object",
+            "properties": {
+              "active": {
+                "type": "integer"
+              },
+              "paused": {
+                "type": "integer"
+              },
+              "due_now": {
+                "type": "integer"
+              },
+              "next_fire_at": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            }
+          },
           "intents": {
             "type": "object",
             "description": "Outbox status counts (all time).",
@@ -12284,26 +12305,6 @@
                 "failed": {
                   "type": "integer"
                 }
-              }
-            }
-          },
-          "scheduler": {
-            "type": "object",
-            "properties": {
-              "active": {
-                "type": "integer"
-              },
-              "paused": {
-                "type": "integer"
-              },
-              "due_now": {
-                "type": "integer"
-              },
-              "next_fire_at": {
-                "type": [
-                  "integer",
-                  "null"
-                ]
               }
             }
           }

@@ -25,9 +25,8 @@
 
 use serde::Deserialize;
 use time::OffsetDateTime;
-use time_tz::{Offset, OffsetDateTimeExt, OffsetResult, PrimitiveDateTimeExt, TimeZone};
+use time_tz::{OffsetDateTimeExt, OffsetResult, PrimitiveDateTimeExt};
 
-const DAY_MS: i64 = 86_400_000;
 const TIME_MAX_CHARS: usize = 5;
 
 /// A validated recurrence definition. Constructed only through

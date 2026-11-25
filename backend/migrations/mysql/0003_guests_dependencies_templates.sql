@@ -56,7 +56,7 @@ CREATE TABLE task_template_labels (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
 ALTER TABLE comments
-    ADD COLUMN guest_visible BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN guest_visible SMALLINT NOT NULL DEFAULT 0,
     ADD CONSTRAINT chk_comments_guest CHECK (guest_visible IN (TRUE, FALSE));
 
 CREATE INDEX idx_comments_task_guest ON comments (task_id, guest_visible);

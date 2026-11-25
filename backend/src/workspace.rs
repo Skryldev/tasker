@@ -1269,12 +1269,15 @@ async fn capacity(
         .s(&window_end)
         .s(&team_id)
         .s(&team_id);
+    // Conditional counts use COUNT(CASE WHEN ... THEN 1 END), not
+    // SUM(...): MySQL SUM always returns DECIMAL, which the sqlx Any
+    // driver cannot decode; COUNT is BIGINT on every supported engine.
     let rows = conn
         .fetch_all(
             "SELECT u.id AS user_id, u.display_name, u.capacity_limit, \
                     COUNT(t.id) AS open_tasks, \
-                    COALESCE(SUM(CASE WHEN t.due_date IS NOT NULL AND t.due_date < ? THEN 1 ELSE 0 END), 0) AS overdue_tasks, \
-                    COALESCE(SUM(CASE WHEN t.due_date IS NOT NULL AND t.due_date >= ? AND t.due_date < ? THEN 1 ELSE 0 END), 0) AS due_soon \
+                    COUNT(CASE WHEN t.due_date IS NOT NULL AND t.due_date < ? THEN 1 END) AS overdue_tasks, \
+                    COUNT(CASE WHEN t.due_date IS NOT NULL AND t.due_date >= ? AND t.due_date < ? THEN 1 END) AS due_soon \
              FROM team_members tm \
              JOIN users u ON u.id = tm.user_id \
              LEFT JOIN tasks t ON t.assignee_id = u.id AND t.team_id = ? \

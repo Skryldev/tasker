@@ -215,13 +215,16 @@ async fn team_overview(
     }
 
     // Daily series within the window: portable integer day bucketing on the
-    // epoch-ms column (UTC day boundaries, all engines).
+    // epoch-ms column (UTC day boundaries, all engines). Bucket by
+    // subtraction/modulo, NOT integer division: MySQL `/` on two integers
+    // yields DECIMAL (undecodable through the sqlx Any driver), while `%` on
+    // integers is integer-typed on PostgreSQL, MySQL, and SQLite alike.
     let series_rows = conn
         .fetch_all(
-            "SELECT (created_at / 86400000) AS day, COUNT(*) AS n, \
-                    SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) AS failed \
+            "SELECT (created_at - (created_at % 86400000)) AS day_bucket, COUNT(*) AS n, \
+                    COUNT(CASE WHEN status = 'failed' THEN 1 END) AS failed \
              FROM rule_executions WHERE team_id = ? AND created_at >= ? \
-             GROUP BY day ORDER BY day",
+             GROUP BY day_bucket ORDER BY day_bucket",
             {
                 let mut a = Args::new();
                 a.s(&team_id).i(window_start);
@@ -231,7 +234,7 @@ async fn team_overview(
         .await?;
     let mut series = Vec::with_capacity(series_rows.len());
     for row in &series_rows {
-        let day = row.try_get::<i64, _>("day")?;
+        let day = row.try_get::<i64, _>("day_bucket")? / DAY_MS;
         series.push(serde_json::json!({
             "date": day_bucket_to_iso(day),
             "total": row.try_get::<i64, _>("n")?,

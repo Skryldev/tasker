@@ -1,13 +1,18 @@
 -- Phase 8C (Workstream 2): development artifacts — see
 -- migrations/sqlite/0025_github_artifacts.sql for the rationale. Column
 -- sizing follows the utf8mb4 InnoDB row-limit conventions (VARCHAR widths
--- bounded; epoch columns BIGINT; integer booleans 0/1).
+-- bounded; epoch columns BIGINT). Boolean flags are SMALLINT 0/1: the sqlx
+-- Any driver cannot decode MySQL's TINY/BOOLEAN wire type AT ALL (verified
+-- empirically against MySQL 8.4 — both aliases report ColumnType::Tiny and
+-- sqlx-mysql 0.8's Any mapping supports only Short/Long/LongLong), so every
+-- boolean-shaped column in the MySQL dialect is SMALLINT, which decodes as
+-- i64 without casts.
 
 ALTER TABLE integration_repositories
     ADD COLUMN owner VARCHAR(255) NULL,
     ADD COLUMN default_branch VARCHAR(255) NULL,
     ADD COLUMN visibility VARCHAR(16) NULL,
-    ADD COLUMN is_archived TINYINT NOT NULL DEFAULT 0,
+    ADD COLUMN is_archived SMALLINT NOT NULL DEFAULT 0,
     ADD COLUMN synced_at BIGINT NULL,
     ADD COLUMN sync_status VARCHAR(32) NULL,
     ADD COLUMN last_sync_error VARCHAR(500) NULL;
@@ -31,8 +36,8 @@ CREATE TABLE integration_pull_requests (
     source_branch   VARCHAR(255) NULL,
     target_branch   VARCHAR(255) NULL,
     state           VARCHAR(16) NOT NULL,
-    is_merged       TINYINT NOT NULL DEFAULT 0,
-    is_draft        TINYINT NOT NULL DEFAULT 0,
+    is_merged       SMALLINT NOT NULL DEFAULT 0,
+    is_draft        SMALLINT NOT NULL DEFAULT 0,
     head_sha        VARCHAR(64) NULL,
     base_sha        VARCHAR(64) NULL,
     html_url        VARCHAR(500) NULL,
@@ -97,8 +102,8 @@ CREATE TABLE integration_releases (
     external_release_id VARCHAR(64) NOT NULL,
     tag_name        VARCHAR(255) NULL,
     name            VARCHAR(255) NULL,
-    is_prerelease   TINYINT NOT NULL DEFAULT 0,
-    is_draft        TINYINT NOT NULL DEFAULT 0,
+    is_prerelease   SMALLINT NOT NULL DEFAULT 0,
+    is_draft        SMALLINT NOT NULL DEFAULT 0,
     author_login    VARCHAR(255) NULL,
     html_url        VARCHAR(500) NULL,
     published_at_provider BIGINT NULL,

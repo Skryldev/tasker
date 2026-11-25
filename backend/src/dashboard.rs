@@ -262,8 +262,11 @@ async fn dashboard(
     };
 
     // Capacity utilization: team average from the capacity endpoint logic.
+    // Two placeholders (the subquery's team_id and the outer team_id) —
+    // extra binds are tolerated by PostgreSQL/SQLite but corrupt the MySQL
+    // binary-protocol parameter layout (error 1835).
     let mut args = Args::new();
-    args.s(&team_id).s(&today).s(&today).s(&today).s(&team_id);
+    args.s(&team_id).s(&team_id);
     let cap_row = conn
         .fetch_optional(
             "SELECT SUM(CAST(open_count AS DOUBLE PRECISION)) AS total_open, \
