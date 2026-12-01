@@ -530,7 +530,7 @@ function RouteFallback() {
 function AppShellInner() {
   const { t } = useTranslation();
   return (
-    <div className="flex h-screen flex-col">
+    <div className="flex h-screen flex-col overflow-hidden">
       {/* Skip link: first focusable element, visible only when focused. */}
       <a
         href="#main-content"
@@ -545,7 +545,7 @@ function AppShellInner() {
         </div>
         <main
           id="main-content"
-          className="min-w-0 flex-1 overflow-y-auto scrollbar-thin"
+          className="relative min-w-0 flex-1 overflow-y-auto scrollbar-thin"
           data-testid="main-content"
         >
           {/* One boundary covers every lazily imported route below. */}

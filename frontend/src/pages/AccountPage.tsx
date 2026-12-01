@@ -406,6 +406,7 @@ function WorkIdentitySection({ user }: { user: User }) {
             >
               <Input
                 id="display-name"
+                dir="auto"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 required
@@ -491,6 +492,7 @@ function WorkIdentitySection({ user }: { user: User }) {
           >
             <Textarea
               id="bio"
+              dir="auto"
               value={bio}
               maxLength={200}
               rows={2}

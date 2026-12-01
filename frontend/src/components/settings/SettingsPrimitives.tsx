@@ -35,7 +35,7 @@ export function SettingsSection({
       aria-labelledby={headingId}
       aria-label={headingId ? undefined : ariaLabel}
       className={cn(
-        "scroll-mt-20 border-t border-border/70 pt-9 first:border-t-0 first:pt-0 lg:scroll-mt-6",
+        "scroll-mt-16 border-t border-border/70 pt-9 first:border-t-0 first:pt-0",
         className,
       )}
     >
@@ -220,11 +220,11 @@ const STATUS_STYLES: Record<StatusTone, { pill: string; dot: string }> = {
     dot: "bg-warning",
   },
   danger: {
-    pill: "border-destructive/35 bg-destructive/10 text-destructive",
+    pill: "border-destructive/45 bg-destructive/15 text-foreground",
     dot: "bg-destructive",
   },
   info: {
-    pill: "border-primary/30 bg-primary/10 text-primary",
+    pill: "border-primary/35 bg-primary/10 text-foreground",
     dot: "bg-primary",
   },
   neutral: {

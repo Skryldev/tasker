@@ -253,26 +253,36 @@ describe("SettingsPage shell and navigation", () => {
     expect(screen.getByTestId("settings-nav-security")).toBeInTheDocument();
   });
 
-  it("updates active state via click and keyboard arrow navigation", async () => {
+  it("updates active state via click and keyboard navigation without calling scrollIntoView", async () => {
     const user = userEvent.setup();
+    const scrollIntoViewSpy = vi.spyOn(Element.prototype, "scrollIntoView");
     renderSettings();
     await screen.findByTestId("profile-identity-form");
+
+    const main = document.getElementById("main-content")!;
+    const scrollToSpy = vi.fn();
+    main.scrollTo = scrollToSpy;
+
+    // Single integrated horizontal nav — never a second desktop+mobile split sidebar
+    expect(screen.getAllByTestId("settings-nav")).toHaveLength(1);
 
     const accountBtn = screen.getByTestId("settings-nav-account");
     const languageBtn = screen.getByTestId("settings-nav-language");
     const securityBtn = screen.getByTestId("settings-nav-security");
 
-    expect(accountBtn).toHaveAttribute("aria-current", "location");
+    expect(accountBtn).toHaveAttribute("aria-current", "true");
 
     await user.click(securityBtn);
-    expect(securityBtn).toHaveAttribute("aria-current", "location");
+    expect(securityBtn).toHaveAttribute("aria-current", "true");
     expect(accountBtn).not.toHaveAttribute("aria-current");
+    expect(scrollToSpy).toHaveBeenCalled();
+    expect(scrollIntoViewSpy).not.toHaveBeenCalled();
 
-    // Keyboard ArrowUp moves focus and selection from Security to Language.
+    // Keyboard ArrowLeft moves focus and selection from Security to Language in LTR.
     securityBtn.focus();
-    await user.keyboard("{ArrowUp}");
+    await user.keyboard("{ArrowLeft}");
     expect(languageBtn).toHaveFocus();
-    expect(languageBtn).toHaveAttribute("aria-current", "location");
+    expect(languageBtn).toHaveAttribute("aria-current", "true");
   });
 });
 
@@ -494,19 +504,19 @@ describe("Settings — History, Notifications, Summary, MFA hygiene, and Localiz
     renderSettings("/settings#users");
     await screen.findByTestId("admin-users-table");
 
-    expect(screen.getByTestId("settings-nav-users")).toHaveAttribute("aria-current", "location");
+    expect(screen.getByTestId("settings-nav-users")).toHaveAttribute("aria-current", "true");
 
     await user.click(screen.getByTestId("settings-nav-security"));
-    expect(screen.getByTestId("settings-nav-security")).toHaveAttribute("aria-current", "location");
+    expect(screen.getByTestId("settings-nav-security")).toHaveAttribute("aria-current", "true");
 
     await user.click(screen.getByTestId("history-back"));
     await waitFor(() =>
-      expect(screen.getByTestId("settings-nav-users")).toHaveAttribute("aria-current", "location"),
+      expect(screen.getByTestId("settings-nav-users")).toHaveAttribute("aria-current", "true"),
     );
 
     await user.click(screen.getByTestId("history-forward"));
     await waitFor(() =>
-      expect(screen.getByTestId("settings-nav-security")).toHaveAttribute("aria-current", "location"),
+      expect(screen.getByTestId("settings-nav-security")).toHaveAttribute("aria-current", "true"),
     );
   });
 
@@ -566,13 +576,13 @@ describe("Settings — History, Notifications, Summary, MFA hygiene, and Localiz
     // Localized task status tile in My Work Summary (no English leakage)
     expect(screen.getByTestId("summary-backlog")).toHaveTextContent("بک‌لاگ");
 
-    // Mobile nav ArrowLeft moves forward in RTL (account -> language)
-    const mobileAccount = screen.getByTestId("settings-mobile-nav-account");
-    const mobileLanguage = screen.getByTestId("settings-mobile-nav-language");
-    mobileAccount.focus();
+    // Integrated horizontal nav ArrowLeft moves forward in RTL (account -> language)
+    const navAccount = screen.getByTestId("settings-nav-account");
+    const navLanguage = screen.getByTestId("settings-nav-language");
+    navAccount.focus();
     await user.keyboard("{ArrowLeft}");
-    expect(mobileLanguage).toHaveFocus();
-    expect(mobileLanguage).toHaveAttribute("aria-current", "location");
+    expect(navLanguage).toHaveFocus();
+    expect(navLanguage).toHaveAttribute("aria-current", "true");
   });
 
   it("renders localized French (LTR) copy across all sections", async () => {

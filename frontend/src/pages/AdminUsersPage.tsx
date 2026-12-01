@@ -328,7 +328,7 @@ export default function AdminUsersPage() {
                   </th>
                   <th
                     scope="col"
-                    className="px-4 py-2.5 text-end text-2xs font-medium uppercase tracking-wide text-muted-foreground sm:pe-5"
+                    className="relative px-4 py-2.5 text-end text-2xs font-medium uppercase tracking-wide text-muted-foreground sm:pe-5"
                   >
                     <span className="sr-only">{t("adminUsers.actionsColumn")}</span>
                   </th>

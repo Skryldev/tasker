@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { forwardRef, useEffect, useRef } from "react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -11,125 +11,43 @@ export interface SettingsNavItem {
 }
 
 /**
- * Responsive Settings navigation:
- * - Desktop (`lg:`): sticky vertical rail with subtle section grouping, crisp
- *   start indicator bar, and Up/Down/Home/End keyboard navigation.
- * - Tablet & mobile (`< lg`): sticky horizontal pill strip with automatic
- *   active-pill scroll-into-view and direction-aware Left/Right keyboard navigation.
+ * Integrated horizontal Settings navigation shared across all viewports.
+ *
+ * Design & scroll architecture invariants:
+ * - Mounted as a direct child of the Settings page root inside `#main-content`
+ *   so `sticky top-0` sticks reliably across the entire Settings scroll height.
+ * - Never renders a second vertical sidebar — the global AppShell sidebar stays
+ *   the only persistent vertical navigation.
+ * - Horizontally scrollable (`overflow-x-auto`) on narrow viewports with
+ *   RTL-safe horizontal reveal via `scrollBy` (never `scrollIntoView`, which
+ *   propagates scrolling to ancestor scroll containers).
+ * - Direction-aware Left/Right/Home/End keyboard navigation.
  */
-export function SettingsDesktopNav({
-  items,
-  activeId,
-  onSelect,
-  ariaLabel,
-  personalGroupLabel,
-  adminGroupLabel,
-}: {
-  items: SettingsNavItem[];
-  activeId: string;
-  onSelect: (id: string) => void;
-  ariaLabel: string;
-  personalGroupLabel: string;
-  adminGroupLabel: string;
-}) {
-  const buttonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+export const SettingsNav = forwardRef<
+  HTMLElement,
+  {
+    items: SettingsNavItem[];
+    activeId: string;
+    onSelect: (id: string) => void;
+    ariaLabel: string;
+  }
+>(function SettingsNav({ items, activeId, onSelect, ariaLabel }, ref) {
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const stripRef = useRef<HTMLUListElement>(null);
 
-  const personal = items.filter((item) => item.group === "personal");
-  const admin = items.filter((item) => item.group === "admin");
-
-  const onKeyDown = (e: React.KeyboardEvent, index: number) => {
-    let nextIndex: number | null = null;
-    if (e.key === "ArrowDown") nextIndex = (index + 1) % items.length;
-    else if (e.key === "ArrowUp") nextIndex = (index - 1 + items.length) % items.length;
-    else if (e.key === "Home") nextIndex = 0;
-    else if (e.key === "End") nextIndex = items.length - 1;
-    if (nextIndex === null) return;
-    e.preventDefault();
-    const target = items[nextIndex];
-    if (target) {
-      buttonRefs.current[target.id]?.focus();
-      onSelect(target.id);
-    }
-  };
-
-  const renderGroup = (groupItems: SettingsNavItem[], groupLabel: string, indexOffset: number) => (
-    <div className="space-y-1">
-      <p className="px-2.5 pb-1 text-2xs font-medium uppercase tracking-wider text-muted-foreground/80">
-        {groupLabel}
-      </p>
-      <ul className="flex flex-col gap-0.5">
-        {groupItems.map((item, idx) => {
-          const active = activeId === item.id;
-          const Icon = item.icon;
-          return (
-            <li key={item.id}>
-              <button
-                ref={(el) => {
-                  buttonRefs.current[item.id] = el;
-                }}
-                type="button"
-                onClick={() => onSelect(item.id)}
-                onKeyDown={(e) => onKeyDown(e, indexOffset + idx)}
-                aria-current={active ? "location" : undefined}
-                data-testid={`settings-nav-${item.id}`}
-                className={cn(
-                  "relative flex h-9 w-full items-center justify-between gap-2 rounded-md px-2.5 text-sm transition-colors duration-100",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  active
-                    ? "bg-primary/[0.09] font-medium text-foreground before:absolute before:inset-y-1.5 before:start-0 before:w-0.5 before:rounded-full before:bg-primary"
-                    : "text-muted-foreground hover:bg-accent/70 hover:text-foreground",
-                )}
-              >
-                <span className="flex min-w-0 items-center gap-2.5">
-                  <Icon
-                    className={cn(
-                      "h-4 w-4 shrink-0 transition-colors",
-                      active ? "text-primary" : "text-muted-foreground",
-                    )}
-                    aria-hidden
-                  />
-                  <span className="truncate">{item.label}</span>
-                </span>
-                {item.badge ? (
-                  <span className="shrink-0 rounded-full border border-border/80 bg-muted/60 px-1.5 py-px text-[10px] font-medium text-muted-foreground">
-                    {item.badge}
-                  </span>
-                ) : null}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-
-  return (
-    <nav aria-label={ariaLabel} className="hidden w-52 shrink-0 lg:block">
-      <div className="sticky top-6 space-y-5">
-        {renderGroup(personal, personalGroupLabel, 0)}
-        {admin.length > 0 ? renderGroup(admin, adminGroupLabel, personal.length) : null}
-      </div>
-    </nav>
-  );
-}
-
-export function SettingsMobileNav({
-  items,
-  activeId,
-  onSelect,
-  ariaLabel,
-}: {
-  items: SettingsNavItem[];
-  activeId: string;
-  onSelect: (id: string) => void;
-  ariaLabel: string;
-}) {
-  const pillRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-
+  // Keep the active item visible horizontally within the nav strip on narrow
+  // screens without touching vertical scroll on any ancestor.
   useEffect(() => {
-    const el = pillRefs.current[activeId];
-    if (el && typeof el.scrollIntoView === "function") {
-      el.scrollIntoView({ behavior: "auto", inline: "nearest", block: "nearest" });
+    const strip = stripRef.current;
+    const tab = tabRefs.current[activeId];
+    if (!strip || !tab || typeof strip.scrollBy !== "function") return;
+    const stripRect = strip.getBoundingClientRect();
+    const tabRect = tab.getBoundingClientRect();
+    if (stripRect.width === 0 || tabRect.width === 0) return;
+    if (tabRect.left < stripRect.left + 8) {
+      strip.scrollBy({ left: tabRect.left - stripRect.left - 8, behavior: "auto" });
+    } else if (tabRect.right > stripRect.right - 8) {
+      strip.scrollBy({ left: tabRect.right - stripRect.right + 8, behavior: "auto" });
     }
   }, [activeId]);
 
@@ -153,47 +71,71 @@ export function SettingsMobileNav({
     e.preventDefault();
     const target = items[nextIndex];
     if (target) {
-      pillRefs.current[target.id]?.focus();
+      tabRefs.current[target.id]?.focus();
       onSelect(target.id);
     }
   };
 
   return (
     <nav
+      ref={ref}
       aria-label={ariaLabel}
-      data-testid="settings-mobile-nav"
-      className="sticky top-0 z-20 -mx-4 mb-6 border-b border-border/70 bg-background/95 px-4 py-2 backdrop-blur-sm sm:-mx-6 sm:px-6 lg:hidden"
+      data-testid="settings-nav"
+      className="sticky top-0 z-20 border-b border-border/70 bg-background/95 backdrop-blur-sm"
     >
-      <ul className="flex items-center gap-1.5 overflow-x-auto scrollbar-thin">
-        {items.map((item, idx) => {
-          const active = activeId === item.id;
-          const Icon = item.icon;
-          return (
-            <li key={item.id} className="shrink-0">
-              <button
-                ref={(el) => {
-                  pillRefs.current[item.id] = el;
-                }}
-                type="button"
-                onClick={() => onSelect(item.id)}
-                onKeyDown={(e) => onKeyDown(e, idx)}
-                aria-current={active ? "location" : undefined}
-                data-testid={`settings-mobile-nav-${item.id}`}
-                className={cn(
-                  "flex h-8 items-center gap-1.5 rounded-md border px-3 text-xs font-medium whitespace-nowrap transition-colors duration-100",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  active
-                    ? "border-primary/30 bg-primary/10 text-primary"
-                    : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
-                )}
-              >
-                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                <span>{item.label}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <div className="mx-auto w-full max-w-4xl px-4 sm:px-6 lg:px-8">
+        <ul
+          ref={stripRef}
+          className="flex items-center gap-1 overflow-x-auto scrollbar-thin"
+        >
+          {items.map((item, idx) => {
+            const active = activeId === item.id;
+            const Icon = item.icon;
+            return (
+              <li key={item.id} className="shrink-0">
+                <button
+                  ref={(el) => {
+                    tabRefs.current[item.id] = el;
+                  }}
+                  type="button"
+                  onClick={() => onSelect(item.id)}
+                  onKeyDown={(e) => onKeyDown(e, idx)}
+                  aria-current={active ? "true" : undefined}
+                  data-testid={`settings-nav-${item.id}`}
+                  className={cn(
+                    "relative flex h-11 items-center gap-2 px-3 text-sm font-medium whitespace-nowrap transition-colors duration-100",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                    active
+                      ? "text-foreground"
+                      : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
+                  )}
+                >
+                  <Icon
+                    className={cn(
+                      "h-4 w-4 shrink-0 transition-colors",
+                      active ? "text-primary" : "text-muted-foreground",
+                    )}
+                    aria-hidden
+                  />
+                  <span>{item.label}</span>
+                  {item.badge ? (
+                    <span className="rounded-full border border-border/80 bg-muted/60 px-1.5 py-px text-[10px] font-medium text-muted-foreground">
+                      {item.badge}
+                    </span>
+                  ) : null}
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "absolute inset-x-2 bottom-0 h-0.5 rounded-full transition-opacity duration-100",
+                      active ? "bg-primary opacity-100" : "opacity-0",
+                    )}
+                  />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </nav>
   );
-}
+});
