@@ -17,8 +17,8 @@ use crate::db::Args;
 use crate::error::{AppError, FieldError};
 use crate::state::AppState;
 
-use crate::rules::api::{require_history_access, require_manage_rules};
 use super::recurrence::Recurrence;
+use crate::rules::api::{require_history_access, require_manage_rules};
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -26,14 +26,8 @@ pub fn routes() -> Router<AppState> {
             "/rules/{rule_id}/schedule",
             get(get_schedule).put(put_schedule).delete(delete_schedule),
         )
-        .route(
-            "/rules/{rule_id}/schedule/pause",
-            post(pause_schedule),
-        )
-        .route(
-            "/rules/{rule_id}/schedule/resume",
-            post(resume_schedule),
-        )
+        .route("/rules/{rule_id}/schedule/pause", post(pause_schedule))
+        .route("/rules/{rule_id}/schedule/resume", post(resume_schedule))
         .route(
             "/rules/{rule_id}/schedule/occurrences",
             get(list_occurrences),
@@ -155,8 +149,12 @@ pub struct PutScheduleRequest {
 fn build_definition(body: &PutScheduleRequest) -> Result<String, AppError> {
     let fe = |m: String| AppError::Validation(vec![FieldError::new("definition", m)]);
     let json = match body.kind.as_str() {
-        "once" => serde_json::json!({ "at": body.at.clone().ok_or_else(|| fe("`at` is required for the once kind".into()))? }),
-        "daily" => serde_json::json!({ "time": body.time.clone().ok_or_else(|| fe("`time` is required for the daily kind".into()))? }),
+        "once" => {
+            serde_json::json!({ "at": body.at.clone().ok_or_else(|| fe("`at` is required for the once kind".into()))? })
+        }
+        "daily" => {
+            serde_json::json!({ "time": body.time.clone().ok_or_else(|| fe("`time` is required for the daily kind".into()))? })
+        }
         "weekly" => serde_json::json!({
             "time": body.time.clone().ok_or_else(|| fe("`time` is required for the weekly kind".into()))?,
             "weekdays": body.weekdays.clone().ok_or_else(|| fe("`weekdays` is required for the weekly kind".into()))?,
@@ -185,8 +183,7 @@ fn build_definition(body: &PutScheduleRequest) -> Result<String, AppError> {
         }
     };
     let json_str = serde_json::to_string(&json).map_err(|e| AppError::internal(e.to_string()))?;
-    Recurrence::parse_definition(&json_str)
-        .map_err(fe)?;
+    Recurrence::parse_definition(&json_str).map_err(fe)?;
     Ok(json_str)
 }
 
@@ -207,7 +204,10 @@ async fn put_schedule(
     let tz = super::recurrence_timezone(&body.timezone).map_err(|e| {
         AppError::Validation(vec![FieldError::new(
             "timezone",
-            e.to_string().replace("stored schedule timezone invalid: ", "unknown IANA timezone: "),
+            e.to_string().replace(
+                "stored schedule timezone invalid: ",
+                "unknown IANA timezone: ",
+            ),
         )])
     })?;
     let recurrence = Recurrence::parse_definition(&definition)
@@ -270,7 +270,10 @@ async fn put_schedule(
         "schedule_updated",
         None,
         None,
-        Some(&format!("schedule set to {} ({})", body.kind, body.timezone)),
+        Some(&format!(
+            "schedule set to {} ({})",
+            body.kind, body.timezone
+        )),
     )
     .await?;
     conn.commit().await?;
@@ -318,9 +321,11 @@ async fn delete_schedule(
     .await?;
     conn.commit().await?;
     let mut conn = state.db.conn();
-    Ok(Json(find_schedule(&mut conn, &rule_id, now)
-        .await?
-        .ok_or_else(|| AppError::internal("schedule vanished after delete"))?))
+    Ok(Json(
+        find_schedule(&mut conn, &rule_id, now)
+            .await?
+            .ok_or_else(|| AppError::internal("schedule vanished after delete"))?,
+    ))
 }
 
 async fn set_paused(
@@ -362,9 +367,11 @@ async fn set_paused(
     .await?;
     conn.commit().await?;
     let mut conn = state.db.conn();
-    Ok(Json(find_schedule(&mut conn, rule_id, now)
-        .await?
-        .ok_or_else(|| AppError::internal("schedule vanished"))?))
+    Ok(Json(
+        find_schedule(&mut conn, rule_id, now)
+            .await?
+            .ok_or_else(|| AppError::internal("schedule vanished"))?,
+    ))
 }
 
 async fn pause_schedule(
@@ -372,7 +379,15 @@ async fn pause_schedule(
     user: AuthedUser,
     Path(rule_id): Path<String>,
 ) -> Result<Json<Value>, AppError> {
-    set_paused(&state, &user, &rule_id, true, "schedule_paused", "paused the schedule").await
+    set_paused(
+        &state,
+        &user,
+        &rule_id,
+        true,
+        "schedule_paused",
+        "paused the schedule",
+    )
+    .await
 }
 
 async fn resume_schedule(
@@ -380,7 +395,15 @@ async fn resume_schedule(
     user: AuthedUser,
     Path(rule_id): Path<String>,
 ) -> Result<Json<Value>, AppError> {
-    set_paused(&state, &user, &rule_id, false, "schedule_resumed", "resumed the schedule").await
+    set_paused(
+        &state,
+        &user,
+        &rule_id,
+        false,
+        "schedule_resumed",
+        "resumed the schedule",
+    )
+    .await
 }
 
 #[derive(Deserialize)]
@@ -416,7 +439,10 @@ async fn list_occurrences(
         .map_or(0, |r| r.try_get::<i64, _>("n").unwrap_or(0));
 
     let mut args = Args::new();
-    args.s(&team_id).s(&rule_id).i(i64::from(page_size)).i(offset);
+    args.s(&team_id)
+        .s(&rule_id)
+        .i(i64::from(page_size))
+        .i(offset);
     let rows = conn
         .fetch_all(
             "SELECT o.id, o.scheduled_at, o.state, o.skip_reason, o.rule_version, \

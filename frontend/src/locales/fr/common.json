@@ -166,9 +166,9 @@
   },
   "palette": {
     "title": "Palette de commandes",
-    "placeholder": "Rechercher des tâches ou saisir une commande…",
+    "placeholder": "Rechercher tâches, projets, ou taper une commande…",
     "searchAria": "Rechercher des commandes",
-    "noMatches": "Aucune commande ou tâche correspondante.",
+    "noMatches": "Aucune commande ni correspondance.",
     "taskHint": "Tâche",
     "sectionNavigate": "Naviguer",
     "sectionCreate": "Créer",
@@ -179,7 +179,11 @@
     "newProject": "Nouveau projet…",
     "needsProject": "nécessite un projet",
     "themeLabel": "Thème : {{theme}}",
-    "hintFooter": "↑↓ naviguer · Entrée exécuter · Échap fermer — appuyez sur ? pour tous les raccourcis"
+    "hintFooter": "↑↓ naviguer · Entrée exécuter · Échap fermer — appuyez sur ? pour tous les raccourcis",
+    "projectHint": "Projet",
+    "commentHint": "Commentaire sur {{task}}",
+    "attachmentHint": "Pièce jointe sur {{task}}",
+    "sectionResults": "Résultats"
   },
   "shortcuts": {
     "title": "Raccourcis clavier",

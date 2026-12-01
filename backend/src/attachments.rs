@@ -304,7 +304,8 @@ async fn upload_attachment(
         }
         let filename = sanitize_filename(
             field
-                .file_name().map_or_else(|| "file".to_string(), std::string::ToString::to_string)
+                .file_name()
+                .map_or_else(|| "file".to_string(), std::string::ToString::to_string)
                 .as_str(),
         );
         let mime_type = field
@@ -315,7 +316,11 @@ async fn upload_attachment(
                     && !m
                         .bytes()
                         .any(|b| b == b'\r' || b == b'\n' || b.is_ascii_whitespace())
-            }).map_or_else(|| "application/octet-stream".to_string(), std::string::ToString::to_string);
+            })
+            .map_or_else(
+                || "application/octet-stream".to_string(),
+                std::string::ToString::to_string,
+            );
         let bytes = field
             .bytes()
             .await

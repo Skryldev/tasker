@@ -22,10 +22,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
-import { PRIORITIES, TASK_STATUSES, priorityKey, statusKey, type Priority, type TaskStatus } from "@/lib/utils";
-import { PRIORITY_META } from "@/lib/priority-meta";
-import { cn } from "@/lib/utils";
+import { TASK_STATUSES, statusKey, type Priority, type TaskStatus } from "@/lib/utils";
 import { useLabels, useMembers, useTemplates } from "@/api/hooks";
+import { PrioritySelect } from "./PrioritySelect";
 import { LabelIcon } from "./TaskBadges";
 import { useWorkspace } from "@/lib/workspace";
 
@@ -101,7 +100,30 @@ export function TaskDialog(props: TaskDialogProps) {
         deadline: task?.deadline ?? "",
       });
     }
+    // canPickReporter is derived from stable workspace state; including it
+    // would re-run the reset on unrelated role-object identity churn.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, task, parentTaskId]);
+
+  // Deadline constraint (Phase 12 rule), surfaced live: when the due date
+  // moves earlier than an already-set deadline the state becomes explicitly
+  // invalid — the values themselves are never silently rewritten, and the
+  // message clears as soon as the pair is consistent again.
+  useEffect(() => {
+    if (!form.due_date || !form.deadline) return;
+    setFieldErrors((prev) => {
+      const invalid = form.deadline < form.due_date;
+      const has = Boolean(prev.deadline);
+      if (invalid && !has) {
+        return { ...prev, deadline: t("dialog.errors.deadlineAfterDue") };
+      }
+      if (!invalid && has && prev.deadline === t("dialog.errors.deadlineAfterDue")) {
+        const { deadline: _cleared, ...rest } = prev;
+        return rest;
+      }
+      return prev;
+    });
+  }, [form.due_date, form.deadline, t]);
 
   const applyTemplate = async (id: string) => {
     const resolved = id === "__blank__" ? "" : id;
@@ -231,10 +253,17 @@ export function TaskDialog(props: TaskDialogProps) {
     mutation.mutate();
   };
 
+  const fieldError = (key: string) =>
+    fieldErrors[key] ? (
+      <p className="text-2xs text-destructive" role="alert" id={`${key}-error`}>
+        {fieldErrors[key]}
+      </p>
+    ) : null;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent wide>
-        <DialogHeader>
+      <DialogContent wide scroll={false} className="gap-0 p-0">
+        <DialogHeader className="mb-0 shrink-0 gap-1 border-b px-5 pb-4 pt-5">
           <DialogTitle>
             {task ? t("dialog.title.edit") : parentTaskId ? t("dialog.title.newSubtask") : t("dialog.title.new")}
           </DialogTitle>
@@ -242,225 +271,227 @@ export function TaskDialog(props: TaskDialogProps) {
             {task ? t("dialog.desc.edit") : t("dialog.desc.new")}
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-          {!task && !parentTaskId ? (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="task-template">{t("dialog.template.label")}</Label>
-              <Select
-                value={templateId}
-                onValueChange={(v) => void applyTemplate(v)}
-              >
-                <SelectTrigger id="task-template" data-testid="template-picker">
-                  <SelectValue placeholder={t("dialog.template.placeholder")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__blank__" data-testid="template-none">
-                    {t("dialog.template.startBlank")}
-                  </SelectItem>
-                  {(templates.data?.items ?? []).map((tpl) => (
-                    <SelectItem key={tpl.id} value={tpl.id}>
-                      {tpl.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          ) : null}
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="task-title">{t("dialog.fields.title")}</Label>
-            <Input
-              id="task-title"
-              value={form.title}
-              onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-              placeholder={t("dialog.fields.titlePlaceholder")}
-              autoFocus
-              aria-invalid={Boolean(fieldErrors.title)}
-              dir="auto"
-              data-testid="task-title-input"
-            />
-            {fieldErrors.title ? (
-              <p className="text-2xs text-destructive" role="alert">{fieldErrors.title}</p>
-            ) : null}
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="task-description">{t("dialog.fields.description")}</Label>
-            <Textarea
-              id="task-description"
-              value={form.description}
-              onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-              placeholder={t("dialog.fields.descriptionPlaceholder")}
-              rows={3}
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            {task ? null : (
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="task-status">{t("dialog.fields.status")}</Label>
-                <Select
-                  value={form.status}
-                  onValueChange={(v) => setForm((f) => ({ ...f, status: v as TaskStatus }))}
+        <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col" noValidate>
+          {/* Scrollable body: the dialog root never scrolls, so the header
+              above and the footer below stay put at any viewport height, and
+              the date-picker calendar (portaled to the dialog root) is never
+              clipped by this scroll container. */}
+          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+            <div className="flex flex-col gap-4">
+              <section className="flex flex-col gap-3" aria-labelledby="task-dialog-section-definition">
+                <h3
+                  id="task-dialog-section-definition"
+                  className="text-2xs font-medium uppercase tracking-wide text-muted-foreground"
                 >
-                  <SelectTrigger id="task-status">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {selectableStatuses.map((s) => (
-                      <SelectItem key={s} value={s}>
-                        {t(statusKey(s))}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="task-priority">{t("dialog.fields.priority")}</Label>
-              <Select
-                value={form.priority}
-                onValueChange={(v) => setForm((f) => ({ ...f, priority: v as Priority }))}
-              >
-                <SelectTrigger id="task-priority">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {PRIORITIES.map((p) => {
-                    const meta = PRIORITY_META[p];
-                    return (
-                      <SelectItem key={p} value={p} aria-describedby={`priority-desc-${p}`}>
-                        <span className="flex items-center gap-2">
-                          <meta.icon className={cn("h-4 w-4 shrink-0", meta.color)} aria-hidden />
-                          <span className="flex flex-col">
-                            <span className="text-sm font-semibold leading-tight">
-                              {t(priorityKey(p))}
-                            </span>
-                            <span
-                              id={`priority-desc-${p}`}
-                              className="text-xs font-normal text-muted-foreground"
-                              style={{ lineHeight: 1.3 }}
-                            >
-                              {meta.fa} — {meta.en}
-                            </span>
-                          </span>
-                        </span>
-                      </SelectItem>
-                    );
-                  })}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="task-assignee">{t("dialog.fields.assignee")}</Label>
-              <Select
-                value={form.assignee_id}
-                onValueChange={(v) => setForm((f) => ({ ...f, assignee_id: v }))}
-              >
-                <SelectTrigger id="task-assignee">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">{t("dialog.fields.unassigned")}</SelectItem>
-                  {members.data?.items.map((m) => (
-                    <SelectItem key={m.user.id} value={m.user.id}>
-                      {m.user.display_name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {fieldErrors.assignee_id ? (
-                <p className="text-2xs text-destructive" role="alert">{fieldErrors.assignee_id}</p>
-              ) : null}
-            </div>
-            {canPickReporter ? (
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="task-reporter">{t("dialog.fields.reporter")}</Label>
-                <Select
-                  value={form.reporter_id}
-                  onValueChange={(v) => setForm((f) => ({ ...f, reporter_id: v }))}
+                  {t("dialog.section.definition")}
+                </h3>
+                <div className="flex flex-col gap-3">
+                  {!task && !parentTaskId ? (
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="task-template">{t("dialog.template.label")}</Label>
+                      <Select
+                        value={templateId}
+                        onValueChange={(v) => void applyTemplate(v)}
+                      >
+                        <SelectTrigger id="task-template" data-testid="template-picker">
+                          <SelectValue placeholder={t("dialog.template.placeholder")} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="__blank__" data-testid="template-none">
+                            {t("dialog.template.startBlank")}
+                          </SelectItem>
+                          {(templates.data?.items ?? []).map((tpl) => (
+                            <SelectItem key={tpl.id} value={tpl.id}>
+                              {tpl.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  ) : null}
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="task-title">{t("dialog.fields.title")}</Label>
+                    <Input
+                      id="task-title"
+                      value={form.title}
+                      onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+                      placeholder={t("dialog.fields.titlePlaceholder")}
+                      autoFocus
+                      aria-invalid={Boolean(fieldErrors.title)}
+                      aria-describedby={fieldErrors.title ? "title-error" : undefined}
+                      dir="auto"
+                      data-testid="task-title-input"
+                    />
+                    {fieldError("title")}
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="task-description">{t("dialog.fields.description")}</Label>
+                    <Textarea
+                      id="task-description"
+                      value={form.description}
+                      onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+                      placeholder={t("dialog.fields.descriptionPlaceholder")}
+                      rows={3}
+                    />
+                  </div>
+                </div>
+              </section>
+              <section className="flex flex-col gap-3" aria-labelledby="task-dialog-section-workflow">
+                <h3
+                  id="task-dialog-section-workflow"
+                  className="text-2xs font-medium uppercase tracking-wide text-muted-foreground"
                 >
-                  <SelectTrigger id="task-reporter">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="creator" data-testid="reporter-you">
-                      {user ? t("dialog.fields.reporterYou", { name: user.display_name }) : t("dialog.fields.reporterMe")}
-                    </SelectItem>
-                    {members.data?.items.map((m) => (
-                      <SelectItem key={m.user.id} value={m.user.id}>
-                        {m.user.display_name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {fieldErrors.reporter_id ? (
-                  <p className="text-2xs text-destructive" role="alert">{fieldErrors.reporter_id}</p>
-                ) : null}
-              </div>
-            ) : null}
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="task-due">{t("dialog.fields.dueDate")}</Label>
-              <DateField
-                id="task-due"
-                value={form.due_date || null}
-                onChange={(v) => setForm((f) => ({ ...f, due_date: v }))}
-                ariaLabel={t("dialog.fields.dueDate")}
-              />
-              {fieldErrors.due_date ? (
-                <p className="text-2xs text-destructive" role="alert">{fieldErrors.due_date}</p>
-              ) : null}
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="task-deadline">{t("dialog.fields.deadline")}</Label>
-              <DateField
-                id="task-deadline"
-                value={form.deadline || null}
-                onChange={(v) => setForm((f) => ({ ...f, deadline: v }))}
-                ariaLabel={t("dialog.fields.deadline")}
-                placeholder={t("dialog.fields.deadlinePlaceholder")}
-              />
-              <p className="text-2xs text-muted-foreground">{t("dialog.fields.deadlineHint")}</p>
-              {fieldErrors.deadline ? (
-                <p className="text-2xs text-destructive" role="alert">{fieldErrors.deadline}</p>
-              ) : null}
-            </div>
-          </div>
-          {labels.data && labels.data.items.length > 0 ? (
-            <div className="flex flex-col gap-1.5">
-              <Label>{t("dialog.fields.labels")}</Label>
-              <div className="flex flex-wrap gap-1.5" data-testid="label-picker">
-                {labels.data.items.map((label) => {
-                  const active = selectedLabels.includes(label.id);
-                  // WS5: pastel chips tinted with the label color; the stored
-                  // Lucide icon renders when one is set.
-                  return (
-                    <button
-                      key={label.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() =>
-                        setSelectedLabels((prev) =>
-                          active ? prev.filter((id) => id !== label.id) : [...prev, label.id],
-                        )
-                      }
-                      className="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-2xs font-medium transition-colors"
-                      style={
-                        active
-                          ? { backgroundColor: `${label.color}26`, borderColor: `${label.color}66`, color: "inherit" }
-                          : undefined
-                      }
+                  {t("dialog.section.workflow")}
+                </h3>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {task ? null : (
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="task-status">{t("dialog.fields.status")}</Label>
+                      <Select
+                        value={form.status}
+                        onValueChange={(v) => setForm((f) => ({ ...f, status: v as TaskStatus }))}
+                      >
+                        <SelectTrigger id="task-status">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {selectableStatuses.map((s) => (
+                            <SelectItem key={s} value={s}>
+                              {t(statusKey(s))}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="task-priority">{t("dialog.fields.priority")}</Label>
+                    <PrioritySelect
+                      id="task-priority"
+                      value={form.priority}
+                      onValueChange={(v) => setForm((f) => ({ ...f, priority: v }))}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="task-assignee">{t("dialog.fields.assignee")}</Label>
+                    <Select
+                      value={form.assignee_id}
+                      onValueChange={(v) => setForm((f) => ({ ...f, assignee_id: v }))}
                     >
-                      {label.icon ? (
-                        <LabelIcon icon={label.icon} />
-                      ) : (
-                        <span className="h-2 w-2 rounded-full" style={{ backgroundColor: label.color }} />
-                      )}
-                      {label.name}
-                    </button>
-                  );
-                })}
-              </div>
+                      <SelectTrigger id="task-assignee">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">{t("dialog.fields.unassigned")}</SelectItem>
+                        {members.data?.items.map((m) => (
+                          <SelectItem key={m.user.id} value={m.user.id}>
+                            {m.user.display_name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {fieldError("assignee_id")}
+                  </div>
+                  {canPickReporter ? (
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="task-reporter">{t("dialog.fields.reporter")}</Label>
+                      <Select
+                        value={form.reporter_id}
+                        onValueChange={(v) => setForm((f) => ({ ...f, reporter_id: v }))}
+                      >
+                        <SelectTrigger id="task-reporter">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="creator" data-testid="reporter-you">
+                            {user ? t("dialog.fields.reporterYou", { name: user.display_name }) : t("dialog.fields.reporterMe")}
+                          </SelectItem>
+                          {members.data?.items.map((m) => (
+                            <SelectItem key={m.user.id} value={m.user.id}>
+                              {m.user.display_name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {fieldError("reporter_id")}
+                    </div>
+                  ) : null}
+                </div>
+              </section>
+              <section className="flex flex-col gap-3" aria-labelledby="task-dialog-section-scheduling">
+                <h3
+                  id="task-dialog-section-scheduling"
+                  className="text-2xs font-medium uppercase tracking-wide text-muted-foreground"
+                >
+                  {t("dialog.section.scheduling")}
+                </h3>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="task-due">{t("dialog.fields.dueDate")}</Label>
+                    <DateField
+                      id="task-due"
+                      value={form.due_date || null}
+                      onChange={(v) => setForm((f) => ({ ...f, due_date: v }))}
+                      ariaLabel={t("dialog.fields.dueDate")}
+                      placeholder={t("dialog.fields.dueDatePlaceholder")}
+                    />
+                    {fieldError("due_date")}
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="task-deadline">{t("dialog.fields.deadline")}</Label>
+                    <DateField
+                      id="task-deadline"
+                      value={form.deadline || null}
+                      onChange={(v) => setForm((f) => ({ ...f, deadline: v }))}
+                      ariaLabel={t("dialog.fields.deadline")}
+                      placeholder={t("dialog.fields.deadlinePlaceholder")}
+                      invalid={Boolean(fieldErrors.deadline)}
+                    />
+                    <p className="text-2xs text-muted-foreground">{t("dialog.fields.deadlineHint")}</p>
+                    {fieldError("deadline")}
+                  </div>
+                </div>
+              </section>
+              {labels.data && labels.data.items.length > 0 ? (
+                <div className="flex flex-col gap-1.5">
+                  <Label>{t("dialog.fields.labels")}</Label>
+                  <div className="flex flex-wrap gap-1.5" data-testid="label-picker">
+                    {labels.data.items.map((label) => {
+                      const active = selectedLabels.includes(label.id);
+                      // WS5: pastel chips tinted with the label color; the stored
+                      // Lucide icon renders when one is set.
+                      return (
+                        <button
+                          key={label.id}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() =>
+                            setSelectedLabels((prev) =>
+                              active ? prev.filter((id) => id !== label.id) : [...prev, label.id],
+                            )
+                          }
+                          className="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-2xs font-medium transition-colors"
+                          style={
+                            active
+                              ? { backgroundColor: `${label.color}26`, borderColor: `${label.color}66`, color: "inherit" }
+                              : undefined
+                          }
+                        >
+                          {label.icon ? (
+                            <LabelIcon icon={label.icon} />
+                          ) : (
+                            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: label.color }} />
+                          )}
+                          {label.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
             </div>
-          ) : null}
-          <DialogFooter>
+          </div>
+          <DialogFooter className="mt-0 shrink-0 gap-2 border-t px-5 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-3 sm:flex-row sm:justify-end">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               {t("dialog.cancel")}
             </Button>

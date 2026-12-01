@@ -192,11 +192,11 @@ pub struct TaskCore {
     pub from_template_id: Option<String>,
 }
 
-const TASK_COLUMNS: &str = "id, team_id, project_id, parent_task_id, title, description, status, \
+pub(crate) const TASK_COLUMNS: &str = "id, team_id, project_id, parent_task_id, title, description, status, \
      priority, assignee_id, reporter_id, created_by, resolution, resolution_note, resolved_by, \
      resolved_at, due_date, deadline, position, completed_at, created_at, updated_at, from_template_id";
 
-fn row_to_task_core(row: &sqlx::any::AnyRow) -> Result<TaskCore, AppError> {
+pub(crate) fn row_to_task_core(row: &sqlx::any::AnyRow) -> Result<TaskCore, AppError> {
     Ok(TaskCore {
         id: row.try_get("id")?,
         team_id: row.try_get("team_id")?,
@@ -330,7 +330,10 @@ pub async fn require_task_access(
 }
 
 /// Attach labels, assignee, and creator to a batch of task cores.
-async fn embed_extras(conn: &mut Conn<'_>, cores: Vec<TaskCore>) -> Result<Vec<Task>, AppError> {
+pub(crate) async fn embed_extras(
+    conn: &mut Conn<'_>,
+    cores: Vec<TaskCore>,
+) -> Result<Vec<Task>, AppError> {
     if cores.is_empty() {
         return Ok(Vec::new());
     }
@@ -650,12 +653,13 @@ pub(crate) async fn create_task_inner(
         body.deadline.as_deref(),
     )?;
     if let (Some(dd), Some(dl)) = (&input.due_date, &input.deadline)
-        && dl < dd {
-            return Err(AppError::validation(
-                "deadline",
-                "deadline must be on or after the due date",
-            ));
-        }
+        && dl < dd
+    {
+        return Err(AppError::validation(
+            "deadline",
+            "deadline must be on or after the due date",
+        ));
+    }
     // New work always starts in an actionable state: reaching `resolved`,
     // `in_review` or `closed` requires the corresponding lifecycle transition
     // (resolve by the assignee, submission and acceptance by the reporter).
@@ -960,7 +964,7 @@ pub struct PaginatedTasks {
     pub total: i64,
 }
 
-fn pagination(query_page: Option<u32>, query_page_size: Option<u32>) -> (u32, u32, i64) {
+pub(crate) fn pagination(query_page: Option<u32>, query_page_size: Option<u32>) -> (u32, u32, i64) {
     let page = query_page.unwrap_or(1).max(1);
     let page_size = query_page_size.unwrap_or(25).clamp(1, 100);
     let offset = i64::from(page - 1) * i64::from(page_size);
@@ -968,7 +972,7 @@ fn pagination(query_page: Option<u32>, query_page_size: Option<u32>) -> (u32, u3
 }
 
 /// CSV filter values, validated against a canonical list.
-fn csv_filter(
+pub(crate) fn csv_filter(
     raw: Option<&String>,
     allowed: &[&str],
     field: &str,
@@ -994,7 +998,7 @@ const SORT_DUE_DATE: &str = "due_date";
 const SORT_PRIORITY: &str = "priority";
 const SORT_TITLE: &str = "title";
 
-fn sort_expression(sort: Option<&str>) -> Result<&'static str, AppError> {
+pub(crate) fn sort_expression(sort: Option<&str>) -> Result<&'static str, AppError> {
     match sort {
         None | Some(SORT_CREATED_AT) => Ok("t.created_at"),
         Some(SORT_UPDATED_AT) => Ok("t.updated_at"),
@@ -1012,7 +1016,7 @@ fn sort_expression(sort: Option<&str>) -> Result<&'static str, AppError> {
     }
 }
 
-fn sort_direction(order: Option<&str>) -> Result<&'static str, AppError> {
+pub(crate) fn sort_direction(order: Option<&str>) -> Result<&'static str, AppError> {
     match order {
         None | Some("desc") => Ok("DESC"),
         Some("asc") => Ok("ASC"),
@@ -1111,7 +1115,7 @@ fn bind_values(args: &mut Args<'_>, values: &[FilterValue]) {
 
 /// Phase 14 (ADR-0021): guests without `view_task_dates` get dates
 /// redacted (null) — dates are opt-in granular data on every surface.
-fn redact_task_dates(tasks: &mut [Task]) {
+pub(crate) fn redact_task_dates(tasks: &mut [Task]) {
     for t in tasks {
         t.due_date = None;
         t.deadline = None;
@@ -1744,12 +1748,13 @@ async fn update_task(
         body.deadline.as_deref().or(task.deadline.as_deref()),
     )?;
     if let (Some(dd), Some(dl)) = (&input.due_date, &input.deadline)
-        && dl < dd {
-            return Err(AppError::validation(
-                "deadline",
-                "deadline must be on or after the due date",
-            ));
-        }
+        && dl < dd
+    {
+        return Err(AppError::validation(
+            "deadline",
+            "deadline must be on or after the due date",
+        ));
+    }
 
     // Assignee rules: privileged roles assign freely; plain members may only
     // claim a task for themselves. Clearing an assignment is allowed when the
@@ -2261,7 +2266,9 @@ async fn set_task_position(
         return Err(AppError::Conflict("archived projects are read-only".into()));
     }
 
-    let new_position = if let Some(before_id) = body.before_task_id.as_deref().filter(|s| !s.is_empty()) {
+    let new_position = if let Some(before_id) =
+        body.before_task_id.as_deref().filter(|s| !s.is_empty())
+    {
         let mut args = Args::new();
         args.s(before_id).s(&task.project_id).s(&task.status);
         let row = conn

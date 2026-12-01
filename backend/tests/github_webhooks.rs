@@ -7,6 +7,8 @@
 //! coverage, which uses a custom adapter to prove provider-neutrality —
 //! this file proves the GitHub adapter itself).
 
+#![allow(clippy::format_collect)]
+
 use std::sync::Arc;
 
 use axum::body::Body;

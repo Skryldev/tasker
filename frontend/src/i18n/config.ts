@@ -13,6 +13,7 @@ export const NAMESPACES = [
   "goals",
   "integrations",
   "automations",
+  "search",
 ] as const;
 export type Namespace = (typeof NAMESPACES)[number];
 /** Loaded before first render so the shell paints translated. */

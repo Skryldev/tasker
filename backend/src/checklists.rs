@@ -110,6 +110,9 @@ async fn compute_progress(conn: &mut Conn<'_>, task_id: &str) -> Result<TaskProg
     let checklist_checked: i64 = row.try_get("checklist_checked")?;
     let done = subtasks_closed + checklist_checked;
     let total = subtasks_total + checklist_total;
+    // Percentages are display-only; the operands are bounded item counts,
+    // so the f64 conversion never loses meaningful precision.
+    #[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation)]
     let pct = if total == 0 {
         None
     } else {

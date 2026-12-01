@@ -11,12 +11,15 @@
 
 name: tasker
 
+# ---------------------------------------------------------------------------
+# Shared backend definition
+# ---------------------------------------------------------------------------
 x-backend-common: &backend-common
   build:
     context: ./backend
   restart: unless-stopped
   environment: &backend-env
-    TASKER_ENV: production
+    TASKER_ENV: development
     TASKER_HTTP_HOST: 0.0.0.0
     TASKER_HTTP_PORT: "8080"
     TASKER_SESSION_TTL_HOURS: "336"
@@ -24,11 +27,23 @@ x-backend-common: &backend-common
     TASKER_ALLOWED_ORIGINS: ${TASKER_ALLOWED_ORIGINS:-}
     TASKER_PUBLIC_REGISTRATION: "false"
     TASKER_LOG_FORMAT: json
-  depends_on: []
-  volumes: []
   command: ["serve"]
 
+# ---------------------------------------------------------------------------
+# Shared frontend definition
+# ---------------------------------------------------------------------------
+x-frontend-common: &frontend-common
+  build:
+    context: ./frontend
+  restart: unless-stopped
+  ports:
+    - "${TASKER_HTTP_PORT:-8088}:80"
+  networks: [default, internal]
+
 services:
+  # =========================================================================
+  # SQLite profile (single container, file-backed DB)
+  # =========================================================================
   backend:
     <<: *backend-common
     profiles: ["sqlite"]
@@ -38,6 +53,17 @@ services:
     volumes:
       - sqlite-data:/var/lib/tasker/data
 
+  frontend:
+    <<: *frontend-common
+    profiles: ["sqlite"]
+    environment:
+      TASKER_BACKEND_URL: http://backend:8080
+    depends_on:
+      - backend
+
+  # =========================================================================
+  # PostgreSQL profile (recommended for teams)
+  # =========================================================================
   backend-postgres:
     <<: *backend-common
     profiles: ["postgres"]
@@ -49,28 +75,13 @@ services:
         condition: service_healthy
     networks: [internal]
 
-  backend-mysql:
-    <<: *backend-common
-    profiles: ["mysql"]
+  frontend-postgres:
+    <<: *frontend-common
+    profiles: ["postgres"]
     environment:
-      <<: *backend-env
-      TASKER_DATABASE_URL: mysql://tasker:${TASKER_DB_PASSWORD:?set TASKER_DB_PASSWORD in .env}@mysql:3306/tasker
+      TASKER_BACKEND_URL: http://backend-postgres:8080
     depends_on:
-      mysql:
-        condition: service_healthy
-    networks: [internal]
-
-  frontend:
-    build:
-      context: ./frontend
-    restart: unless-stopped
-    ports:
-      - "${TASKER_HTTP_PORT:-8088}:80"
-    environment:
-      TASKER_BACKEND_URL: http://backend:8080
-    depends_on:
-      - backend
-    networks: [default, internal]
+      - backend-postgres
 
   postgres:
     image: postgres:17-alpine
@@ -89,6 +100,28 @@ services:
       retries: 10
     # No ports: reachable only from the backend on the internal network.
     networks: [internal]
+
+  # =========================================================================
+  # MySQL profile
+  # =========================================================================
+  backend-mysql:
+    <<: *backend-common
+    profiles: ["mysql"]
+    environment:
+      <<: *backend-env
+      TASKER_DATABASE_URL: mysql://tasker:${TASKER_DB_PASSWORD:?set TASKER_DB_PASSWORD in .env}@mysql:3306/tasker
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks: [internal]
+
+  frontend-mysql:
+    <<: *frontend-common
+    profiles: ["mysql"]
+    environment:
+      TASKER_BACKEND_URL: http://backend-mysql:8080
+    depends_on:
+      - backend-mysql
 
   mysql:
     image: mysql:8.4

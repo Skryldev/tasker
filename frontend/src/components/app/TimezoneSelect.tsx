@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Select,
   SelectContent,
@@ -14,17 +15,30 @@ import {
  */
 export const TIMEZONE_NONE = "none";
 
+/** Best-effort IANA timezone reported by the user's browser, if valid. */
+export function browserTimezone(): string | null {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return tz && tz.includes("/") ? tz : null;
+  } catch {
+    return null;
+  }
+}
+
 export function TimezoneSelect({
   id,
   value,
   onChange,
   ariaInvalid,
+  disabled,
 }: {
   id: string;
   value: string;
   onChange: (value: string) => void;
   ariaInvalid?: boolean;
+  disabled?: boolean;
 }) {
+  const { t } = useTranslation("settings");
   const zones = useMemo(() => {
     try {
       const supported = (
@@ -37,17 +51,19 @@ export function TimezoneSelect({
   }, []);
 
   return (
-    <Select value={value || TIMEZONE_NONE} onValueChange={onChange}>
-      <SelectTrigger id={id} aria-invalid={ariaInvalid}>
-        <SelectValue placeholder="Choose a timezone" />
+    <Select value={value || TIMEZONE_NONE} onValueChange={onChange} disabled={disabled}>
+      <SelectTrigger id={id} aria-invalid={ariaInvalid} className="w-full">
+        <SelectValue placeholder={t("profile.timezonePlaceholder")} />
       </SelectTrigger>
       <SelectContent className="max-h-64">
         <SelectItem value={TIMEZONE_NONE}>
-          None — absolute timestamps use the server zone
+          {t("profile.timezoneNone")}
         </SelectItem>
         {zones.map((zone) => (
           <SelectItem key={zone} value={zone}>
-            {zone}
+            <span dir="ltr" className="inline-block font-mono text-xs">
+              {zone}
+            </span>
           </SelectItem>
         ))}
       </SelectContent>

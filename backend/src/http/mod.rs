@@ -48,6 +48,7 @@ pub fn build_router(state: AppState) -> Router {
         .merge(activity::routes())
         .merge(crate::notifications::routes())
         .merge(crate::workspace::routes())
+        .merge(crate::search::routes())
         .merge(crate::rules::api::routes())
         .merge(crate::rules::ops::routes())
         .merge(crate::rules::scheduler::api::routes())
@@ -299,7 +300,7 @@ async fn metrics_endpoint(State(state): State<AppState>) -> Response {
 }
 
 async fn openapi() -> Response {
-    let body = include_str!("../../../api/openapi.json");
+    let body = include_str!("../../api/openapi.json");
     (
         StatusCode::OK,
         [(header::CONTENT_TYPE, "application/json")],

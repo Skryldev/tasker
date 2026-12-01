@@ -210,9 +210,9 @@
   },
   "palette": {
     "title": "Command palette",
-    "placeholder": "Search tasks or type a command…",
+    "placeholder": "Search tasks, projects, or type a command…",
     "searchAria": "Search commands",
-    "noMatches": "No matching commands or tasks.",
+    "noMatches": "No matching commands or results.",
     "taskHint": "Task",
     "sectionNavigate": "Navigate",
     "sectionCreate": "Create",
@@ -223,7 +223,11 @@
     "newProject": "New project…",
     "needsProject": "needs a project",
     "themeLabel": "Theme: {{theme}}",
-    "hintFooter": "↑↓ navigate · Enter run · Esc close — press ? anywhere for all shortcuts"
+    "hintFooter": "↑↓ navigate · Enter run · Esc close — press ? anywhere for all shortcuts",
+    "projectHint": "Project",
+    "commentHint": "Comment on {{task}}",
+    "attachmentHint": "Attachment on {{task}}",
+    "sectionResults": "Results"
   },
   "shortcuts": {
     "title": "Keyboard shortcuts",

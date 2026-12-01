@@ -25,6 +25,7 @@ pub mod notifications;
 pub mod profile;
 pub mod projects;
 pub mod rules;
+pub mod search;
 pub mod security;
 pub mod state;
 pub mod tasks;

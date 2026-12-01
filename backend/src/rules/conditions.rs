@@ -153,7 +153,9 @@ impl Field {
         match namespace {
             super::events::TriggerNamespace::Integration => INTEGRATION,
             super::events::TriggerNamespace::Schedule => SCHEDULE,
-            _ => TASK,
+            // The task namespace is the default for every trigger kind that
+            // is not integration- or schedule-scoped.
+            super::events::TriggerNamespace::Task => TASK,
         }
     }
 
@@ -174,9 +176,9 @@ impl Field {
             | Self::IntegrationRepository
             | Self::IntegrationActor
             | Self::IntegrationCommitCount => super::events::TriggerNamespace::Integration,
-            Self::ScheduleScheduleId
-            | Self::ScheduleOccurrenceAt
-            | Self::ScheduleFiring => super::events::TriggerNamespace::Schedule,
+            Self::ScheduleScheduleId | Self::ScheduleOccurrenceAt | Self::ScheduleFiring => {
+                super::events::TriggerNamespace::Schedule
+            }
             _ => super::events::TriggerNamespace::Task,
         }
     }
@@ -737,10 +739,13 @@ impl Condition {
             }
             Self::Not(inner) => {
                 let (matched, child) = inner.evaluate_traced(ctx);
-                (false_on_negate(matched), EvalTrace::Not {
-                    result: !matched,
-                    child: Box::new(child),
-                })
+                (
+                    false_on_negate(matched),
+                    EvalTrace::Not {
+                        result: !matched,
+                        child: Box::new(child),
+                    },
+                )
             }
             Self::Compare(c) => c.evaluate_traced(ctx),
         }
@@ -1399,7 +1404,7 @@ mod tests {
         let (result, trace) = integration_condition.evaluate_traced(&ictx);
         assert_eq!(result, integration_condition.evaluate(&ictx));
         assert!(result);
-        assert_eq!(trace_result(&trace), true);
+        assert!(trace_result(&trace));
     }
 
     fn trace_result(trace: &EvalTrace) -> bool {
@@ -1410,7 +1415,6 @@ mod tests {
             | EvalTrace::Compare { result, .. } => *result,
         }
     }
-
 }
 
 #[cfg(test)]

@@ -101,9 +101,7 @@ fn dep_edge_from_row(r: &sqlx::any::AnyRow) -> Result<DependencyEdge, AppError> 
         from_task_id: r.try_get("from_task_id")?,
         to_task_id: r.try_get("to_task_id")?,
         dep_type: r.try_get::<String, _>("type")?,
-        auto_schedule: r
-            .try_get::<i64, _>("auto_schedule")
-            .is_ok_and(|v| v != 0),
+        auto_schedule: r.try_get::<i64, _>("auto_schedule").is_ok_and(|v| v != 0),
         created_at: r.try_get("created_at")?,
     })
 }
@@ -285,15 +283,16 @@ async fn create_dependency(
                 let dep_due_date: Option<String> = row.try_get("due_date").ok();
                 if let Some(dep_due) = dep_due_date
                     && let Some(my_due) = &to_task.due_date
-                        && my_due.as_str() < dep_due.as_str() {
-                            let mut a = Args::new();
-                            a.s(&dep_due).i(util::now_ms()).s(&task_id);
-                            conn.execute(
-                                "UPDATE tasks SET due_date = ?, updated_at = ? WHERE id = ?",
-                                a,
-                            )
-                            .await?;
-                        }
+                    && my_due.as_str() < dep_due.as_str()
+                {
+                    let mut a = Args::new();
+                    a.s(&dep_due).i(util::now_ms()).s(&task_id);
+                    conn.execute(
+                        "UPDATE tasks SET due_date = ?, updated_at = ? WHERE id = ?",
+                        a,
+                    )
+                    .await?;
+                }
             }
         }
     } else {
@@ -1304,6 +1303,9 @@ async fn capacity(
         let open_tasks: i64 = row.try_get("open_tasks")?;
         let overdue_tasks: i64 = row.try_get("overdue_tasks")?;
         let due_soon: i64 = row.try_get("due_soon")?;
+        // Utilization is a display-only ratio; both operands are bounded
+        // counters, so the f64 conversion never loses meaningful precision.
+        #[allow(clippy::cast_precision_loss)]
         let utilization = (open_tasks as f64 / capacity_limit.max(1) as f64).clamp(0.0, 2.0);
         let status = if utilization > 1.0 {
             "overloaded"
@@ -1337,6 +1339,7 @@ async fn capacity(
             "total_capacity": total_capacity,
             "utilization": if total_capacity > 0 {
                 {
+                    #[allow(clippy::cast_precision_loss)]
                     let ratio = (total_open as f64 / total_capacity as f64).clamp(0.0, 2.0);
                     (ratio * 100.0).round() / 100.0
                 }

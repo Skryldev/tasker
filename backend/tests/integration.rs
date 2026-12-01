@@ -3,6 +3,7 @@
 //!
 //! Engines: `SQLite` always (temp file). `PostgreSQL` and `MySQL` run when env
 //! vars are set (see `test_db_urls`), typically via scripts/test-matrix.sh.
+#![allow(clippy::similar_names, clippy::items_after_statements)]
 
 use std::sync::Arc;
 
@@ -21,7 +22,6 @@ use tasker::state::AppState;
 
 /// URLs of additional engines to test, from `TASKER_TEST_PG_URL` and
 /// `TASKER_TEST_MYSQL_URL`.
-
 #[path = "common_db.rs"]
 mod common_db;
 
@@ -8767,7 +8767,7 @@ async fn phase3_matrix() {
             StatusCode::FORBIDDEN,
             "[{engine}] guest dependency create"
         );
-        let (code, deps) = get_json(
+        let (code, _deps) = get_json(
             &app.app,
             &format!("/api/v1/tasks/{t2_id}/dependencies"),
             &guest,
@@ -8891,7 +8891,7 @@ async fn phase3_matrix() {
 
         // Multi-node cycle: t1 blocks t4, t4 blocks t2 — then the closing
         // edge t2 blocks t1 would close the loop.
-        let (code, t4) = send_json(
+        let (_code, t4) = send_json(
             &app.app,
             "POST",
             &format!("/api/v1/projects/{project_id}/tasks"),

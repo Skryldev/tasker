@@ -6,6 +6,8 @@
 //!
 //! No live GitHub credentials: the GitHub API is an in-process mock server.
 
+#![allow(clippy::format_collect)]
+
 use std::net::SocketAddr;
 use std::sync::Arc;
 

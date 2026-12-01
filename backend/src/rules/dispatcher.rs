@@ -56,7 +56,11 @@ pub async fn run_once(
     // delivers them. One pipeline, one worker.
     match super::scheduler::run_once(db, config, worker_id, metrics).await {
         Ok(n) if n > 0 => {
-            tracing::debug!(worker_id, schedules = n, "scheduler processed due schedules");
+            tracing::debug!(
+                worker_id,
+                schedules = n,
+                "scheduler processed due schedules"
+            );
         }
         Ok(_) => {}
         Err(err) => {
@@ -71,7 +75,7 @@ pub async fn run_once(
         super::outbox::recover_expired_leases(&mut conn, now).await?
     };
     if recovered > 0 {
-        metrics.observe_outbox(OutboxEvent::LeaseRecovered(recovered));
+        metrics.observe_outbox(&OutboxEvent::LeaseRecovered(recovered));
         tracing::warn!(
             worker_id,
             recovered = recovered,
@@ -92,7 +96,7 @@ pub async fn run_once(
     if claimed.is_empty() {
         return Ok(0);
     }
-    metrics.observe_outbox(OutboxEvent::Claimed(
+    metrics.observe_outbox(&OutboxEvent::Claimed(
         u64::try_from(claimed.len()).unwrap_or(u64::MAX),
     ));
     tracing::info!(
@@ -176,7 +180,7 @@ async fn execute_claimed(
                 .await;
                 return;
             }
-            metrics.observe_outbox(OutboxEvent::Executed {
+            metrics.observe_outbox(&OutboxEvent::Executed {
                 duration_ms: started.elapsed().as_secs_f64() * 1000.0,
             });
             tracing::info!(
@@ -201,7 +205,7 @@ async fn execute_claimed(
             match complete {
                 Ok(()) => {
                     if tx.commit().await.is_ok() {
-                        metrics.observe_outbox(OutboxEvent::AlreadyExecuted);
+                        metrics.observe_outbox(&OutboxEvent::AlreadyExecuted);
                         tracing::info!(
                             worker_id,
                             outbox_id = %intent.outbox_id,
@@ -214,7 +218,7 @@ async fn execute_claimed(
                     // Stale claim or concurrent completion: roll back; the
                     // current owner owns the row.
                     tx.rollback().await;
-                    metrics.observe_outbox(OutboxEvent::StaleRejected);
+                    metrics.observe_outbox(&OutboxEvent::StaleRejected);
                     tracing::warn!(
                         worker_id,
                         outbox_id = %intent.outbox_id,
@@ -224,13 +228,13 @@ async fn execute_claimed(
                     return;
                 }
             }
-            metrics.observe_outbox(OutboxEvent::RetryableFailed);
+            metrics.observe_outbox(&OutboxEvent::RetryableFailed);
         }
         Ok(super::outbox::ExecutionOutcome::ExternalPending) => {
             // Unreachable: external intents are never claimed. Observe and
             // release defensively without consuming retry budget.
             tx.rollback().await;
-            metrics.observe_outbox(OutboxEvent::ExternalPending);
+            metrics.observe_outbox(&OutboxEvent::ExternalPending);
         }
         Err(err) => {
             tx.rollback().await;
@@ -267,7 +271,7 @@ async fn record_failure_and_observe(
     .await
     {
         Ok(super::outbox::FailureDisposition::Rescheduled) => {
-            metrics.observe_outbox(OutboxEvent::RetryableFailed);
+            metrics.observe_outbox(&OutboxEvent::RetryableFailed);
             tracing::warn!(
                 worker_id,
                 outbox_id = %intent.outbox_id,
@@ -277,7 +281,7 @@ async fn record_failure_and_observe(
             );
         }
         Ok(super::outbox::FailureDisposition::DeadLettered) => {
-            metrics.observe_outbox(OutboxEvent::DeadLettered);
+            metrics.observe_outbox(&OutboxEvent::DeadLettered);
             tracing::error!(
                 worker_id,
                 outbox_id = %intent.outbox_id,
@@ -293,7 +297,7 @@ async fn record_failure_and_observe(
         Err(lost @ crate::error::AppError::Conflict(_)) => {
             // The claim was lost (reaped + re-claimed): observe a stale
             // rejection. The current owner owns the outcome.
-            metrics.observe_outbox(OutboxEvent::StaleRejected);
+            metrics.observe_outbox(&OutboxEvent::StaleRejected);
             tracing::warn!(
                 worker_id,
                 outbox_id = %intent.outbox_id,

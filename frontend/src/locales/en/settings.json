@@ -12,7 +12,10 @@
     "title": "Settings",
     "subtitle": "Instance-wide — independent of the selected team.",
     "navAria": "Settings sections",
-    "ownerOnly": "Owner only"
+    "ownerOnly": "Owner only",
+    "personalGroup": "Personal",
+    "adminGroup": "Administration",
+    "instanceOwner": "Instance owner"
   },
   "sections": {
     "account": "Account",
@@ -22,35 +25,116 @@
   },
   "profile": {
     "title": "Profile",
-    "subtitle": "Your work identity, notifications, and account security.",
+    "subtitle": "Your work identity, notifications, and account preferences.",
     "workIdentity": "Work identity",
+    "identityDesc": "How teammates see you across projects, comments, and @mentions.",
+    "regionalTitle": "Regional & capacity",
+    "regionalDesc": "Timestamp display preferences and your personal task capacity target.",
+    "email": "Email",
+    "emailHint": "Managed by your instance administrator.",
+    "optional": "Optional",
+    "required": "Required",
+    "unsavedChanges": "Unsaved changes",
+    "discard": "Discard",
+    "savedStatus": "All changes saved",
     "displayName": "Display name",
     "username": "Username",
     "usernameHint": "Unique across the instance; used for @mentions.",
     "bio": "Bio",
+    "bioDesc": "Shown when teammates hover your avatar.",
     "bioHint": "{{length}}/200 — shown when teammates hover your avatar.",
     "timezone": "Timezone",
     "timezoneHint": "Applies to absolute timestamps. Due dates stay on the product's Persian calendar regardless of timezone.",
+    "timezoneNone": "None — absolute timestamps use the server zone",
+    "timezonePlaceholder": "Choose a timezone",
+    "timezoneDetect": "Use browser timezone ({{zone}})",
+    "timezonePreview": "Current time: {{time}}",
     "capacity": "Capacity limit",
     "capacityHint": "How many tasks you can comfortably carry (1–100). Shown as your utilization target in the team Capacity view.",
+    "capacityUnit": "tasks",
     "save": "Save profile",
     "saved": "Profile saved",
     "avatar": {
+      "title": "Profile photo",
       "label": "Avatar — square JPG, PNG or WebP, up to 2 MB. It is center-cropped automatically.",
+      "hint": "Square JPG, PNG or WebP up to 2 MB. Automatically center-cropped.",
+      "change": "Change photo",
+      "uploading": "Uploading…",
+      "removing": "Removing…",
       "updated": "Avatar updated",
-      "removed": "Avatar removed"
+      "removed": "Avatar removed",
+      "removeConfirmTitle": "Remove profile photo?",
+      "removeConfirmDesc": "Your initials will be displayed instead until you upload a new photo."
     },
     "errors": {
       "save": "Could not save the profile.",
+      "displayNameRequired": "Display name is required.",
       "usernameFormat": "Username must be 3-32 characters of a-z, 0-9 or _.",
-      "bioTooLong": "Bio must be at most 200 characters."
+      "bioTooLong": "Bio must be at most 200 characters.",
+      "capacityRange": "Capacity limit must be between 1 and 100."
     }
   },
   "avatar": {
     "errors": {
       "upload": "Could not upload the avatar.",
-      "read": "Could not read that file."
+      "read": "Could not read that file.",
+      "remove": "Could not remove the avatar."
     }
+  },
+  "language": {
+    "title": "Language & direction",
+    "subtitle": "Choose the interface language for this browser. Dates, numerals, and layout direction adjust automatically.",
+    "currentLabel": "Active",
+    "switching": "Switching…",
+    "directionRtl": "RTL",
+    "directionLtr": "LTR",
+    "persistenceNote": "Saved locally in this browser and synchronized with the URL locale prefix.",
+    "options": {
+      "fa": {
+        "localized": "Persian",
+        "hint": "Right-to-left interface with Jalali calendar and Persian numerals"
+      },
+      "en": {
+        "localized": "English",
+        "hint": "Left-to-right interface with Gregorian calendar"
+      },
+      "fr": {
+        "localized": "French",
+        "hint": "Left-to-right interface with French date and number formatting"
+      }
+    }
+  },
+  "security": {
+    "subtitle": "Manage two-factor authentication, active device sessions, and your account password.",
+    "mfaEnabledBadge": "Enabled",
+    "mfaDisabledBadge": "Not enabled",
+    "mfaRecommendedBadge": "Recommended",
+    "copySecret": "Copy key",
+    "secretCopied": "Copied",
+    "copyCodes": "Copy codes",
+    "codesCopied": "Recovery codes copied",
+    "downloadCodes": "Download .txt",
+    "passwordSectionTitle": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "strength": {
+      "0": "Very weak",
+      "1": "Weak",
+      "2": "Fair",
+      "3": "Strong",
+      "4": "Very strong"
+    },
+    "ruleLength": "12+ characters",
+    "ruleUpper": "Uppercase letter",
+    "ruleLower": "Lowercase letter",
+    "ruleDigit": "Number",
+    "ruleSpecial": "Special character",
+    "sessionsCount_one": "{{count, number}} active session",
+    "sessionsCount_other": "{{count, number}} active sessions",
+    "signOutDevice": "Sign out",
+    "revokeCurrentConfirmTitle": "Sign out of this device?",
+    "revokeCurrentConfirmDesc": "Revoking your current session signs you out immediately and returns you to the login screen.",
+    "sessionsError": "Could not load active sessions."
   },
   "password": {
     "change": "Change password",
@@ -215,7 +299,25 @@
     "deleteConfirm": {
       "title": "Delete {{name}}?",
       "description": "Soft-deactivate happens automatically. A hard delete requires typing the account's email and your password — it is refused while the account still has teams, tasks or comments."
-    }
+    },
+    "totalCount_one": "{{count, number}} user",
+    "totalCount_other": "{{count, number}} users",
+    "showingRange": "Showing {{from, number}}–{{to, number}} of {{total, number}}",
+    "clearSearch": "Clear search",
+    "emptyTitle": "No users yet",
+    "emptyHint": "Create the first user account to grant teammates access to Tasker.",
+    "moreTeams": "+{{count, number}} more",
+    "allTeamsTitle": "Team memberships",
+    "ownerBadge": "Owner",
+    "copyPassword": "Copy password",
+    "passwordCopied": "Temporary password copied",
+    "deactivateConfirmTitle": "Deactivate {{name}}?",
+    "deactivateConfirmDesc": "{{name}} will be signed out of all sessions and cannot sign in until reactivated.",
+    "emailMismatchHint": "Enter the exact email ({{email}}) and your password to permanently delete.",
+    "actionsColumn": "Actions",
+    "previousPage": "Previous",
+    "nextPage": "Next",
+    "pageOf": "Page {{page, number}} of {{total, number}}"
   },
   "addMember": {
     "title": "Add member",

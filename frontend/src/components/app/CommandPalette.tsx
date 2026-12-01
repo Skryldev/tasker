@@ -10,15 +10,18 @@ import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { api } from "@/api/client";
+import { useGlobalSearch } from "@/api/hooks-search";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { THEMES, themeById, useTheme } from "@/lib/theme";
 import { useWorkspace } from "@/lib/workspace";
 import { cn } from "@/lib/utils";
 
 /**
- * Command palette (Phase 10.5 §6.1): one dialog for navigation, creation,
- * server-side task search, and theme switching. The component is
- * lazy-loaded from the AppShell so the initial bundle carries nothing.
+ * Command palette (Phase 10.5 §6.1; extended Phase 16 WS A1): one dialog
+ * for navigation, creation, authorized global search (tasks, projects,
+ * comments, attachments — via `GET /search`), and theme switching. The
+ * component is lazy-loaded from the AppShell so the initial bundle carries
+ * nothing.
  *
  * Dependency note: the repo has no shadcn `Command` primitive (no cmdk);
  * this palette is ~150 lines of dialog + listbox instead of a new runtime
@@ -52,17 +55,13 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
     staleTime: 60_000,
   });
 
-  // Server-side task search once the query is at least two characters.
+  // Server-side global search once the query is at least two characters.
   const [debounced, setDebounced] = useState("");
   useEffect(() => {
     const t = setTimeout(() => setDebounced(query.trim()), 250);
     return () => clearTimeout(t);
   }, [query]);
-  const taskResults = useQuery({
-    queryKey: ["my-tasks", { palette: debounced }],
-    queryFn: () => api.myTasks({ q: debounced, page_size: 6 }),
-    enabled: open && debounced.length >= 2,
-  });
+  const search = useGlobalSearch(debounced, ["tasks", "projects", "comments", "attachments"]);
 
   const commands = useMemo<CommandItem[]>(() => {
     const items: CommandItem[] = [
@@ -163,16 +162,56 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
     return scored.map((x) => x.c);
   }, [commands, query]);
 
-  const taskHits =
-    debounced.length >= 2
-      ? (taskResults.data?.items ?? []).slice(0, 6)
-      : [];
+  interface ResultHit {
+    key: string;
+    label: string;
+    hint?: string;
+    go: () => void;
+  }
+  const results = useMemo<ResultHit[]>(() => {
+    if (debounced.length < 2 || !search.data) return [];
+    const hits: ResultHit[] = [];
+    for (const task of search.data.tasks.items.slice(0, 6)) {
+      hits.push({
+        key: `task-${task.id}`,
+        label: task.title,
+        hint: task.project_name,
+        go: () => navigate(`/tasks/${task.id}`),
+      });
+    }
+    for (const project of search.data.projects.items.slice(0, 4)) {
+      hits.push({
+        key: `project-${project.id}`,
+        label: project.name,
+        hint: t("palette.projectHint"),
+        go: () =>
+          navigate(`/projects/${project.id}${project.team_id ? `?team=${project.team_id}` : ""}`),
+      });
+    }
+    for (const comment of search.data.comments.items.slice(0, 3)) {
+      hits.push({
+        key: `comment-${comment.id}`,
+        label: comment.snippet,
+        hint: t("palette.commentHint", { task: comment.task_title }),
+        go: () => navigate(`/tasks/${comment.task_id}`),
+      });
+    }
+    for (const attachment of search.data.attachments.items.slice(0, 3)) {
+      hits.push({
+        key: `attachment-${attachment.id}`,
+        label: attachment.filename,
+        hint: t("palette.attachmentHint", { task: attachment.task_title }),
+        go: () => navigate(`/tasks/${attachment.task_id}`),
+      });
+    }
+    return hits;
+  }, [debounced, search.data, navigate, t]);
 
   useEffect(() => {
     setActive(0);
   }, [query, open]);
 
-  const flatCount = filtered.length + taskHits.length;
+  const flatCount = filtered.length + results.length;
 
   const runAt = (index: number) => {
     const command = filtered[index];
@@ -181,9 +220,9 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
       close();
       return;
     }
-    const hit = taskHits[index - filtered.length];
+    const hit = results[index - filtered.length];
     if (hit) {
-      navigate(`/tasks/${hit.id}`);
+      hit.go();
       close();
     }
   };
@@ -255,21 +294,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
               onRun={() => runAt(i)}
             />
           ))}
-          {taskHits.map((task, i) => {
-            const index = filtered.length + i;
-            return (
-              <PaletteRow
-                key={task.id}
-                index={index}
-                active={active === index}
-                label={task.title}
-                hint={t("palette.taskHint")}
-                section={i === 0 ? t("palette.sectionTasks") : undefined}
-                onHover={() => setActive(index)}
-                onRun={() => runAt(index)}
-              />
-            );
-          })}
+
         </div>
         <p className="border-t px-3 py-2 text-2xs text-muted-foreground">
           {t("palette.hintFooter")}

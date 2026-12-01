@@ -67,6 +67,14 @@
     "urgent": "Urgent",
     "critical": "Critical"
   },
+  "priorityDescription": {
+    "none": "No priority — normal or backlog tasks",
+    "low": "Low importance — can wait",
+    "medium": "Normal importance — in the regular flow",
+    "high": "Important — should be done in the current sprint",
+    "urgent": "Urgent — blocking the team",
+    "critical": "Critical — requires immediate attention and management intervention"
+  },
   "resolution": {
     "accepted": "Accepted",
     "rejected": "Rejected"
@@ -102,7 +110,8 @@
       "deadline": "Deadline",
       "deadlinePlaceholder": "Set deadline",
       "deadlineHint": "Hard cutoff; must be on or after the due date.",
-      "labels": "Labels"
+      "labels": "Labels",
+      "dueDatePlaceholder": "YYYY/MM/DD"
     },
     "errors": {
       "titleRequired": "Title is required",
@@ -117,6 +126,11 @@
       "subtaskCreated": "Subtask created",
       "created": "Task created",
       "saveFailed": "Could not save task"
+    },
+    "section": {
+      "definition": "Task definition",
+      "workflow": "Workflow & assignment",
+      "scheduling": "Scheduling"
     }
   },
   "detail": {

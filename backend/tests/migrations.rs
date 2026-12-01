@@ -48,6 +48,7 @@ const EXPECTED_VERSIONS: &[&str] = &[
     "0025_github_artifacts",
     "0026_automation_schedules",
     "0027_outbox_execution_index",
+    "0028_saved_views",
 ];
 
 /// MySQL additionally carries the dialect-specific 0008 fix.
@@ -77,6 +78,7 @@ const EXPECTED_VERSIONS_MYSQL: &[&str] = &[
     "0025_github_artifacts",
     "0026_automation_schedules",
     "0027_outbox_execution_index",
+    "0028_saved_views",
 ];
 
 /// Tables that must exist after a complete fresh installation: the core
@@ -102,6 +104,7 @@ const CORE_TABLES: &[&str] = &[
     "integration_workflow_runs",
     "integration_releases",
     "task_development_links",
+    "saved_views",
 ];
 
 fn expected_versions(driver: Driver) -> &'static [&'static str] {
@@ -211,9 +214,10 @@ async fn index_exists(db: &Database, index: &str) -> bool {
 }
 
 /// The epoch-millisecond timestamp columns the portable query layer depends
-/// on must be BIGINT-class on every engine, and the artifact `number` column
-/// must hold integers. Verified through actual round-trips instead of
-/// information_schema string comparisons (types differ by dialect).
+/// Column semantics: BIGINT-class columns hold i64 on every engine and the
+/// artifact `number` column holds integers. Verified through actual
+/// round-trips instead of `information_schema` string comparisons (types
+/// differ by dialect).
 async fn verify_column_semantics(db: &Database) {
     let now = tasker::util::now_ms();
     let mut conn = db.conn();
@@ -269,7 +273,7 @@ async fn verify_column_semantics(db: &Database) {
     args.s("pr-epoch")
         .s("r-epoch")
         .s("ext-1")
-        .i(9876543210i64) // exceeds INT32: BIGINT must hold it
+        .i(9_876_543_210i64) // exceeds INT32: BIGINT must hold it
         .s("open")
         .i(now);
     conn.execute(
@@ -293,7 +297,7 @@ async fn verify_column_semantics(db: &Database) {
         .expect("pr row");
     assert_eq!(
         row.try_get::<i64, _>(0).expect("number as i64"),
-        9876543210i64
+        9_876_543_210i64
     );
 }
 
@@ -410,7 +414,8 @@ async fn fresh_install_idempotent_and_app_init() {
         let versions = recorded_versions(&db).await;
         let expected: BTreeSet<String> = expected_versions(driver)
             .iter()
-            .map(|s| s.to_string())
+            // `&&str` closures are clearer than a ToString path here.
+            .map(std::string::ToString::to_string)
             .collect();
         assert_eq!(
             versions, expected,
@@ -505,7 +510,8 @@ async fn upgrade_from_pre_integration_schema() {
 
         let expected: BTreeSet<String> = expected_versions(db.driver())
             .iter()
-            .map(|s| s.to_string())
+            // `&&str` closures are clearer than a ToString path here.
+            .map(std::string::ToString::to_string)
             .collect();
         assert_eq!(
             recorded_versions(&db).await,
@@ -541,6 +547,77 @@ async fn upgrade_from_pre_integration_schema() {
             .expect("read repository")
             .expect("repository preserved");
         assert_eq!(row.try_get::<String, _>(0).unwrap(), "acme/widgets");
+        drop(conn);
+    }
+}
+
+/// 0028 adds the `saved_views` table. Upgrade path: populate teams/users at
+/// 0027, run the rest, and verify the new table exists, is empty, and the
+/// FK graph allows inserting a view (cascade anchor intact).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn upgrade_0028_saved_views() {
+    for (engine, url, _admin, _name) in test_db_urls().await {
+        let db = spawn_db(&url).await;
+
+        db.migrate_upto("0027_outbox_execution_index")
+            .await
+            .unwrap_or_else(|e| panic!("[{engine}] migrate_upto(0027) failed: {e}"));
+        seed_core(&db).await;
+
+        db.migrate()
+            .await
+            .unwrap_or_else(|e| panic!("[{engine}] final-step upgrade failed: {e}"));
+
+        let expected: BTreeSet<String> = expected_versions(db.driver())
+            .iter()
+            // `&&str` closures are clearer than a ToString path here.
+            .map(std::string::ToString::to_string)
+            .collect();
+        assert_eq!(recorded_versions(&db).await, expected);
+
+        // New table usable with the documented semantics: unique name per
+        // (team, owner), cascade on team delete.
+        let now = tasker::util::now_ms();
+        let mut conn = db.conn();
+        let mut a = tasker::db::Args::new();
+        a.s("v1")
+            .s("t1")
+            .s("u1")
+            .s("Team view")
+            .s("team")
+            .s(r#"{"kind":"condition","field":"status","operator":"in","value":["todo"]}"#)
+            .b(true)
+            .i(now)
+            .i(now);
+        conn.execute(
+            "INSERT INTO saved_views (id, team_id, owner_id, name, scope, filter_json, \
+             is_default, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            a,
+        )
+        .await
+        .expect("insert saved view after upgrade");
+        drop(conn);
+
+        // Name uniqueness is enforced.
+        let mut conn = db.conn();
+        let mut a = tasker::db::Args::new();
+        a.s("v2")
+            .s("t1")
+            .s("u1")
+            .s("Team view")
+            .s("team")
+            .s("{}")
+            .b(false)
+            .i(now)
+            .i(now);
+        let err = conn
+            .execute(
+                "INSERT INTO saved_views (id, team_id, owner_id, name, scope, filter_json, \
+                 is_default, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                a,
+            )
+            .await;
+        assert!(err.is_err(), "[{engine}] duplicate view name rejected");
         drop(conn);
     }
 }
@@ -619,7 +696,8 @@ async fn upgrade_from_immediately_preceding_migration() {
         // All versions recorded, new objects present.
         let expected: BTreeSet<String> = expected_versions(db.driver())
             .iter()
-            .map(|s| s.to_string())
+            // `&&str` closures are clearer than a ToString path here.
+            .map(std::string::ToString::to_string)
             .collect();
         assert_eq!(recorded_versions(&db).await, expected);
         verify_fresh_schema(&db).await;
@@ -766,7 +844,8 @@ async fn concurrent_migrate_serializes() {
 
         let expected: BTreeSet<String> = expected_versions(db.driver())
             .iter()
-            .map(|s| s.to_string())
+            // `&&str` closures are clearer than a ToString path here.
+            .map(std::string::ToString::to_string)
             .collect();
         assert_eq!(
             recorded_versions(&db).await,

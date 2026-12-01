@@ -67,7 +67,12 @@ fn rule_definition_error(err: &RuleError) -> AppError {
 /// Deterministic delivery-intent key (sha-256 hex, 64 chars) over the
 /// (event, rule version, action index) tuple — the dedup anchor for the
 /// outbox and, later, for provider-side idempotency.
-pub(crate) fn idempotency_key(event_id: &str, rule_id: &str, rule_version: i64, index: usize) -> String {
+pub(crate) fn idempotency_key(
+    event_id: &str,
+    rule_id: &str,
+    rule_version: i64,
+    index: usize,
+) -> String {
     let mut hasher = Sha256::new();
     hasher.update(event_id.as_bytes());
     hasher.update(b"|");

@@ -4797,6 +4797,243 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+  /search:
+    get:
+      tags:
+        - search
+      summary: >-
+        Global search across authorized tasks, projects, members, comments,
+        attachments, and development artifacts (command palette / search page)
+      operationId: globalSearch
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+          description: Case-insensitive substring query.
+        - name: types
+          in: query
+          schema:
+            type: string
+          description: >-
+            CSV subset of `tasks,projects,users,comments,attachments,artifacts`;
+            omitted means all groups. Guests never receive `artifacts`.
+      responses:
+        '200':
+          description: Grouped quick results (top hits per group).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GlobalSearchResponse'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '422':
+          $ref: '#/components/responses/Problem422'
+  /search/tasks:
+    get:
+      tags:
+        - search
+      summary: Paginated task search across every authorized project
+      operationId: searchTasks
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description: Empty q lists all authorized tasks.
+        - name: team_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+          description: Restrict to one team (membership required; guests 404).
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Paginated tasks across authorized projects.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTasks'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '422':
+          $ref: '#/components/responses/Problem422'
+  /views:
+    get:
+      tags:
+        - views
+      summary: List saved views for a team (own views plus team-shared views)
+      operationId: listSavedViews
+      parameters:
+        - name: team_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: include_archived
+          in: query
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Saved views ordered by default flag and recency.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedViewList'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '404':
+          $ref: '#/components/responses/Problem404'
+    post:
+      tags:
+        - views
+      summary: Create a saved view (team members; filter must compile)
+      operationId: createSavedView
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SavedViewCreate'
+      responses:
+        '201':
+          description: View created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedView'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '422':
+          $ref: '#/components/responses/Problem422'
+  /views/{view_id}:
+    get:
+      tags:
+        - views
+      summary: Fetch one saved view (owner or team members for team scope)
+      operationId: getSavedView
+      parameters:
+        - $ref: '#/components/parameters/ViewId'
+      responses:
+        '200':
+          description: The saved view.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedView'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '404':
+          $ref: '#/components/responses/Problem404'
+    patch:
+      tags:
+        - views
+      summary: >-
+        Update a saved view (rename, filter, sort, columns, default,
+        archive/restore, scope). Owner, or ManageProjects for team scope.
+      operationId: updateSavedView
+      parameters:
+        - $ref: '#/components/parameters/ViewId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SavedViewUpdate'
+      responses:
+        '200':
+          description: The updated view.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedView'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '422':
+          $ref: '#/components/responses/Problem422'
+    delete:
+      tags:
+        - views
+      summary: Delete a saved view (owner, or ManageProjects for team scope)
+      operationId: deleteSavedView
+      parameters:
+        - $ref: '#/components/parameters/ViewId'
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '404':
+          $ref: '#/components/responses/Problem404'
+  /views/{view_id}/duplicate:
+    post:
+      tags:
+        - views
+      summary: >-
+        Duplicate a view into a personal copy owned by the caller
+        (readable views only).
+      operationId: duplicateSavedView
+      parameters:
+        - $ref: '#/components/parameters/ViewId'
+      responses:
+        '201':
+          description: The duplicate.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedView'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '404':
+          $ref: '#/components/responses/Problem404'
+  /projects/{project_id}/tasks/query:
+    post:
+      tags:
+        - tasks
+      summary: >-
+        Structured task listing with a filter tree (AND/OR groups over
+        whitelisted fields). Same guest gating as the plain list.
+      operationId: queryProjectTasks
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskQuery'
+      responses:
+        '200':
+          description: Paginated tasks matching the filter tree.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTasks'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '422':
+          $ref: '#/components/responses/Problem422'
 components:
   securitySchemes:
     cookieAuth:
@@ -4813,6 +5050,13 @@ components:
         format: uuid
     TeamId:
       name: team_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ViewId:
+      name: view_id
       in: path
       required: true
       schema:
@@ -8754,3 +8998,353 @@ components:
           type: "integer"
         total:
           type: "integer"
+    SavedView:
+      type: object
+      required:
+        - id
+        - team_id
+        - owner_id
+        - name
+        - scope
+        - filter
+        - is_default
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        team_id:
+          type: string
+          format: uuid
+        owner_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 120
+        scope:
+          type: string
+          enum: [personal, team]
+        filter:
+          $ref: '#/components/schemas/FilterTree'
+        sort:
+          type:
+            - string
+            - 'null'
+          enum: [created_at, updated_at, due_date, priority, title]
+        order_dir:
+          type:
+            - string
+            - 'null'
+          enum: [asc, desc]
+        columns:
+          type:
+            - array
+            - 'null'
+          items:
+            type: string
+            enum: [title, status, priority, assignee, reporter, labels, due_date,
+                   deadline, created_at, updated_at, project, progress]
+        is_default:
+          type: boolean
+        archived_at:
+          type:
+            - integer
+            - 'null'
+        created_at:
+          type: integer
+        updated_at:
+          type: integer
+    SavedViewList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SavedView'
+    SavedViewCreate:
+      type: object
+      required: [team_id, name, filter]
+      properties:
+        team_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        scope:
+          type: string
+          enum: [personal, team]
+          default: personal
+        filter:
+          $ref: '#/components/schemas/FilterTree'
+        sort:
+          type: string
+          enum: [created_at, updated_at, due_date, priority, title]
+        order_dir:
+          type: string
+          enum: [asc, desc]
+        columns:
+          type: array
+          items:
+            type: string
+        is_default:
+          type: boolean
+          default: false
+    SavedViewUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        scope:
+          type: string
+          enum: [personal, team]
+        filter:
+          $ref: '#/components/schemas/FilterTree'
+        sort:
+          type:
+            - string
+            - 'null'
+        order_dir:
+          type:
+            - string
+            - 'null'
+        columns:
+          type:
+            - array
+            - 'null'
+          items:
+            type: string
+        is_default:
+          type: boolean
+        archived:
+          type: boolean
+    FilterTree:
+      type: object
+      description: >-
+        A condition tree. Groups carry `kind: group`, an `op` (`and`/`or`)
+        and `children`; conditions carry `kind: condition` with a whitelisted
+        `field`/`operator` pair and a typed `value`. Unknown fields,
+        operators, values, depth > 4, or more than 50 nodes are rejected.
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [group, condition]
+        op:
+          type: string
+          enum: [and, or]
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/FilterTree'
+        field:
+          type: string
+          enum:
+            - status
+            - priority
+            - assignee_id
+            - reporter_id
+            - label_id
+            - due_date
+            - deadline
+            - created_at
+            - title
+            - description
+            - overdue
+        operator:
+          type: string
+          enum:
+            - in
+            - not_in
+            - is
+            - is_not
+            - is_empty
+            - is_not_empty
+            - has_any
+            - has_none
+            - on_or_after
+            - on_or_before
+            - between
+            - contains
+            - not_contains
+        value: {}
+    TaskQuery:
+      type: object
+      properties:
+        filter:
+          oneOf:
+            - $ref: '#/components/schemas/FilterTree'
+            - type: 'null'
+        sort:
+          type: string
+          enum: [created_at, updated_at, due_date, priority, title]
+        order:
+          type: string
+          enum: [asc, desc]
+        page:
+          type: integer
+        page_size:
+          type: integer
+    GlobalSearchResponse:
+      type: object
+      required: [query, tasks, projects, users, comments, attachments, artifacts]
+      properties:
+        query:
+          type: string
+        tasks:
+          type: object
+          required: [items, total]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/SearchTaskHit'
+            total:
+              type: integer
+        projects:
+          $ref: '#/components/schemas/SearchProjectGroup'
+        users:
+          $ref: '#/components/schemas/SearchUserGroup'
+        comments:
+          $ref: '#/components/schemas/SearchCommentGroup'
+        attachments:
+          $ref: '#/components/schemas/SearchAttachmentGroup'
+        artifacts:
+          $ref: '#/components/schemas/SearchArtifactGroup'
+    SearchTaskHit:
+      type: object
+      required: [id, title, status, priority, project_id, project_name, team_id]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        status:
+          type: string
+        priority:
+          type: string
+        project_id:
+          type: string
+        project_name:
+          type: string
+        team_id:
+          type: string
+    SearchProjectGroup:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, team_id, name, status]
+            properties:
+              id:
+                type: string
+              team_id:
+                type: string
+              name:
+                type: string
+              status:
+                type: string
+    SearchUserGroup:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, display_name]
+            properties:
+              id:
+                type: string
+              display_name:
+                type: string
+              username:
+                type:
+                  - string
+                  - 'null'
+    SearchCommentGroup:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, task_id, task_title, author_id, created_at, snippet]
+            properties:
+              id:
+                type: string
+              task_id:
+                type: string
+              task_title:
+                type: string
+              author_id:
+                type: string
+              created_at:
+                type: integer
+              snippet:
+                type: string
+    SearchAttachmentGroup:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, task_id, task_title, filename]
+            properties:
+              id:
+                type: string
+              task_id:
+                type: string
+              task_title:
+                type: string
+              filename:
+                type: string
+              mime_type:
+                type:
+                  - string
+                  - 'null'
+              size_bytes:
+                type:
+                  - integer
+                  - 'null'
+    SearchArtifactGroup:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [type]
+            properties:
+              type:
+                type: string
+                enum: [pull_request, workflow_run]
+              title:
+                type:
+                  - string
+                  - 'null'
+              state:
+                type:
+                  - string
+                  - 'null'
+              url:
+                type:
+                  - string
+                  - 'null'
+              repo:
+                type:
+                  - string
+                  - 'null'

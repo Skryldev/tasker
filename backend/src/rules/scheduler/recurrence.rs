@@ -55,7 +55,7 @@ pub enum RecurrenceKind {
     Interval,
 }
 
-/// Strict raw shapes (deny_unknown_fields; each kind's keys are its
+/// Strict raw shapes (`deny_unknown_fields`; each kind's keys are its
 /// discriminators, mirroring the action DSL grammar).
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -107,7 +107,9 @@ fn parse_time(raw: &str) -> Result<(u8, u8), String> {
     }
     let (h, m) = raw.split_once(':').ok_or("invalid time")?;
     let hour: u8 = h.parse().map_err(|_| format!("invalid hour in `{raw}`"))?;
-    let minute: u8 = m.parse().map_err(|_| format!("invalid minute in `{raw}`"))?;
+    let minute: u8 = m
+        .parse()
+        .map_err(|_| format!("invalid minute in `{raw}`"))?;
     if hour > 23 || minute > 59 {
         return Err(format!("time `{raw}` out of range"));
     }
@@ -255,10 +257,10 @@ impl Recurrence {
                 loop {
                     // Nonexistent wall clocks (spring-forward gaps) skip the
                     // day: the next occurrence is the same clock tomorrow.
-                    if let Some(candidate) = resolve_local(tz, local_date, hour, minute) {
-                        if candidate > after_ms {
-                            return Some(candidate);
-                        }
+                    if let Some(candidate) = resolve_local(tz, local_date, hour, minute)
+                        && candidate > after_ms
+                    {
+                        return Some(candidate);
                     }
                     local_date = local_date.next_day().expect("date arithmetic overflow");
                 }
@@ -269,12 +271,11 @@ impl Recurrence {
                 let mut local_date = to_local_date(tz, after_ms);
                 loop {
                     let weekday = weekday_of(local_date);
-                    if weekdays.contains(&weekday) {
-                        if let Some(candidate) = resolve_local(tz, local_date, hour, minute) {
-                            if candidate > after_ms {
-                                return Some(candidate);
-                            }
-                        }
+                    if weekdays.contains(&weekday)
+                        && let Some(candidate) = resolve_local(tz, local_date, hour, minute)
+                        && candidate > after_ms
+                    {
+                        return Some(candidate);
                     }
                     local_date = local_date.next_day().expect("date arithmetic overflow");
                 }
@@ -288,10 +289,10 @@ impl Recurrence {
                     let day = wanted.min(days_in_month(year, u8::from(month)));
                     let candidate_date = time::Date::from_calendar_date(year, month, day)
                         .expect("clamped day is always valid");
-                    if let Some(candidate) = resolve_local(tz, candidate_date, hour, minute) {
-                        if candidate > after_ms {
-                            return Some(candidate);
-                        }
+                    if let Some(candidate) = resolve_local(tz, candidate_date, hour, minute)
+                        && candidate > after_ms
+                    {
+                        return Some(candidate);
                     }
                     // Advance to the first day of the next month.
                     let (ny, nm) = if month == time::Month::December {
@@ -355,12 +356,7 @@ fn days_in_month(year: i32, month: u8) -> u8 {
 /// nonexistent wall clock (spring-forward gap) — callers skip to the next
 /// day per the documented policy. Ambiguous (fall-back overlap) instants
 /// resolve to the EARLIER of the two candidates.
-fn resolve_local(
-    tz: &time_tz::Tz,
-    date: time::Date,
-    hour: u8,
-    minute: u8,
-) -> Option<i64> {
+fn resolve_local(tz: &time_tz::Tz, date: time::Date, hour: u8, minute: u8) -> Option<i64> {
     let naive = time::PrimitiveDateTime::new(
         date,
         time::Time::from_hms(hour, minute, 0).expect("validated HH:MM"),

@@ -5,7 +5,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
  * action center & dependency engine.
  *   WS1  — deadline picker: opens on click + keyboard, renders above the
  *          dialog, picks a date, inline deadline >= due date validation.
- *   WS3  — priority dropdown: bold name + muted bilingual description.
+ *   WS3  — priority dropdown: locale-pure label + description (one language at a time).
  *   WS4  — role badge on every member row.
  *   WS2  — granular guest grants: board-only guest, drawer toggles,
  *          invite-request queue (ADR-0021).
@@ -121,14 +121,16 @@ test.describe.serial("Phase 14", () => {
     await dialog.getByRole("heading").first().click();
     await expect(grid).toBeHidden();
 
-    // WS3: the priority dropdown describes every level bilingually, always
-    // visible in the row (icon + bold name + muted fa — en description).
+    // WS3 (locale-pure since the i18n refactor): the priority dropdown shows
+    // the ACTIVE language only — English label + English description here;
+    // Persian text must never appear alongside it.
     await dialog.getByTestId("task-title-input").fill("P14 deadline task");
-    await dialog.locator("#task-priority").click();
+    await dialog.getByTestId("task-priority-trigger").click();
     const listbox = page.getByRole("listbox");
     await expect(listbox).toBeVisible();
-    await expect(listbox).toContainText("مهم");
     await expect(listbox).toContainText("High");
+    await expect(listbox).toContainText("should be done in the current sprint");
+    await expect(listbox).not.toContainText(/[؀-ۿ]/);
     // Escape closes only the Radix Select — the dialog stays open.
     await page.keyboard.press("Escape");
     await expect(listbox).toBeHidden();

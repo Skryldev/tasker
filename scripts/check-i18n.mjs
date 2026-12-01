@@ -18,7 +18,15 @@ import url from "node:url";
 const ROOT = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), "..");
 const LOCALES_DIR = path.join(ROOT, "frontend", "src", "locales");
 const LOCALES = ["en", "fa", "fr"];
-const NAMESPACES = ["common", "tasks", "settings", "errors", "notifications", "goals"];
+const NAMESPACES = [
+  "common",
+  "tasks",
+  "settings",
+  "errors",
+  "notifications",
+  "goals",
+  "search",
+];
 
 let failures = 0;
 const fail = (msg) => {

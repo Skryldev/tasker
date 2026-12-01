@@ -3,6 +3,8 @@
 //! re-provisioning (one-time secret disclosure), repositories and mappings,
 //! delivery inspection (metadata only — no payloads), and audited replay.
 
+#![allow(clippy::format_collect)]
+
 use std::sync::Arc;
 
 use axum::body::Body;

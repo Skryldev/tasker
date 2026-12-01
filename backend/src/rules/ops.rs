@@ -412,16 +412,19 @@ async fn list_executions(
             ));
         }
     }
-    let status =
-        validate_enum_filter("status", &query.status, &["planned", "completed", "failed"])?;
+    let status = validate_enum_filter(
+        "status",
+        query.status.as_ref(),
+        &["planned", "completed", "failed"],
+    )?;
     let condition_result = validate_enum_filter(
         "condition_result",
-        &query.condition_result,
+        query.condition_result.as_ref(),
         &["matched", "not_matched"],
     )?;
     let origin = validate_enum_filter(
         "origin",
-        &query.origin,
+        query.origin.as_ref(),
         &["user", "automation", "integration"],
     )?;
     if let Some(trigger) = &query.trigger_type {
@@ -529,7 +532,7 @@ async fn list_executions(
 
 fn validate_enum_filter<'a>(
     field: &'static str,
-    value: &'a Option<String>,
+    value: Option<&'a String>,
     allowed: &[&str],
 ) -> Result<Option<&'a str>, AppError> {
     match value {
@@ -755,7 +758,7 @@ async fn list_intents(
     let offset = i64::from(page - 1) * i64::from(page_size);
     let status = validate_enum_filter(
         "status",
-        &query.status,
+        query.status.as_ref(),
         &[
             "pending",
             "processing",
@@ -766,7 +769,7 @@ async fn list_intents(
     )?;
     let action_type = validate_enum_filter(
         "action_type",
-        &query.action_type,
+        query.action_type.as_ref(),
         &["add_comment", "send_notification", "send_message"],
     )?;
 
@@ -797,10 +800,10 @@ async fn list_intents(
 
     let mut args = Args::new();
     args.s(&team_id);
-    if query.dlq != Some(true) {
-        if let Some(status) = &status {
-            args.s((*status).to_string());
-        }
+    if query.dlq != Some(true)
+        && let Some(status) = &status
+    {
+        args.s((*status).to_string());
     }
     if let Some(action) = &action_type {
         args.s((*action).to_string());

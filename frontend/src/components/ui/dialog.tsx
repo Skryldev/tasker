@@ -38,8 +38,18 @@ DialogOverlay.displayName = "DialogOverlay";
 
 const DialogContent = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { wide?: boolean }
->(({ className, children, wide, ...props }, forwardedRef) => {
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
+    wide?: boolean;
+    /**
+     * Whether the dialog scrolls as a whole (default). Pass `false` when the
+     * caller renders its own fixed header / scrollable body / sticky footer
+     * regions — then the dialog itself never scrolls and `overflow` stays
+     * hidden, so fixed-positioned popovers (e.g. the date picker) are never
+     * clipped by the scroll container.
+     */
+    scroll?: boolean;
+  }
+>(({ className, children, wide, scroll = true, ...props }, forwardedRef) => {
   const [contentNode, setContentNode] = React.useState<HTMLElement | null>(null);
   return (
     <DialogPrimitive.Portal>
@@ -51,7 +61,14 @@ const DialogContent = React.forwardRef<
           else if (forwardedRef) forwardedRef.current = node;
         }}
         className={cn(
-          "fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-y-auto rounded-sg border bg-card p-5 shadow-xl focus:outline-none",
+          // Centered with `inset-0 m-auto` instead of translate transforms:
+          // a transformed ancestor becomes the containing block for
+          // `position: fixed` descendants, which silently re-anchors
+          // viewport-positioned popovers (the date-picker calendar) relative
+          // to the dialog box instead of the viewport.
+          "fixed inset-0 z-50 m-auto flex h-fit flex-col rounded-sg border bg-card shadow-xl focus:outline-none",
+          "max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] p-5",
+          scroll ? "overflow-y-auto" : "overflow-hidden",
           "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
           wide ? "max-w-2xl" : "max-w-md",
           className,

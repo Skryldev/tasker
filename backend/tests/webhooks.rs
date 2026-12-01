@@ -12,6 +12,17 @@
 //! provider-neutral `ProviderAdapter` contract. It is test code only; no
 //! production adapter is registered until Task 3.
 
+#![allow(
+    clippy::too_many_arguments,
+    clippy::struct_field_names,
+    clippy::format_collect,
+    clippy::items_after_statements,
+    clippy::cast_possible_wrap,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::cast_precision_loss
+)]
+
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -42,7 +53,6 @@ use tasker::security::token;
 use tasker::state::AppState;
 
 /// URLs of additional engines to test (deferred cross-database validation).
-
 fn test_config(database_url: String) -> Config {
     Config {
         environment: Environment::Development,

@@ -38,6 +38,18 @@ fn bench_config(url: String) -> Config {
         log_format_json: false,
         rules_worker: tasker::config::RulesWorkerConfig::default(),
         integrations_key: Some(vec![19u8; 32]),
+        webhook_worker: tasker::config::WebhookWorkerConfig::default(),
+        attachments: tasker::config::AttachmentsConfig {
+            mode: tasker::config::AttachmentsMode::Disabled,
+            local_dir: String::new(),
+            max_bytes: 1_048_576,
+            max_per_task: 10,
+            s3_endpoint: None,
+            s3_bucket: None,
+            s3_access_key: None,
+            s3_secret_key: None,
+            s3_region: String::new(),
+        },
     }
 }
 
@@ -53,6 +65,8 @@ async fn seed(db: &Database, task_count: usize) -> (String, String, String) {
             email: "bench@tasker.local",
             display_name: "Bench",
             password_hash: &hash,
+            username: None,
+            instance_role: "member",
         },
     )
     .await
@@ -325,6 +339,8 @@ fn db_benchmarks(c: &mut Criterion) {
                 email: "notif-bench@tasker.local",
                 display_name: "Notif Bench",
                 password_hash: &hash,
+                username: None,
+                instance_role: "member",
             },
         )
         .await

@@ -25,14 +25,14 @@ use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
 use crate::auth::AuthedUser;
-use sqlx::Row;
 use crate::error::{AppError, FieldError};
 use crate::state::AppState;
+use sqlx::Row;
 
 use super::actions::ActionDef;
+use super::api::{require_manage_rules, rule_field_error};
 use super::conditions::{EvalContext, EvalTrace, Field};
 use super::events::{EventOrigin, TriggerType};
-use super::api::{require_manage_rules, rule_field_error};
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -44,7 +44,7 @@ pub fn routes() -> Router<AppState> {
 // Sample model (typed structured input, validated against the registry)
 // ---------------------------------------------------------------------------
 
-/// Field kinds mirrored from the registry (conditions::Field). Values are
+/// Field kinds mirrored from the registry (`conditions::Field`). Values are
 /// bounded text or null; enum kinds validate against the canonical
 /// vocabularies, uuids parse-check, text is length-capped.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,15 +57,13 @@ enum SampleKind {
 
 fn sample_kind(field: Field) -> SampleKind {
     match field {
-        Field::TaskStatus
-        | Field::EventPreviousStatus
-        | Field::EventNewStatus => SampleKind::Status,
-        Field::TaskPriority
-        | Field::EventPreviousPriority
-        | Field::EventNewPriority => SampleKind::Priority,
-        Field::TaskAssigneeId
-        | Field::TaskReporterId
-        | Field::EventActorId => SampleKind::Uuid,
+        Field::TaskStatus | Field::EventPreviousStatus | Field::EventNewStatus => {
+            SampleKind::Status
+        }
+        Field::TaskPriority | Field::EventPreviousPriority | Field::EventNewPriority => {
+            SampleKind::Priority
+        }
+        Field::TaskAssigneeId | Field::TaskReporterId | Field::EventActorId => SampleKind::Uuid,
         Field::IntegrationProvider
         | Field::IntegrationEventType
         | Field::IntegrationBranch
@@ -146,11 +144,14 @@ fn parse_sample(
     namespace: super::events::TriggerNamespace,
 ) -> Result<(BTreeMap<String, Option<String>>, Vec<String>), AppError> {
     let obj = raw.as_object().ok_or_else(|| {
-        rule_field_error("sample", "`sample` must be an object with a `fields` map".into())
+        rule_field_error(
+            "sample",
+            "`sample` must be an object with a `fields` map".into(),
+        )
     })?;
-    let fields = obj.get("fields").ok_or_else(|| {
-        rule_field_error("sample", "`sample.fields` is required".into())
-    })?;
+    let fields = obj
+        .get("fields")
+        .ok_or_else(|| rule_field_error("sample", "`sample.fields` is required".into()))?;
     let map = fields.as_object().ok_or_else(|| {
         rule_field_error("sample.fields", "`sample.fields` must be an object".into())
     })?;
@@ -189,10 +190,7 @@ fn parse_sample(
     // values (explicitly reported, never silent).
     let mut warnings = Vec::new();
     if namespace == super::events::TriggerNamespace::Task {
-        for (key, default) in [
-            ("task.status", "todo"),
-            ("task.priority", "medium"),
-        ] {
+        for (key, default) in [("task.status", "todo"), ("task.priority", "medium")] {
             if !out.contains_key(key) {
                 warnings.push(format!(
                     "sample omits `{key}`; defaulted to `{default}` for evaluation"
@@ -351,16 +349,12 @@ fn validate_definition(
         }
         // The integration and (later) schedule namespaces share the same
         // taskless action-compatibility gate.
-        super::events::TriggerNamespace::Integration => super::validate_integration_definition(
-            condition_json,
-            actions_json,
-        )
-        .map(|(condition, actions)| (condition, actions)),
-        super::events::TriggerNamespace::Schedule => super::validate_schedule_definition(
-            condition_json,
-            actions_json,
-        )
-        .map(|(condition, actions)| (condition, actions)),
+        super::events::TriggerNamespace::Integration => {
+            super::validate_integration_definition(condition_json, actions_json)
+        }
+        super::events::TriggerNamespace::Schedule => {
+            super::validate_schedule_definition(condition_json, actions_json)
+        }
     };
     match parse_result {
         Ok((condition, actions)) => {
@@ -464,18 +458,16 @@ fn run_dry_run(
                 .expect("validated definition re-parses")
                 .condition
         }
-        super::events::TriggerNamespace::Integration => super::validate_integration_definition(
-            condition_json,
-            actions_json,
-        )
-        .expect("validated definition re-parses")
-        .0,
-        super::events::TriggerNamespace::Schedule => super::validate_schedule_definition(
-            condition_json,
-            actions_json,
-        )
-        .expect("validated definition re-parses")
-        .0,
+        super::events::TriggerNamespace::Integration => {
+            super::validate_integration_definition(condition_json, actions_json)
+                .expect("validated definition re-parses")
+                .0
+        }
+        super::events::TriggerNamespace::Schedule => {
+            super::validate_schedule_definition(condition_json, actions_json)
+                .expect("validated definition re-parses")
+                .0
+        }
     };
     for field in condition.referenced_fields() {
         if !sample.contains_key(field) {
@@ -556,9 +548,12 @@ async fn dry_run_saved(
         )
         .await?
         .ok_or(AppError::NotFound("rule not found"))?;
-    let membership =
-        crate::authorization::get_membership(&mut conn, &rule.try_get::<String, _>("team_id")?, &user.id)
-            .await?;
+    let membership = crate::authorization::get_membership(
+        &mut conn,
+        &rule.try_get::<String, _>("team_id")?,
+        &user.id,
+    )
+    .await?;
     require_manage_rules(membership.map(|m| m.role))?;
 
     let current_version = rule.try_get::<i64, _>("current_version")?;

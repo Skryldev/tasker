@@ -8,6 +8,7 @@ import type { notifications } from "../locales/en/notifications.json";
 import type { goals } from "../locales/en/goals.json";
 import type { integrations } from "../locales/en/integrations.json";
 import type { automations } from "../locales/en/automations.json";
+import type { search } from "../locales/en/search.json";
 
 declare module "i18next" {
   interface CustomTypeOptions {
@@ -21,6 +22,7 @@ declare module "i18next" {
       goals: typeof goals;
       integrations: typeof integrations;
       automations: typeof automations;
+      search: typeof search;
     };
   }
 }

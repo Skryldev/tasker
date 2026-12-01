@@ -165,9 +165,9 @@
   },
   "palette": {
     "title": "پالت فرمان",
-    "placeholder": "جست‌وجوی تسک‌ها یا تایپ یک فرمان…",
+    "placeholder": "جستجوی تسک‌ها و پروژه‌ها یا تایپ فرمان…",
     "searchAria": "جست‌وجوی فرمان‌ها",
-    "noMatches": "فرمان یا تسکی یافت نشد.",
+    "noMatches": "فرمان یا نتیجه‌ای یافت نشد.",
     "taskHint": "تسک",
     "sectionNavigate": "ناوبری",
     "sectionCreate": "ساخت",
@@ -178,7 +178,11 @@
     "newProject": "پروژهٔ جدید…",
     "needsProject": "نیاز به پروژه",
     "themeLabel": "پوسته: {{theme}}",
-    "hintFooter": "↑↓ ناوبری · Enter اجرا · Esc بستن — برای فهرست کل میان‌برها ؟ را بزنید"
+    "hintFooter": "↑↓ ناوبری · Enter اجرا · Esc بستن — برای فهرست کل میان‌برها ؟ را بزنید",
+    "projectHint": "پروژه",
+    "commentHint": "دیدگاه در {{task}}",
+    "attachmentHint": "پیوست در {{task}}",
+    "sectionResults": "نتایج"
   },
   "shortcuts": {
     "title": "میان‌برهای صفحه‌کلید",

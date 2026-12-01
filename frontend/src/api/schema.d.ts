@@ -6621,6 +6621,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Global search across authorized tasks, projects, members, comments, attachments, and development artifacts (command palette / search page) */
+        get: operations["globalSearch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/search/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Paginated task search across every authorized project */
+        get: operations["searchTasks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List saved views for a team (own views plus team-shared views) */
+        get: operations["listSavedViews"];
+        put?: never;
+        /** Create a saved view (team members; filter must compile) */
+        post: operations["createSavedView"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/views/{view_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fetch one saved view (owner or team members for team scope) */
+        get: operations["getSavedView"];
+        put?: never;
+        post?: never;
+        /** Delete a saved view (owner, or ManageProjects for team scope) */
+        delete: operations["deleteSavedView"];
+        options?: never;
+        head?: never;
+        /** Update a saved view (rename, filter, sort, columns, default, archive/restore, scope). Owner, or ManageProjects for team scope. */
+        patch: operations["updateSavedView"];
+        trace?: never;
+    };
+    "/views/{view_id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Duplicate a view into a personal copy owned by the caller (readable views only). */
+        post: operations["duplicateSavedView"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/tasks/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Structured task listing with a filter tree (AND/OR groups over whitelisted fields). Same guest gating as the plain list. */
+        post: operations["queryProjectTasks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -8072,6 +8177,147 @@ export interface components {
             page_size: number;
             total: number;
         };
+        SavedView: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            team_id: string;
+            /** Format: uuid */
+            owner_id: string;
+            name: string;
+            /** @enum {string} */
+            scope: "personal" | "team";
+            filter: components["schemas"]["FilterTree"];
+            /** @enum {string|null} */
+            sort?: "created_at" | "updated_at" | "due_date" | "priority" | "title" | null;
+            /** @enum {string|null} */
+            order_dir?: "asc" | "desc" | null;
+            columns?: ("title" | "status" | "priority" | "assignee" | "reporter" | "labels" | "due_date" | "deadline" | "created_at" | "updated_at" | "project" | "progress")[] | null;
+            is_default: boolean;
+            archived_at?: number | null;
+            created_at: number;
+            updated_at: number;
+        };
+        SavedViewList: {
+            items: components["schemas"]["SavedView"][];
+        };
+        SavedViewCreate: {
+            /** Format: uuid */
+            team_id: string;
+            name: string;
+            /**
+             * @default personal
+             * @enum {string}
+             */
+            scope: "personal" | "team";
+            filter: components["schemas"]["FilterTree"];
+            /** @enum {string} */
+            sort?: "created_at" | "updated_at" | "due_date" | "priority" | "title";
+            /** @enum {string} */
+            order_dir?: "asc" | "desc";
+            columns?: string[];
+            /** @default false */
+            is_default: boolean;
+        };
+        SavedViewUpdate: {
+            name?: string;
+            /** @enum {string} */
+            scope?: "personal" | "team";
+            filter?: components["schemas"]["FilterTree"];
+            sort?: string | null;
+            order_dir?: string | null;
+            columns?: string[] | null;
+            is_default?: boolean;
+            archived?: boolean;
+        };
+        /** @description A condition tree. Groups carry `kind: group`, an `op` (`and`/`or`) and `children`; conditions carry `kind: condition` with a whitelisted `field`/`operator` pair and a typed `value`. Unknown fields, operators, values, depth > 4, or more than 50 nodes are rejected. */
+        FilterTree: {
+            /** @enum {string} */
+            kind: "group" | "condition";
+            /** @enum {string} */
+            op?: "and" | "or";
+            children?: components["schemas"]["FilterTree"][];
+            /** @enum {string} */
+            field?: "status" | "priority" | "assignee_id" | "reporter_id" | "label_id" | "due_date" | "deadline" | "created_at" | "title" | "description" | "overdue";
+            /** @enum {string} */
+            operator?: "in" | "not_in" | "is" | "is_not" | "is_empty" | "is_not_empty" | "has_any" | "has_none" | "on_or_after" | "on_or_before" | "between" | "contains" | "not_contains";
+            value?: unknown;
+        };
+        TaskQuery: {
+            filter?: components["schemas"]["FilterTree"] | null;
+            /** @enum {string} */
+            sort?: "created_at" | "updated_at" | "due_date" | "priority" | "title";
+            /** @enum {string} */
+            order?: "asc" | "desc";
+            page?: number;
+            page_size?: number;
+        };
+        GlobalSearchResponse: {
+            query: string;
+            tasks: {
+                items: components["schemas"]["SearchTaskHit"][];
+                total: number;
+            };
+            projects: components["schemas"]["SearchProjectGroup"];
+            users: components["schemas"]["SearchUserGroup"];
+            comments: components["schemas"]["SearchCommentGroup"];
+            attachments: components["schemas"]["SearchAttachmentGroup"];
+            artifacts: components["schemas"]["SearchArtifactGroup"];
+        };
+        SearchTaskHit: {
+            id: string;
+            title: string;
+            status: string;
+            priority: string;
+            project_id: string;
+            project_name: string;
+            team_id: string;
+        };
+        SearchProjectGroup: {
+            items: {
+                id: string;
+                team_id: string;
+                name: string;
+                status: string;
+            }[];
+        };
+        SearchUserGroup: {
+            items: {
+                id: string;
+                display_name: string;
+                username?: string | null;
+            }[];
+        };
+        SearchCommentGroup: {
+            items: {
+                id: string;
+                task_id: string;
+                task_title: string;
+                author_id: string;
+                created_at: number;
+                snippet: string;
+            }[];
+        };
+        SearchAttachmentGroup: {
+            items: {
+                id: string;
+                task_id: string;
+                task_title: string;
+                filename: string;
+                mime_type?: string | null;
+                size_bytes?: number | null;
+            }[];
+        };
+        SearchArtifactGroup: {
+            items: {
+                /** @enum {string} */
+                type: "pull_request" | "workflow_run";
+                title?: string | null;
+                state?: string | null;
+                url?: string | null;
+                repo?: string | null;
+            }[];
+        };
     };
     responses: {
         /** @description Authentication required. */
@@ -8150,6 +8396,7 @@ export interface components {
     parameters: {
         IntegrationId: string;
         TeamId: string;
+        ViewId: string;
         ProjectId: string;
         TaskId: string;
         RuleId: string;
@@ -8763,6 +9010,245 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+        };
+    };
+    globalSearch: {
+        parameters: {
+            query: {
+                /** @description Case-insensitive substring query. */
+                q: string;
+                /** @description CSV subset of `tasks,projects,users,comments,attachments,artifacts`; omitted means all groups. Guests never receive `artifacts`. */
+                types?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Grouped quick results (top hits per group). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GlobalSearchResponse"];
+                };
+            };
+            401: components["responses"]["Problem401"];
+            422: components["responses"]["Problem422"];
+        };
+    };
+    searchTasks: {
+        parameters: {
+            query?: {
+                /** @description Empty q lists all authorized tasks. */
+                q?: string;
+                /** @description Restrict to one team (membership required; guests 404). */
+                team_id?: string;
+                page?: components["parameters"]["Page"];
+                page_size?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated tasks across authorized projects. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedTasks"];
+                };
+            };
+            401: components["responses"]["Problem401"];
+            404: components["responses"]["Problem404"];
+            422: components["responses"]["Problem422"];
+        };
+    };
+    listSavedViews: {
+        parameters: {
+            query: {
+                team_id: string;
+                include_archived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Saved views ordered by default flag and recency. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedViewList"];
+                };
+            };
+            401: components["responses"]["Problem401"];
+            404: components["responses"]["Problem404"];
+        };
+    };
+    createSavedView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedViewCreate"];
+            };
+        };
+        responses: {
+            /** @description View created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedView"];
+                };
+            };
+            401: components["responses"]["Problem401"];
+            404: components["responses"]["Problem404"];
+            409: components["responses"]["Problem409"];
+            422: components["responses"]["Problem422"];
+        };
+    };
+    getSavedView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                view_id: components["parameters"]["ViewId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The saved view. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedView"];
+                };
+            };
+            401: components["responses"]["Problem401"];
+            404: components["responses"]["Problem404"];
+        };
+    };
+    deleteSavedView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                view_id: components["parameters"]["ViewId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem401"];
+            404: components["responses"]["Problem404"];
+        };
+    };
+    updateSavedView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                view_id: components["parameters"]["ViewId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedViewUpdate"];
+            };
+        };
+        responses: {
+            /** @description The updated view. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedView"];
+                };
+            };
+            401: components["responses"]["Problem401"];
+            404: components["responses"]["Problem404"];
+            409: components["responses"]["Problem409"];
+            422: components["responses"]["Problem422"];
+        };
+    };
+    duplicateSavedView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                view_id: components["parameters"]["ViewId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The duplicate. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedView"];
+                };
+            };
+            401: components["responses"]["Problem401"];
+            404: components["responses"]["Problem404"];
+        };
+    };
+    queryProjectTasks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskQuery"];
+            };
+        };
+        responses: {
+            /** @description Paginated tasks matching the filter tree. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedTasks"];
+                };
+            };
+            401: components["responses"]["Problem401"];
+            404: components["responses"]["Problem404"];
+            422: components["responses"]["Problem422"];
         };
     };
 }

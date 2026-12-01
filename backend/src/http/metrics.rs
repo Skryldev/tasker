@@ -165,17 +165,21 @@ impl Metrics {
                 self.scheduler.skipped.fetch_add(n, Ordering::Relaxed);
             }
             SchedulerEvent::LeaseRecovered(n) => {
-                self.scheduler.lease_recovered.fetch_add(n, Ordering::Relaxed);
+                self.scheduler
+                    .lease_recovered
+                    .fetch_add(n, Ordering::Relaxed);
             }
             SchedulerEvent::StaleRejected => {
-                self.scheduler.stale_rejected.fetch_add(1, Ordering::Relaxed);
+                self.scheduler
+                    .stale_rejected
+                    .fetch_add(1, Ordering::Relaxed);
             }
         }
     }
 
-    pub fn observe_outbox(&self, event: OutboxEvent) {
+    pub fn observe_outbox(&self, event: &OutboxEvent) {
         match event {
-            OutboxEvent::Claimed(n) => self.outbox.claimed.fetch_add(n, Ordering::Relaxed),
+            OutboxEvent::Claimed(n) => self.outbox.claimed.fetch_add(*n, Ordering::Relaxed),
             OutboxEvent::Executed { duration_ms } => {
                 self.outbox.executed.fetch_add(1, Ordering::Relaxed);
                 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
@@ -196,7 +200,7 @@ impl Metrics {
             }
             OutboxEvent::DeadLettered => self.outbox.dead_lettered.fetch_add(1, Ordering::Relaxed),
             OutboxEvent::LeaseRecovered(n) => {
-                self.outbox.lease_recovered.fetch_add(n, Ordering::Relaxed)
+                self.outbox.lease_recovered.fetch_add(*n, Ordering::Relaxed)
             }
             OutboxEvent::StaleRejected => {
                 self.outbox.stale_rejected.fetch_add(1, Ordering::Relaxed)

@@ -113,7 +113,7 @@ async fn claim_due_schedules(
     for row in &rows {
         let schedule_id: String = row.try_get("id")?;
         let token = crate::security::token::generate();
-        let lease_end = now + config.scheduler.lease_ms as i64;
+        let lease_end = now + i64::try_from(config.scheduler.lease_ms).unwrap_or(i64::MAX);
         let mut args = Args::new();
         args.s(&token)
             .s(worker_id)
@@ -181,10 +181,11 @@ async fn process_schedule(
         return Ok(true);
     }
 
-    let recurrence = recurrence::Recurrence::parse_definition(
-        &schedule.try_get::<String, _>("definition")?,
-    )
-    .map_err(|message| AppError::internal(format!("stored schedule definition invalid: {message}")))?;
+    let recurrence =
+        recurrence::Recurrence::parse_definition(&schedule.try_get::<String, _>("definition")?)
+            .map_err(|message| {
+                AppError::internal(format!("stored schedule definition invalid: {message}"))
+            })?;
     let tz = recurrence_timezone(&schedule.try_get::<String, _>("timezone")?)?;
     let team_id: String = schedule.try_get("team_id")?;
     let rule_id: String = schedule.try_get("rule_id")?;
@@ -194,24 +195,22 @@ async fn process_schedule(
 
     // Validate the stored definition: corruption fails loudly (whole firing
     // rolls back), mirroring the engine's stored-definition policy.
-    let condition = Condition::from_json_str_for(
-        &condition_json,
-        super::events::TriggerNamespace::Schedule,
-    )
-    .map_err(|RuleError(errors)| {
-        AppError::internal(
-            errors
-                .iter()
-                .map(|e| format!("{}: {}", e.field, e.message))
-                .collect::<Vec<_>>()
-                .join("; "),
-        )
-    })?;
+    let condition =
+        Condition::from_json_str_for(&condition_json, super::events::TriggerNamespace::Schedule)
+            .map_err(|RuleError(errors)| {
+                AppError::internal(
+                    errors
+                        .iter()
+                        .map(|e| format!("{}: {}", e.field, e.message))
+                        .collect::<Vec<_>>()
+                        .join("; "),
+                )
+            })?;
     let actions = ActionDef::list_from_json_str(&actions_json).map_err(|err| {
         AppError::internal(format!("stored schedule actions failed validation: {err}"))
     })?;
 
-    let catchup_start = now - config.scheduler.catchup_window_ms as i64;
+    let catchup_start = now - i64::try_from(config.scheduler.catchup_window_ms).unwrap_or(i64::MAX);
     let mut cursor = schedule
         .try_get::<Option<i64>, _>("next_due_at")?
         .ok_or_else(|| AppError::internal("claimed schedule has no next_due_at"))?;
@@ -227,7 +226,7 @@ async fn process_schedule(
             // honest accounting) and advance. The identity constraint makes
             // a concurrent duplicate insert a no-op.
             let mut args = Args::new();
-            args.s(&crate::util::new_id())
+            args.s(crate::util::new_id())
                 .s(schedule_id)
                 .s(&team_id)
                 .s(&rule_id)
@@ -271,15 +270,12 @@ async fn process_schedule(
             .await?;
             fired += 1;
         }
-        match recurrence.next_after(&tz, cursor) {
-            Some(next) => {
-                cursor = next;
-            }
-            None => {
-                // Recurrence exhausted: the schedule completes.
-                cursor = 0;
-                break;
-            }
+        if let Some(next) = recurrence.next_after(tz, cursor) {
+            cursor = next;
+        } else {
+            // Recurrence exhausted: the schedule completes.
+            cursor = 0;
+            break;
         }
     }
     metrics.observe_scheduler(SchedulerEvent::Fired(fired as u64));
@@ -295,10 +291,7 @@ async fn process_schedule(
     } else {
         args.s("active").i(cursor);
     }
-    args.i(now)
-        .i(now)
-        .s(schedule_id)
-        .s(claim_token);
+    args.i(now).i(now).s(schedule_id).s(claim_token);
     let affected = conn
         .execute(
             "UPDATE automation_schedules SET state = ?, next_due_at = ?, last_fired_at = ?, \
@@ -333,7 +326,7 @@ async fn fire_occurrence(
     // Occurrence identity: the UNIQUE(schedule_id, scheduled_at) constraint
     // converges duplicate claims/crash replays to a no-op.
     let mut args = Args::new();
-    args.s(&crate::util::new_id())
+    args.s(crate::util::new_id())
         .s(schedule_id)
         .s(team_id)
         .s(rule_id)
@@ -422,7 +415,7 @@ async fn fire_occurrence(
         // tolerated by the PostgreSQL/SQLite drivers but shift the MySQL
         // binary-protocol parameter layout and fail the statement.
         let mut args = Args::new();
-        args.s(&crate::util::new_id())
+        args.s(crate::util::new_id())
             .s(rule_id)
             .i(rule_version)
             .s(&event_id)
@@ -498,7 +491,7 @@ async fn fire_occurrence(
         let payload = serde_json::to_string(&action.to_json_value())
             .expect("serializing a validated action cannot fail");
         let mut args = Args::new();
-        args.s(&crate::util::new_id())
+        args.s(crate::util::new_id())
             .s(&execution_id)
             .s(&event_id)
             .s(rule_id)
@@ -506,7 +499,7 @@ async fn fire_occurrence(
             .s(action_type_name(action))
             .i(i64::from(DomainEvent::SCHEMA_VERSION))
             .s(&payload)
-            .s(&idempotency_key(&event_id, rule_id, rule_version, index))
+            .s(idempotency_key(&event_id, rule_id, rule_version, index))
             .i(now)
             .i(now)
             .i(now);
@@ -543,7 +536,6 @@ pub(crate) fn recurrence_timezone(name: &str) -> Result<&'static time_tz::Tz, Ap
     time_tz::timezones::get_by_name(name)
         .ok_or_else(|| AppError::internal(format!("stored schedule timezone invalid: {name}")))
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -582,9 +574,15 @@ mod tests {
     fn daily_respects_wall_clock_in_utc() {
         let r = parse(r#"{"time": "09:30"}"#);
         let before = utc_ms(2026, 11, 20, 8, 0);
-        assert_eq!(r.next_after(tz("UTC"), before), Some(utc_ms(2026, 11, 20, 9, 30)));
+        assert_eq!(
+            r.next_after(tz("UTC"), before),
+            Some(utc_ms(2026, 11, 20, 9, 30))
+        );
         let after = utc_ms(2026, 11, 20, 10, 0);
-        assert_eq!(r.next_after(tz("UTC"), after), Some(utc_ms(2026, 11, 21, 9, 30)));
+        assert_eq!(
+            r.next_after(tz("UTC"), after),
+            Some(utc_ms(2026, 11, 21, 9, 30))
+        );
     }
 
     #[test]
@@ -617,10 +615,16 @@ mod tests {
         // Day 31 in a 30-day month: clamps to Nov 30.
         let r = parse(r#"{"time": "10:00", "day_of_month": 31}"#);
         let after = utc_ms(2026, 11, 1, 0, 0);
-        assert_eq!(r.next_after(tz("UTC"), after), Some(utc_ms(2026, 11, 30, 10, 0)));
+        assert_eq!(
+            r.next_after(tz("UTC"), after),
+            Some(utc_ms(2026, 11, 30, 10, 0))
+        );
         // Next after that is Dec 31 (no clamp needed).
         let after2 = utc_ms(2026, 11, 30, 11, 0);
-        assert_eq!(r.next_after(tz("UTC"), after2), Some(utc_ms(2026, 12, 31, 10, 0)));
+        assert_eq!(
+            r.next_after(tz("UTC"), after2),
+            Some(utc_ms(2026, 12, 31, 10, 0))
+        );
     }
 
     #[test]
@@ -629,14 +633,20 @@ mod tests {
         let r = parse(r#"{"time": "09:00", "weekdays": [1, 5]}"#);
         let after_friday = utc_ms(2026, 11, 20, 10, 0); // after Friday 09:00
         // Next: Monday 2026-11-23.
-        assert_eq!(r.next_after(tz("UTC"), after_friday), Some(utc_ms(2026, 11, 23, 9, 0)));
+        assert_eq!(
+            r.next_after(tz("UTC"), after_friday),
+            Some(utc_ms(2026, 11, 23, 9, 0))
+        );
     }
 
     #[test]
     fn interval_is_pure_duration_arithmetic() {
         let r = parse(r#"{"every_minutes": 90, "start_at": "2026-11-20T00:00:00Z"}"#);
         let after = utc_ms(2026, 11, 20, 1, 31);
-        assert_eq!(r.next_after(tz("UTC"), after), Some(utc_ms(2026, 11, 20, 1, 30) + 3_600_000 + 1_800_000));
+        assert_eq!(
+            r.next_after(tz("UTC"), after),
+            Some(utc_ms(2026, 11, 20, 1, 30) + 3_600_000 + 1_800_000)
+        );
     }
 
     #[test]

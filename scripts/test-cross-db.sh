@@ -126,7 +126,7 @@ check_backend_static() {
     -e CARGO_TARGET_DIR=/tmp/build/target \
     -e CARGO_TERM_COLOR=never \
     -w /tasker/backend \
-    rust:1.88 cargo fmt --check
+    rust:1.88 sh -c 'rustup component add rustfmt >/dev/null 2>&1; cargo fmt --check'
   RUN_LOGGED "cargo-clippy" docker run --rm \
     -v "$REPO_ROOT":/tasker:ro \
     -v "$BUILD_DIR/cargo":/tmp/build/cargo \
@@ -135,7 +135,7 @@ check_backend_static() {
     -e CARGO_TARGET_DIR=/tmp/build/target \
     -e CARGO_TERM_COLOR=never \
     -w /tasker/backend \
-    rust:1.88 cargo clippy --all-targets --all-features -- -D warnings
+    rust:1.88 sh -c 'rustup component add clippy >/dev/null 2>&1; cargo clippy --all-targets --all-features -- -D warnings'
 }
 
 frontend_gate() { # frontend_gate <log-name> <npm-cmd...>
@@ -173,10 +173,10 @@ openapi_check() {
         const yaml = require(\"js-yaml\");
         const fs = require(\"fs\");
         const doc = yaml.load(fs.readFileSync(\"/tasker/api/openapi.yaml\", \"utf8\"));
-        fs.writeFileSync(\"/tmp/regen-openapi.json\", JSON.stringify(doc, null, 2));
+        fs.writeFileSync(\"/tmp/regen-openapi.json\", JSON.stringify(doc, null, 2) + \"\\n\");
       "
-      diff -q /tmp/regen-openapi.json /tasker/api/openapi.json
-      npx openapi-typescript /tasker/api/openapi.json -o /tmp/schema.d.ts >/dev/null 2>&1
+      diff -q /tmp/regen-openapi.json /tasker/backend/api/openapi.json
+      npx openapi-typescript /tasker/backend/api/openapi.json -o /tmp/schema.d.ts >/dev/null 2>&1
       diff -q /tmp/schema.d.ts /tasker/frontend/src/api/schema.d.ts'
 }
 
@@ -243,13 +243,17 @@ main() {
       ;;
     pg|mysql|sqlite)
       start_dbs || { failed=1; trap - EXIT; cleanup; exit 1; }
-      local url_flag pg_env my_env
+      local url_flag
+      # Each env flag is a separate word: backend_suite pairs up "-e"
+      # arguments, and a single quoted "flag value" string would be passed
+      # through to cargo as a test-name filter.
+      local pg_env my_env
       case "$ONLY" in
-        pg)    pg_env="-e TASKER_TEST_PG_URL=$PG_URL";  my_env="-e TASKER_TEST_MYSQL_URL=" ;;
-        mysql) pg_env="-e TASKER_TEST_PG_URL=";         my_env="-e TASKER_TEST_MYSQL_URL=$MYSQL_URL" ;;
-        sqlite) pg_env="-e TASKER_TEST_PG_URL=";        my_env="-e TASKER_TEST_MYSQL_URL=" ;;
+        pg)    pg_env=(-e "TASKER_TEST_PG_URL=$PG_URL");  my_env=(-e "TASKER_TEST_MYSQL_URL=") ;;
+        mysql) pg_env=(-e "TASKER_TEST_PG_URL=");         my_env=(-e "TASKER_TEST_MYSQL_URL=$MYSQL_URL") ;;
+        sqlite) pg_env=(-e "TASKER_TEST_PG_URL=");        my_env=(-e "TASKER_TEST_MYSQL_URL=") ;;
       esac
-      backend_suite "backend-$ONLY" "$pg_env" "$my_env" \
+      backend_suite "backend-$ONLY" "${pg_env[@]}" "${my_env[@]}" \
         --test migrations --test integration --test integrations_api \
         --test taskless_automation --test webhooks --test github_integration \
         --test github_webhooks --test gitlab_webhooks --test development_analytics \

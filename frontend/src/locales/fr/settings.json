@@ -12,7 +12,10 @@
     "title": "Paramètres",
     "subtitle": "À l'échelle de l'instance — indépendant de l'équipe sélectionnée.",
     "navAria": "Sections des paramètres",
-    "ownerOnly": "Propriétaire uniquement"
+    "ownerOnly": "Propriétaire uniquement",
+    "personalGroup": "Personnel",
+    "adminGroup": "Administration",
+    "instanceOwner": "Propriétaire d'instance"
   },
   "sections": {
     "account": "Compte",
@@ -22,35 +25,117 @@
   },
   "profile": {
     "title": "Profil",
-    "subtitle": "Votre identité de travail, notifications et sécurité du compte.",
+    "subtitle": "Votre identité de travail, notifications et préférences de compte.",
     "workIdentity": "Identité de travail",
+    "identityDesc": "Comment vos coéquipiers vous voient dans les projets, commentaires et @mentions.",
+    "regionalTitle": "Région et capacité",
+    "regionalDesc": "Préférences d'affichage des horodatages et objectif personnel de capacité.",
+    "email": "E-mail",
+    "emailHint": "Géré par l'administrateur de votre instance.",
+    "optional": "Facultatif",
+    "required": "Requis",
+    "unsavedChanges": "Modifications non enregistrées",
+    "discard": "Annuler",
+    "savedStatus": "Toutes les modifications sont enregistrées",
     "displayName": "Nom affiché",
     "username": "Nom d'utilisateur",
     "usernameHint": "Unique dans toute l'instance ; utilisé pour les @mentions.",
     "bio": "Bio",
+    "bioDesc": "Affichée lorsque vos coéquipiers survolent votre avatar.",
     "bioHint": "{{length}}/200 — affiché au survol de votre avatar.",
     "timezone": "Fuseau horaire",
     "timezoneHint": "S'applique aux horodatages absolus. Les échéances restent sur le calendrier persan du produit, indépendamment du fuseau.",
+    "timezoneNone": "Aucun — les horodatages absolus utilisent le fuseau du serveur",
+    "timezonePlaceholder": "Choisir un fuseau horaire",
+    "timezoneDetect": "Utiliser le fuseau du navigateur ({{zone}})",
+    "timezonePreview": "Heure actuelle : {{time}}",
     "capacity": "Limite de capacité",
     "capacityHint": "Combien de tâches vous pouvez porter confortablement (1–100). Affiché comme objectif d'utilisation dans la vue Capacité de l'équipe.",
+    "capacityUnit": "tâches",
     "save": "Enregistrer le profil",
     "saved": "Profil enregistré",
     "avatar": {
+      "title": "Photo de profil",
       "label": "Avatar — JPG, PNG ou WebP carré, jusqu'à 2 Mo. Recadré automatiquement au centre.",
+      "hint": "JPG, PNG ou WebP carré jusqu'à 2 Mo. Recadré automatiquement au centre.",
+      "change": "Changer la photo",
+      "uploading": "Téléversement…",
+      "removing": "Suppression…",
       "updated": "Avatar mis à jour",
-      "removed": "Avatar retiré"
+      "removed": "Avatar retiré",
+      "removeConfirmTitle": "Retirer la photo de profil ?",
+      "removeConfirmDesc": "Vos initiales seront affichées jusqu'au téléversement d'une nouvelle photo."
     },
     "errors": {
       "save": "Impossible d'enregistrer le profil.",
+      "displayNameRequired": "Le nom affiché est requis.",
       "usernameFormat": "Le nom d'utilisateur doit comporter 3 à 32 caractères de a-z, 0-9 ou _.",
-      "bioTooLong": "La bio doit compter au plus 200 caractères."
+      "bioTooLong": "La bio doit compter au plus 200 caractères.",
+      "capacityRange": "La limite de capacité doit être comprise entre 1 et 100."
     }
   },
   "avatar": {
     "errors": {
       "upload": "Impossible de téléverser l'avatar.",
-      "read": "Impossible de lire ce fichier."
+      "read": "Impossible de lire ce fichier.",
+      "remove": "Impossible de retirer l'avatar."
     }
+  },
+  "language": {
+    "title": "Langue et direction",
+    "subtitle": "Choisissez la langue de l'interface pour ce navigateur. Les dates, nombres et la direction de mise en page s'adaptent automatiquement.",
+    "currentLabel": "Actif",
+    "switching": "Changement…",
+    "directionRtl": "RTL",
+    "directionLtr": "LTR",
+    "persistenceNote": "Enregistré localement dans ce navigateur et synchronisé avec le préfixe de langue de l'URL.",
+    "options": {
+      "fa": {
+        "localized": "Persan",
+        "hint": "Interface de droite à gauche avec calendrier persan et chiffres persans"
+      },
+      "en": {
+        "localized": "Anglais",
+        "hint": "Interface de gauche à droite avec calendrier grégorien"
+      },
+      "fr": {
+        "localized": "Français",
+        "hint": "Interface de gauche à droite avec mise en forme française"
+      }
+    }
+  },
+  "security": {
+    "subtitle": "Gérez l'authentification à deux facteurs, les sessions actives et le mot de passe de votre compte.",
+    "mfaEnabledBadge": "Activée",
+    "mfaDisabledBadge": "Désactivée",
+    "mfaRecommendedBadge": "Recommandé",
+    "copySecret": "Copier la clé",
+    "secretCopied": "Copié",
+    "copyCodes": "Copier les codes",
+    "codesCopied": "Codes de récupération copiés",
+    "downloadCodes": "Télécharger .txt",
+    "passwordSectionTitle": "Mot de passe",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe",
+    "strength": {
+      "0": "Très faible",
+      "1": "Faible",
+      "2": "Moyen",
+      "3": "Fort",
+      "4": "Très fort"
+    },
+    "ruleLength": "12+ caractères",
+    "ruleUpper": "Lettre majuscule",
+    "ruleLower": "Lettre minuscule",
+    "ruleDigit": "Chiffre",
+    "ruleSpecial": "Caractère spécial",
+    "sessionsCount_one": "{{count, number}} session active",
+    "sessionsCount_many": "{{count, number}} sessions actives",
+    "sessionsCount_other": "{{count, number}} sessions actives",
+    "signOutDevice": "Déconnecter",
+    "revokeCurrentConfirmTitle": "Se déconnecter de cet appareil ?",
+    "revokeCurrentConfirmDesc": "Révoquer votre session actuelle vous déconnecte immédiatement et vous renvoie à l'écran de connexion.",
+    "sessionsError": "Impossible de charger les sessions actives."
   },
   "password": {
     "change": "Changer le mot de passe",
@@ -215,7 +300,26 @@
     "deleteConfirm": {
       "title": "Supprimer {{name}} ?",
       "description": "La désactivation logique se fait automatiquement. Une suppression définitive exige de saisir l'e-mail du compte et votre mot de passe — elle est refusée tant que le compte a encore des équipes, tâches ou commentaires."
-    }
+    },
+    "totalCount_one": "{{count, number}} utilisateur",
+    "totalCount_many": "{{count, number}} utilisateurs",
+    "totalCount_other": "{{count, number}} utilisateurs",
+    "showingRange": "Affichage de {{from, number}} à {{to, number}} sur {{total, number}}",
+    "clearSearch": "Effacer la recherche",
+    "emptyTitle": "Aucun utilisateur pour le moment",
+    "emptyHint": "Créez le premier compte utilisateur pour donner accès à Tasker à vos coéquipiers.",
+    "moreTeams": "+{{count, number}} de plus",
+    "allTeamsTitle": "Équipes",
+    "ownerBadge": "Propriétaire",
+    "copyPassword": "Copier le mot de passe",
+    "passwordCopied": "Mot de passe temporaire copié",
+    "deactivateConfirmTitle": "Désactiver {{name}} ?",
+    "deactivateConfirmDesc": "{{name}} sera déconnecté de toutes ses sessions et ne pourra plus se connecter tant que le compte ne sera pas réactivé.",
+    "emailMismatchHint": "Saisissez l'e-mail exact ({{email}}) et votre mot de passe pour supprimer définitivement.",
+    "actionsColumn": "Actions",
+    "previousPage": "Précédent",
+    "nextPage": "Suivant",
+    "pageOf": "Page {{page, number}} sur {{total, number}}"
   },
   "addMember": {
     "title": "Ajouter un membre",

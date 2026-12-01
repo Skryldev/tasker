@@ -309,9 +309,7 @@ fn row_to_notification(row: &sqlx::any::AnyRow) -> Result<Notification, AppError
         summary: row.try_get("summary")?,
         created_at: row.try_get("created_at")?,
         read_at: row.try_get("read_at")?,
-        pinned: row
-            .try_get::<i64, _>("pinned")
-            .is_ok_and(|v| v != 0),
+        pinned: row.try_get::<i64, _>("pinned").is_ok_and(|v| v != 0),
         pinned_at: row.try_get("pinned_at").ok(),
     })
 }

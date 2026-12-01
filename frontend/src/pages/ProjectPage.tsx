@@ -1,12 +1,27 @@
 import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarRange, KanbanSquare, ListFilter, ListTodo, Plus, Search } from "lucide-react";
+import {
+  CalendarRange,
+  KanbanSquare,
+  ListFilter,
+  ListTodo,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import { api } from "@/api/client";
 import { TemplateManager } from "@/components/app/TemplateManager";
 import { DetailSidebar } from "@/components/app/DetailSidebar";
 import { setOpenFullPageHandler } from "@/components/app/shortcut-refs";
 import { useLabels, useMembers, useBoard, useTasks, useProject, useUpdateTask } from "@/api/hooks";
+import { useTaskQuery } from "@/api/hooks-search";
+import { FilterBuilder } from "@/components/app/FilterBuilder";
+import { SavedViewsBar } from "@/components/app/SavedViewsBar";
+import type { SavedView } from "@/api/search";
+import type { FilterGroup } from "@/lib/filters";
+import { useWorkspace } from "@/lib/workspace";
 import type { Task } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,7 +52,7 @@ import { cn } from "@/lib/utils";
 type View = "list" | "board" | "timeline";
 
 export function ProjectPage() {
-  const { t } = useTranslation("common");
+  const { t } = useTranslation(["common", "search"]);
   const errorMessage = useApiErrorMessage();
   const { projectId } = useParams<{ projectId: string }>();
   const [params, setParams] = useSearchParams();
@@ -120,6 +135,37 @@ export function ProjectPage() {
 
   const members = useMembers(teamId);
   const labels = useLabels(teamId);
+  const { myRole } = useWorkspace();
+
+  // --- Saved views & advanced filtering (Phase 16 WS A1) ----------------
+  // An active advanced filter switches the list to the structured query
+  // endpoint; a selected saved view seeds it (and owns sort + page).
+  const [advancedFilter, setAdvancedFilter] = useState<FilterGroup | null>(null);
+  const [activeView, setActiveView] = useState<SavedView | null>(null);
+  const [builderOpen, setBuilderOpen] = useState(false);
+  const advancedQuery = useTaskQuery(
+    view === "list" && projectId && advancedFilter ? projectId : undefined,
+    {
+      filter: advancedFilter,
+      sort,
+      order,
+      page,
+      page_size: 25,
+    },
+  );
+
+  const applyView = (v: SavedView | null) => {
+    setActiveView(v);
+    setPage(1);
+    if (!v) {
+      setAdvancedFilter(null);
+      return;
+    }
+    const filter = (v.filter ?? null) as FilterGroup | null;
+    setAdvancedFilter(filter);
+    if (v.sort) setSort(v.sort);
+    if (v.order_dir) setOrder(v.order_dir);
+  };
 
   const filters = useMemo(
     () => ({
@@ -137,7 +183,15 @@ export function ProjectPage() {
     [deferredSearch, statusFilter, priorityFilter, assigneeFilter, labelFilter, sort, order, page],
   );
 
-  const tasks = useTasks(view === "list" ? projectId : undefined, filters);
+  const simpleTasks = useTasks(view === "list" ? projectId : undefined, filters);
+  const tasks =
+    view === "list" && advancedFilter
+      ? {
+          ...advancedQuery,
+          data: advancedQuery.data ?? undefined,
+          refetch: advancedQuery.refetch,
+        }
+      : simpleTasks;
   const board = useBoard(projectId);
 
   const isGuestProject = project.data?.is_guest === true;
@@ -309,6 +363,43 @@ export function ProjectPage() {
                 allLabel={t("project.allLabels")}
                 options={labels.data.items.map((l) => [l.id, l.name])}
               />
+            ) : null}
+            {!isGuestProject && teamId ? (
+              <>
+                <SavedViewsBar
+                  teamId={teamId}
+                  activeViewId={activeView?.id ?? null}
+                  activeFilter={advancedFilter}
+                  sort={sort}
+                  order={order === "asc" ? "asc" : "desc"}
+                  onApplyView={applyView}
+                  onClear={() => applyView(null)}
+                  canManageTeamViews={["owner", "admin", "manager"].includes(myRole ?? "")}
+                />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8 gap-1.5"
+                  onClick={() => setBuilderOpen(true)}
+                  data-testid="advanced-filter"
+                  aria-label={t("search:chip.advancedFilter")}
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                  {advancedFilter ? t("search:chip.advancedFilter") : t("search:chip.advancedFilter")}
+                </Button>
+                {advancedFilter ? (
+                  <button
+                    type="button"
+                    onClick={() => applyView(null)}
+                    className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-xs text-primary"
+                    data-testid="clear-advanced-filter"
+                    aria-label={t("search:chip.clear")}
+                  >
+                    {t("search:chip.advancedFilter")}
+                    <X className="h-3 w-3" />
+                  </button>
+                ) : null}
+              </>
             ) : null}
             <FilterSelect
               label={t("project.sort")}
@@ -508,6 +599,21 @@ export function ProjectPage() {
           onOpenChange={setDialogOpen}
           teamId={teamId}
           projectId={projectId!}
+        />
+      ) : null}
+
+      {!isGuestProject && teamId ? (
+        <FilterBuilder
+          open={builderOpen}
+          onOpenChange={setBuilderOpen}
+          initial={advancedFilter}
+          members={members.data?.items ?? []}
+          labels={labels.data?.items ?? []}
+          onApply={(filter) => {
+            setAdvancedFilter(filter);
+            setActiveView(null);
+            setPage(1);
+          }}
         />
       ) : null}
     </div>

@@ -9,6 +9,7 @@ import enSettings from "@/locales/en/settings.json";
 import enErrors from "@/locales/en/errors.json";
 import enNotifications from "@/locales/en/notifications.json";
 import enGoals from "@/locales/en/goals.json";
+import enSearch from "@/locales/en/search.json";
 
 // Every component under test reads strings through i18next; bundle the en
 // resources inline so unit tests render real text without async loading.
@@ -29,6 +30,7 @@ beforeAll(async () => {
         errors: enErrors,
         notifications: enNotifications,
         goals: enGoals,
+        search: enSearch,
       },
     },
   });

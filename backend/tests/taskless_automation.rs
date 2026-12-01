@@ -6,6 +6,13 @@
 //! notifications run tasklessly; task-scoped actions dead-letter
 //! permanently with a diagnosable category).
 
+#![allow(
+    clippy::similar_names,
+    clippy::format_collect,
+    clippy::struct_field_names,
+    clippy::items_after_statements
+)]
+
 use std::sync::Arc;
 
 use axum::body::Body;
@@ -392,7 +399,6 @@ async fn fetch_delivery_status(
         )
     })
 }
-
 
 /// Row count for one portable SQL statement (dry-run isolation evidence).
 async fn db_fetch_count(conn: &mut tasker::db::Conn<'_>, sql: &str) -> i64 {
@@ -1483,8 +1489,12 @@ async fn dry_run_isolation_matrix() {
         let app = spawn_app(&url, registry()).await;
         let suffix = Uuid::now_v7().simple().to_string();
         let fx = seed_fixture(&app, &suffix).await;
-        let owner_session =
-            login_as(&app.app, &format!("tl-{suffix}@test.local"), "test-password-123").await;
+        let owner_session = login_as(
+            &app.app,
+            &format!("tl-{suffix}@test.local"),
+            "test-password-123",
+        )
+        .await;
 
         // A stored (enabled) rule with an immutable version to simulate.
         let (code, rule) = to_response(
@@ -1576,7 +1586,11 @@ async fn dry_run_isolation_matrix() {
             }),
         )
         .await;
-        assert_eq!(code, StatusCode::OK, "[{engine}] validation findings are 200");
+        assert_eq!(
+            code,
+            StatusCode::OK,
+            "[{engine}] validation findings are 200"
+        );
         assert_eq!(result["valid"].as_bool(), Some(false));
         assert!(
             !result["errors"].as_array().unwrap().is_empty(),
@@ -1624,7 +1638,10 @@ async fn dry_run_isolation_matrix() {
         let planned = result["planned_actions"].as_array().unwrap();
         assert_eq!(planned.len(), 2);
         assert_eq!(planned[0]["action_type"].as_str(), Some("add_comment"));
-        assert_eq!(planned[1]["action_type"].as_str(), Some("send_notification"));
+        assert_eq!(
+            planned[1]["action_type"].as_str(),
+            Some("send_notification")
+        );
         // Omitted task.status produced an explicit default warning.
         assert!(
             result["warnings"]
@@ -1635,11 +1652,11 @@ async fn dry_run_isolation_matrix() {
             "[{engine}] default reported, not silent: {result}"
         );
         // No missing-field warning here: every referenced field is sampled.
-        let referenced_missing = result["warnings"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|w| w.as_str().unwrap_or_default().contains("does not provide it"));
+        let referenced_missing = result["warnings"].as_array().unwrap().iter().any(|w| {
+            w.as_str()
+                .unwrap_or_default()
+                .contains("does not provide it")
+        });
         assert!(!referenced_missing, "[{engine}] {result}");
 
         // ---- Draft simulate: integration trigger with a typed sample.
@@ -1665,7 +1682,11 @@ async fn dry_run_isolation_matrix() {
         )
         .await;
         assert_eq!(code, StatusCode::OK);
-        assert_eq!(result["matched"].as_bool(), Some(true), "[{engine}] {result}");
+        assert_eq!(
+            result["matched"].as_bool(),
+            Some(true),
+            "[{engine}] {result}"
+        );
         assert_eq!(
             result["trace"]["children"][0]["context"].as_str(),
             Some("main"),
@@ -1687,14 +1708,10 @@ async fn dry_run_isolation_matrix() {
         .await;
         assert_eq!(code, StatusCode::OK);
         assert!(
-            result["warnings"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .any(|w| {
-                    let w = w.as_str().unwrap_or_default();
-                    w.contains("integration.branch") && w.contains("does not provide it")
-                }),
+            result["warnings"].as_array().unwrap().iter().any(|w| {
+                let w = w.as_str().unwrap_or_default();
+                w.contains("integration.branch") && w.contains("does not provide it")
+            }),
             "[{engine}] missing referenced field warns: {result}"
         );
 
@@ -1715,7 +1732,11 @@ async fn dry_run_isolation_matrix() {
         .await;
         assert_eq!(code, StatusCode::OK);
         assert_eq!(result["rule_version"].as_i64(), Some(1));
-        assert_eq!(result["matched"].as_bool(), Some(false), "[{engine}] branch mismatch");
+        assert_eq!(
+            result["matched"].as_bool(),
+            Some(false),
+            "[{engine}] branch mismatch"
+        );
         // The stored condition is a single compare leaf, not a group.
         let not_trace = &result["trace"];
         assert_eq!(not_trace["kind"].as_str(), Some("compare"));
@@ -1748,7 +1769,11 @@ async fn dry_run_isolation_matrix() {
             }),
         ] {
             let (code, _) = dry_run(format!("/teams/{}/rules/dry-run", fx.team_id), bad).await;
-            assert_eq!(code, StatusCode::UNPROCESSABLE_ENTITY, "[{engine}] shape error");
+            assert_eq!(
+                code,
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "[{engine}] shape error"
+            );
         }
 
         // ---- Authorization: member (no ManageRules) 403; outsider 404.
@@ -1834,8 +1859,12 @@ async fn scheduler_matrix() {
         let app = spawn_app(&url, registry()).await;
         let suffix = Uuid::now_v7().simple().to_string();
         let fx = seed_fixture(&app, &suffix).await;
-        let owner_session =
-            login_as(&app.app, &format!("tl-{suffix}@test.local"), "test-password-123").await;
+        let owner_session = login_as(
+            &app.app,
+            &format!("tl-{suffix}@test.local"),
+            "test-password-123",
+        )
+        .await;
 
         let api = |method: &str, path: String, body: Option<Value>| {
             let app = app.app.clone();
@@ -1871,7 +1900,11 @@ async fn scheduler_matrix() {
             })),
         )
         .await;
-        assert_eq!(code, StatusCode::CREATED, "[{engine}] schedule rule created: {rule}");
+        assert_eq!(
+            code,
+            StatusCode::CREATED,
+            "[{engine}] schedule rule created: {rule}"
+        );
         let rule_id = rule["id"].as_str().unwrap().to_string();
 
         // A task.* field on a schedule rule is a namespace violation.
@@ -1886,7 +1919,11 @@ async fn scheduler_matrix() {
             })),
         )
         .await;
-        assert_eq!(code, StatusCode::UNPROCESSABLE_ENTITY, "[{engine}] namespace locked");
+        assert_eq!(
+            code,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "[{engine}] namespace locked"
+        );
 
         // ---- PUT a one-time schedule slightly in the future.
         // Whole seconds: the RFC 3339 round-trip drops sub-second precision.
@@ -1905,22 +1942,31 @@ async fn scheduler_matrix() {
             })),
         )
         .await;
-        assert_eq!(code, StatusCode::OK, "[{engine}] schedule created: {schedule}");
+        assert_eq!(
+            code,
+            StatusCode::OK,
+            "[{engine}] schedule created: {schedule}"
+        );
         assert_eq!(schedule["state"].as_str(), Some("active"));
         assert_eq!(schedule["next_due_at"].as_i64(), Some(fire_at));
 
         // A once schedule in the past is rejected.
-        let past_iso = time::OffsetDateTime::from_unix_timestamp(tasker::util::now_ms() / 1000 - 3600)
-            .unwrap()
-            .format(&time::format_description::well_known::Rfc3339)
-            .unwrap();
+        let past_iso =
+            time::OffsetDateTime::from_unix_timestamp(tasker::util::now_ms() / 1000 - 3600)
+                .unwrap()
+                .format(&time::format_description::well_known::Rfc3339)
+                .unwrap();
         let (code, _) = api(
             "PUT",
             format!("/rules/{rule_id}/schedule"),
             Some(json!({"kind": "once", "at": past_iso, "timezone": "UTC"})),
         )
         .await;
-        assert_eq!(code, StatusCode::UNPROCESSABLE_ENTITY, "[{engine}] past once rejected");
+        assert_eq!(
+            code,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "[{engine}] past once rejected"
+        );
 
         // Unknown timezone rejected.
         let (code, _) = api(
@@ -1931,7 +1977,11 @@ async fn scheduler_matrix() {
             })),
         )
         .await;
-        assert_eq!(code, StatusCode::UNPROCESSABLE_ENTITY, "[{engine}] bad tz rejected");
+        assert_eq!(
+            code,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "[{engine}] bad tz rejected"
+        );
 
         // ---- BEFORE the due time: the dispatcher does nothing.
         {
@@ -2203,10 +2253,7 @@ async fn scheduler_matrix() {
         let member_email = format!("sched-r-{suffix}@test.local");
         seed_user(&app.db, &manager_email, "Sched Manager").await;
         seed_user(&app.db, &member_email, "Sched Member").await;
-        for (email, role) in [
-            (&manager_email, "manager"),
-            (&member_email, "member"),
-        ] {
+        for (email, role) in [(&manager_email, "manager"), (&member_email, "member")] {
             let (code, _) = to_response(
                 app.app
                     .clone()
@@ -2264,7 +2311,11 @@ async fn scheduler_matrix() {
                 .unwrap(),
         )
         .await;
-        assert_eq!(code, StatusCode::FORBIDDEN, "[{engine}] member cannot manage");
+        assert_eq!(
+            code,
+            StatusCode::FORBIDDEN,
+            "[{engine}] member cannot manage"
+        );
     }
 }
 

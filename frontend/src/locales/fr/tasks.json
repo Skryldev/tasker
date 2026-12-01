@@ -67,6 +67,14 @@
     "urgent": "Urgente",
     "critical": "Critique"
   },
+  "priorityDescription": {
+    "none": "Aucune priorité — tâches normales ou en backlog",
+    "low": "Importance faible — peut attendre",
+    "medium": "Importance normale — dans le flux habituel",
+    "high": "Important — à réaliser dans le sprint en cours",
+    "urgent": "Urgent — bloque l'avancement de l'équipe",
+    "critical": "Critique — nécessite une attention immédiate et l'intervention de la direction"
+  },
   "resolution": {
     "accepted": "Accepté",
     "rejected": "Rejeté"
@@ -102,7 +110,8 @@
       "deadline": "Date butoir",
       "deadlinePlaceholder": "Définir la date butoir",
       "deadlineHint": "Limite stricte ; doit être postérieure ou égale à la date d'échéance.",
-      "labels": "Étiquettes"
+      "labels": "Étiquettes",
+      "dueDatePlaceholder": "AAAA/MM/JJ"
     },
     "errors": {
       "titleRequired": "Le titre est requis",
@@ -117,6 +126,11 @@
       "subtaskCreated": "Sous-tâche créée",
       "created": "Tâche créée",
       "saveFailed": "Impossible d'enregistrer la tâche"
+    },
+    "section": {
+      "definition": "Définition de la tâche",
+      "workflow": "Flux et assignation",
+      "scheduling": "Planification"
     }
   },
   "detail": {

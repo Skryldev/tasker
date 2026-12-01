@@ -2,6 +2,8 @@
 //! correctness against hand-calculated fixtures, tenant isolation, rerun
 //! deduplication (final attempt wins), window boundaries, and authorization.
 
+#![allow(clippy::items_after_statements)]
+
 use std::sync::Arc;
 
 use axum::body::Body;
@@ -195,7 +197,7 @@ async fn seed_fixture(app: &TestApp, suffix: &str) -> Fixture {
             .oneshot(
                 Request::builder()
                     .method("POST")
-                    .uri(&format!("/api/v1/teams/{team_id}/projects"))
+                    .uri(format!("/api/v1/teams/{team_id}/projects"))
                     .header(header::CONTENT_TYPE, "application/json")
                     .header(header::COOKIE, &cookie)
                     .body(Body::from(json!({"name": "ANA-PROJECT"}).to_string()))
@@ -503,7 +505,7 @@ async fn development_analytics_matrix() {
                 .oneshot(
                     Request::builder()
                         .method("POST")
-                        .uri(&format!("/api/v1/projects/{}/tasks", fx.project_id))
+                        .uri(format!("/api/v1/projects/{}/tasks", fx.project_id))
                         .header(header::CONTENT_TYPE, "application/json")
                         .header(header::COOKIE, &fx.owner_cookie)
                         .body(Body::from(json!({"title": "Linked"}).to_string()))
@@ -613,7 +615,7 @@ async fn development_analytics_matrix() {
                 .oneshot(
                     Request::builder()
                         .method("GET")
-                        .uri(&format!(
+                        .uri(format!(
                             "/api/v1/teams/{}/analytics/development?window_days=1",
                             fx.team_id
                         ))

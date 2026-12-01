@@ -335,6 +335,10 @@ const POSTGRES_MIGRATIONS: &[(&str, &str)] = &[
         "0027_outbox_execution_index",
         include_str!("../migrations/postgres/0027_outbox_execution_index.sql"),
     ),
+    (
+        "0028_saved_views",
+        include_str!("../migrations/postgres/0028_saved_views.sql"),
+    ),
 ];
 const MYSQL_MIGRATIONS: &[(&str, &str)] = &[
     (
@@ -437,6 +441,10 @@ const MYSQL_MIGRATIONS: &[(&str, &str)] = &[
         "0027_outbox_execution_index",
         include_str!("../migrations/mysql/0027_outbox_execution_index.sql"),
     ),
+    (
+        "0028_saved_views",
+        include_str!("../migrations/mysql/0028_saved_views.sql"),
+    ),
 ];
 const SQLITE_MIGRATIONS: &[(&str, &str)] = &[
     (
@@ -534,6 +542,10 @@ const SQLITE_MIGRATIONS: &[(&str, &str)] = &[
     (
         "0027_outbox_execution_index",
         include_str!("../migrations/sqlite/0027_outbox_execution_index.sql"),
+    ),
+    (
+        "0028_saved_views",
+        include_str!("../migrations/sqlite/0028_saved_views.sql"),
     ),
 ];
 
@@ -1112,7 +1124,7 @@ mod tests {
         .await
         .unwrap();
         let migrations = migrations_for(Driver::Sqlite);
-        assert_eq!(migrations.len(), 24, "expected migrations 0001..0027");
+        assert_eq!(migrations.len(), 25, "expected migrations 0001..0028");
         // Build the PRE-0005 schema: 0001..0004 only.
         for (version, sql) in &migrations[..4] {
             for statement in split_statements(sql) {
