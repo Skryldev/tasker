@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarRange, Flag } from "lucide-react";
@@ -24,6 +24,7 @@ import {
 import { EmptyState } from "@/components/app/EmptyState";
 import { Avatar } from "@/components/ui/avatar";
 import { StatusDot } from "@/components/app/TaskBadges";
+import { taskUrl } from "@/components/task-detail/task-utils";
 import { useProject } from "@/api/hooks";
 import { cn, statusKey, type TaskStatus } from "@/lib/utils";
 
@@ -78,6 +79,8 @@ const STATUS_BAR: Record<TaskStatus, string> = {
 export function TimelinePage({ projectId: projectIdProp }: { projectId?: string } = {}) {
   const params = useParams<{ projectId: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const originState = { from: `${location.pathname}${location.search}` };
   const projectId = projectIdProp ?? params.projectId;
   const project = useProject(projectId);
   const { t } = useTranslation("tasks");
@@ -299,7 +302,7 @@ export function TimelinePage({ projectId: projectIdProp }: { projectId?: string 
                   <button
                     key={row.key}
                     type="button"
-                    onClick={() => navigate(`/tasks/${t.id}`)}
+                    onClick={() => navigate(taskUrl(t), { state: originState })}
                     className="flex w-full items-center gap-2 border-b px-3 text-start hover:bg-accent/50"
                     style={{ height: ROW_H }}
                     data-testid={`timeline-row-${t.id}`}
@@ -431,7 +434,7 @@ export function TimelinePage({ projectId: projectIdProp }: { projectId?: string 
                         const shift = Math.round(((e.clientX - rect.left) / columnWidth) * zoomDays(zoom));
                         if (shift !== 0) setReschedule({ task, shiftDays: shift });
                       }}
-                      onClick={() => navigate(`/tasks/${task.id}`)}
+                      onClick={() => navigate(taskUrl(task), { state: originState })}
                       className={cn(
                         "absolute top-1.5 h-7 cursor-grab overflow-hidden rounded border px-2 text-start text-2xs font-medium text-foreground transition-shadow duration-150 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         STATUS_BAR[task.status],

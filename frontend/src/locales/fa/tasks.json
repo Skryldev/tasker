@@ -177,11 +177,22 @@
     "rejectedWithNote": "رد‌شده — «{{note}}»",
     "subtasks": {
       "aria": "زی‌تسک‌ها",
-      "title": "زی‌تسک‌ها ({{count, number}})"
+      "title": "زی‌تسک‌ها ({{count, number}})",
+      "add": "افزودن زیرتسک",
+      "completedOf": "{{closed, number}} از {{total, number}} تکمیل‌شده",
+      "empty": "هنوز زیرتسکی وجود ندارد.",
+      "openAria": "باز کردن زیرتسک {{title}}"
     },
     "description": {
+      "title": "توضیحات",
+      "edit": "ویرایش",
+      "save": "ذخیره",
+      "cancel": "انصراف",
       "editAria": "ویرایش توضیحات",
-      "add": "افزودن توضیحات…"
+      "add": "افزودن توضیحات…",
+      "emptyHint": "زمینه، معیارهای پذیرش یا پیوندها را برای تیم خود اضافه کنید.",
+      "emptyReadOnly": "توضیحاتی ثبت نشده است.",
+      "unsavedHint": "تغییرات ذخیره‌نشده"
     },
     "comments": {
       "aria": "دیدگاه‌ها",
@@ -190,21 +201,75 @@
     },
     "checklist": {
       "aria": "چک‌لیست",
-      "title": "بررسی",
+      "title": "چک‌لیست",
       "progressAria": "پیشرفت تسک",
       "placeholder": "افزودن آیتم چک‌لیست…",
       "newItemAria": "آیتم جدید چک‌لیست",
       "addAria": "افزودن آیتم چک‌لیست",
       "toggleAria": "تغییر وضعیت {{title}}",
-      "deleteAria": "حذف {{title}}"
+      "editAria": "ویرایش {{title}}",
+      "deleteAria": "حذف {{title}}",
+      "empty": "این تسک را به گام‌های اجرایی چک‌لیست بشکنید.",
+      "emptyReadOnly": "آیتمی در چک‌لیست وجود ندارد.",
+      "completedOf": "{{done, number}} از {{total, number}} انجام‌شده"
     },
     "attachments": {
       "aria": "پیوست‌ها",
       "title": "پیوست‌ها ({{count, number}})",
+      "upload": "بارگذاری فایل",
+      "uploading": "در حال بارگذاری…",
       "uploadAria": "بارگذاری پیوست",
+      "dropHint": "فایل را اینجا رها کنید یا روی بارگذاری کلیک کنید",
+      "downloadAria": "دانلود {{name}}",
       "emptyReadOnly": "هیچ فایلی پیوست نشده است.",
-      "empty": "فایل‌ها را با دکمهٔ + بالا اضافه کنید.",
+      "empty": "فایل‌ها، مستندات یا اسکرین‌شات‌های مرتبط را پیوست کنید.",
       "deleteAria": "حذف {{name}}"
+    },
+    "collaboration": {
+      "title": "همکاری و فعالیت",
+      "tabAll": "همه",
+      "tabComments": "دیدگاه‌ها",
+      "tabActivity": "فعالیت",
+      "noComments": "هنوز دیدگاهی ثبت نشده است. گفت‌وگو را شروع کنید یا به هم‌تیمی‌ها @اشاره کنید."
+    },
+    "properties": {
+      "title": "ویژگی‌ها",
+      "peopleGroup": "افراد",
+      "scheduleGroup": "زمان‌بندی",
+      "detailsGroup": "جزئیات",
+      "status": "وضعیت",
+      "priority": "اولویت",
+      "assignee": "مسئول انجام",
+      "reporter": "گزارش‌دهنده",
+      "createdBy": "ایجادکننده",
+      "dueDate": "تاریخ سررسید",
+      "deadline": "مهلت",
+      "labels": "برچسب‌ها",
+      "parentTask": "تسک والد",
+      "template": "قالب",
+      "completed": "تکمیل‌شده",
+      "searchMembers": "جست‌وجوی اعضا…",
+      "noMembersMatch": "عضوی مطابقت ندارد",
+      "noLabelsSelected": "بدون برچسب",
+      "clearDate": "حذف تاریخ",
+      "notSet": "تعیین نشده",
+      "overdue": "سرریز‌شده"
+    },
+    "workflowBanner": {
+      "nextAction": "گام بعدی",
+      "waitingOnAssignee": "در انتظار {{name}} برای پیشبرد این تسک.",
+      "waitingOnUnassigned": "برای شروع اجرا، این تسک را به یک هم‌تیمی واگذار کنید.",
+      "waitingOnReporterSubmit": "کار حل‌شده است — در انتظار {{name}} برای ارسال به بازبینی.",
+      "waitingOnReporterReview": "در بازبینی — در انتظار {{name}} برای پذیرش یا درخواست اصلاح.",
+      "yourTurnAssignee": "به شما واگذار شده است — با پیشرفت کار وضعیت را به‌روزرسانی کنید.",
+      "yourTurnSubmit": "کار حل‌شده است — آن را برای بازبینی و پذیرش ارسال کنید.",
+      "yourTurnReview": "آمادهٔ بازبینی شماست — برای بستن بپذیرید یا با توضیح رد کنید.",
+      "closedBanner": "تکمیل و قفل شده است. تسک‌های بسته به‌صورت تاریخچهٔ فقط‌خواندنی حفظ می‌شوند."
+    },
+    "preview": {
+      "openWorkspace": "نمای کامل",
+      "closeAria": "بستن پیش‌نمایش",
+      "quickPreviewLabel": "پیش‌نمایش سریع"
     },
     "deleteReplies": {
       "title_one": "این دیدگاه و {{count, number}} پاسخ آن حذف شود؟",
@@ -265,6 +330,12 @@
       "duplicated": "تسک تکثیر شد",
       "duplicateFailed": "تکثیر تسک ممکن نشد",
       "backAria": "بازگشت به پروژه",
+      "backToProject": "بازگشت به {{project}}",
+      "copyLinkBtn": "کپی پیوند",
+      "propertiesToggle": "ویژگی‌ها",
+      "parentTaskLink": "تسک والد",
+      "cancelTitleAria": "لغو تغییر نام",
+      "titleEmptyError": "عنوان نمی‌تواند خالی باشد.",
       "breadcrumbAria": "مسیر راهنما",
       "team": "تیم",
       "titleAria": "عنوان تسک",

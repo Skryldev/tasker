@@ -201,12 +201,18 @@ export function StatusControl({ task }: { task: Task }) {
   const targets = LEGAL_TARGETS[status] ?? [];
 
   // Contextual primary actions (max 2) + the menu for everything else.
-  const actions: { testId: string; label: string; icon: React.ReactNode; onClick: () => void; tone: "default" | "destructive" }[] = [];
+  const actions: {
+    testId: string;
+    label: string;
+    icon: React.ReactNode;
+    onClick: () => void;
+    tone: "default" | "destructive";
+  }[] = [];
   if (isAssignee && (status === "backlog" || status === "todo")) {
     actions.push({
       testId: "start-task",
       label: status === "backlog" ? t("status.pickUp") : t("status.startWork"),
-      icon: <Play />,
+      icon: <Play className="rtl:rotate-180" />,
       onClick: () => startProgress.mutate(),
       tone: "default",
     });
@@ -215,7 +221,7 @@ export function StatusControl({ task }: { task: Task }) {
     actions.push({
       testId: "resolve-task",
       label: t("status.markResolved"),
-      icon: <SendHorizonal />,
+      icon: <SendHorizonal className="rtl:rotate-180" />,
       onClick: () => resolve.mutate(),
       tone: "default",
     });
@@ -224,7 +230,7 @@ export function StatusControl({ task }: { task: Task }) {
     actions.push({
       testId: "submit-task",
       label: t("status.submitForReview"),
-      icon: <SendHorizonal />,
+      icon: <SendHorizonal className="rtl:rotate-180" />,
       onClick: () => submit.mutate(),
       tone: "default",
     });
@@ -239,8 +245,8 @@ export function StatusControl({ task }: { task: Task }) {
     });
     actions.push({
       testId: "reject-task",
-      label: t("status.reject"),
-      icon: <Undo2 />,
+      label: t("workflow.reject"),
+      icon: <Undo2 className="text-destructive rtl:rotate-180" />,
       onClick: () => setRejectOpen(true),
       tone: "destructive",
     });
@@ -309,7 +315,12 @@ export function StatusControl({ task }: { task: Task }) {
           <Button
             key={a.testId}
             size="sm"
-            variant={a.tone}
+            variant={a.tone === "destructive" ? "outline" : "default"}
+            className={
+              a.tone === "destructive"
+                ? "border-destructive/50 bg-destructive/15 text-foreground hover:bg-destructive/25"
+                : undefined
+            }
             onClick={a.onClick}
             disabled={pending}
             data-testid={a.testId}

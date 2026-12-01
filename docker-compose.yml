@@ -27,6 +27,8 @@ x-backend-common: &backend-common
     TASKER_ALLOWED_ORIGINS: ${TASKER_ALLOWED_ORIGINS:-}
     TASKER_PUBLIC_REGISTRATION: "false"
     TASKER_LOG_FORMAT: json
+    TASKER_MFA_ENCRYPTION_KEY: ${TASKER_MFA_ENCRYPTION_KEY:?set TASKER_MFA_ENCRYPTION_KEY in .env}
+    TASKER_RECOVERY_PEPPER: ${TASKER_RECOVERY_PEPPER:?set TASKER_RECOVERY_PEPPER in .env}
   command: ["serve"]
 
 # ---------------------------------------------------------------------------

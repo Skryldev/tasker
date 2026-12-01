@@ -71,10 +71,14 @@ function todayIso(): string {
 
 function DependencyCard({
   dep,
+  teamId,
+  projectId,
   onRemove,
   direction,
 }: {
   dep: DependencyRef2;
+  teamId: string;
+  projectId: string;
   onRemove?: () => void;
   direction: "blocked_by" | "blocking";
 }) {
@@ -87,33 +91,42 @@ function DependencyCard({
     : dep.status;
   return (
     <div
-      className="group flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm"
+      className="group flex flex-wrap items-center gap-2 rounded-md border border-border/80 bg-background/40 px-3 py-2 text-sm transition-colors hover:bg-accent/35"
       data-testid={`dep-${dep.task_id}`}
-      style={{ borderLeft: `3px solid ${meta.color}` }}
+      style={{ borderInlineStart: `3px solid ${meta.color}` }}
     >
       <span
         className={cn(
           "h-2 w-2 shrink-0 rounded-full",
           closed ? "bg-status-closed" : "bg-status-in-progress",
         )}
-        aria-label={closed ? t("deps.card.statusClosed") : t("deps.card.statusNotClosed")}
+        aria-hidden
       />
-      <span className={cn("min-w-0 truncate", closed && "text-muted-foreground line-through")}>
+      <Link
+        to={`/teams/${teamId}/projects/${projectId}/tasks/${dep.task_id}`}
+        dir="auto"
+        className={cn(
+          "min-w-0 flex-1 truncate font-medium hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm",
+          closed && "text-muted-foreground line-through",
+        )}
+      >
         {dep.title}
-      </span>
+      </Link>
       <span
-        className="shrink-0 rounded-full px-1.5 py-0.5 text-2xs font-medium"
-        style={{ backgroundColor: `${meta.color}1f`, color: meta.color }}
+        className="shrink-0 rounded-full border border-border/70 bg-muted/50 px-2 py-0.5 text-2xs font-medium text-foreground"
         title={t(meta.descriptionKey)}
       >
         {t(meta.labelKey)}
       </span>
       {atRisk ? (
-        <Badge className="shrink-0 bg-warning/15 text-warning" data-testid="dep-at-risk">
+        <Badge
+          className="shrink-0 border-warning/45 bg-warning/15 text-foreground"
+          data-testid="dep-at-risk"
+        >
           {t("deps.atRisk")}
         </Badge>
       ) : null}
-      <span className="ms-auto shrink-0 text-2xs text-muted-foreground">
+      <span className="shrink-0 text-2xs text-muted-foreground">
         {direction === "blocked_by" ? t("deps.mustFinishFirst") : t("deps.waitsOnThis")}
         {" · "}
         {statusLabel}
@@ -123,10 +136,10 @@ function DependencyCard({
           type="button"
           onClick={onRemove}
           aria-label={t("deps.removeAria")}
-          className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+          className="shrink-0 rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           data-testid={`dep-remove-${dep.dep_id}`}
         >
-          <Trash2 className="h-3 w-3" />
+          <Trash2 className="h-3.5 w-3.5" />
         </button>
       ) : null}
     </div>
@@ -225,7 +238,13 @@ const DependencyGraphModal = lazy(() =>
   import("./DependencyGraphModal").then((m) => ({ default: m.DependencyGraphModal })),
 );
 
-export function DependenciesPanel({ task }: { task: Task }) {
+export function DependenciesPanel({
+  task,
+  variant = "compact",
+}: {
+  task: Task;
+  variant?: "page" | "compact";
+}) {
   const { t } = useTranslation("tasks");
   const qc = useQueryClient();
   const { push } = useToast();
@@ -287,18 +306,44 @@ export function DependenciesPanel({ task }: { task: Task }) {
   const openBlockers = blockedBy.filter(
     (b) => b.type === "blocks" && b.status !== "closed" && b.status !== "resolved",
   ).length;
+  const isPage = variant === "page";
 
   if (deps.isLoading) {
-    return <div className="h-16 animate-pulse rounded bg-muted" />;
+    return (
+      <div
+        className={cn("h-16 animate-pulse rounded-lg bg-muted", !isPage && "mt-5")}
+        aria-busy="true"
+      />
+    );
   }
 
   return (
-    <section aria-label={t("deps.aria")} className="mt-5" data-testid="dependencies-panel">
-      <div className="mb-2 flex items-center justify-between">
-        <h3 className="flex items-center gap-1.5 text-xs font-semibold">
-          <Link2 className="h-3.5 w-3.5" /> {t("deps.title")}
+    <section
+      aria-label={t("deps.aria")}
+      className={cn(isPage ? "rounded-lg border border-border/80 bg-card/40" : "mt-5")}
+      data-testid="dependencies-panel"
+    >
+      <div
+        className={cn(
+          "flex flex-wrap items-center justify-between gap-2",
+          isPage ? "border-b border-border/70 px-4 py-2.5 sm:px-5" : "mb-2",
+        )}
+      >
+        <h3
+          className={cn(
+            "flex items-center gap-2 font-semibold",
+            isPage
+              ? "text-xs uppercase tracking-wide text-muted-foreground"
+              : "text-xs text-foreground",
+          )}
+        >
+          <Link2 className="h-3.5 w-3.5" aria-hidden />
+          <span>{t("deps.title")}</span>
           {openBlockers > 0 ? (
-            <Badge className="ms-1 bg-destructive/10 text-destructive" data-testid="blocked-count">
+            <Badge
+              className="border-destructive/45 bg-destructive/15 text-foreground"
+              data-testid="blocked-count"
+            >
               {t("deps.openBlockers", { count: openBlockers })}
             </Badge>
           ) : null}
@@ -311,7 +356,7 @@ export function DependenciesPanel({ task }: { task: Task }) {
               onClick={() => setGraphOpen(true)}
               data-testid="show-dependency-graph"
             >
-              <Network /> {t("deps.graph")}
+              <Network className="h-3.5 w-3.5" aria-hidden /> {t("deps.graph")}
             </Button>
           ) : null}
           {canManage ? (
@@ -321,107 +366,114 @@ export function DependenciesPanel({ task }: { task: Task }) {
               onClick={() => setAddOpen((v) => !v)}
               data-testid="add-dependency"
             >
-              <Plus /> {t("deps.add")}
+              <Plus className="h-3.5 w-3.5" aria-hidden /> {t("deps.add")}
             </Button>
           ) : null}
         </div>
       </div>
 
-      {addOpen ? (
-        <div className="mb-3 flex flex-col gap-2 rounded-md border p-3" data-testid="dependency-picker">
-          <TaskPicker
-            candidates={(candidates.data?.items ?? [])
-              .filter((c) => c.id !== task.id)
-              .map((c) => ({ id: c.id, title: c.title, status: c.status }))}
-            value={candidate}
-            onPick={setCandidate}
-            placeholder={t("deps.picker.placeholder")}
-            testId="dependency-task-picker"
-          />
-          <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label={t("deps.typeAria")}>
-            {DEPENDENCY_TYPES.map((dt) => (
-              <button
-                key={dt.id}
-                type="button"
-                role="radio"
-                aria-checked={depType === dt.id}
-                title={t(dt.descriptionKey)}
-                onClick={() => setDepType(dt.id)}
-                className={cn(
-                  "rounded-full border px-2 py-0.5 text-2xs font-medium transition-colors",
-                  depType === dt.id ? "border-transparent" : "text-muted-foreground hover:bg-accent",
-                )}
-                style={
-                  depType === dt.id
-                    ? { backgroundColor: `${dt.color}1f`, color: dt.color, borderColor: `${dt.color}55` }
-                    : undefined
-                }
-                data-testid={`dep-type-${dt.id}`}
+      <div className={cn(isPage ? "px-4 py-3.5 sm:px-5" : "")}>
+        {addOpen ? (
+          <div className="mb-3 flex flex-col gap-2.5 rounded-md border border-border/80 bg-background/60 p-3" data-testid="dependency-picker">
+            <TaskPicker
+              candidates={(candidates.data?.items ?? [])
+                .filter((c) => c.id !== task.id)
+                .map((c) => ({ id: c.id, title: c.title, status: c.status }))}
+              value={candidate}
+              onPick={setCandidate}
+              placeholder={t("deps.picker.placeholder")}
+              testId="dependency-task-picker"
+            />
+            <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label={t("deps.typeAria")}>
+              {DEPENDENCY_TYPES.map((dt) => (
+                <button
+                  key={dt.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={depType === dt.id}
+                  title={t(dt.descriptionKey)}
+                  onClick={() => setDepType(dt.id)}
+                  className={cn(
+                    "rounded-full border px-2.5 py-0.5 text-2xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    depType === dt.id
+                      ? "border-primary/50 bg-primary/15 text-foreground"
+                      : "text-muted-foreground hover:bg-accent",
+                  )}
+                  data-testid={`dep-type-${dt.id}`}
+                >
+                  {t(dt.labelKey)}
+                </button>
+              ))}
+            </div>
+            {depType === "blocks" ? (
+              <label className="flex items-center gap-2 text-2xs text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={autoSchedule}
+                  onChange={(e) => setAutoSchedule(e.target.checked)}
+                  className="h-3.5 w-3.5 rounded border-input accent-primary"
+                  data-testid="auto-schedule-toggle"
+                />
+                {t("deps.autoSchedule")}
+              </label>
+            ) : null}
+            <div className="flex justify-end">
+              <Button
+                size="sm"
+                onClick={() => void add()}
+                disabled={!candidate}
+                data-testid="dependency-submit"
               >
-                {t(dt.labelKey)}
-              </button>
-            ))}
+                {t("deps.link")}
+              </Button>
+            </div>
           </div>
-          {depType === "blocks" ? (
-            <label className="flex items-center gap-2 text-2xs text-muted-foreground">
-              <input
-                type="checkbox"
-                checked={autoSchedule}
-                onChange={(e) => setAutoSchedule(e.target.checked)}
-                className="h-3.5 w-3.5 rounded border-input accent-primary"
-                data-testid="auto-schedule-toggle"
-              />
-              {t("deps.autoSchedule")}
-            </label>
-          ) : null}
-          <div className="flex justify-end">
-            <Button
-              size="sm"
-              onClick={() => void add()}
-              disabled={!candidate}
-              data-testid="dependency-submit"
-            >
-              {t("deps.link")}
-            </Button>
-          </div>
-        </div>
-      ) : null}
+        ) : null}
 
-      {blockedBy.length === 0 && blocking.length === 0 ? (
-        <p className="text-xs text-muted-foreground">{t("deps.none")}</p>
-      ) : (
-        <div className="flex flex-col gap-3">
-          {blockedBy.length > 0 ? (
-            <div>
-              <p className="mb-1 text-2xs uppercase tracking-wide text-muted-foreground">
-                {t("deps.dependsOn", { count: blockedBy.length })}
-              </p>
-              <div className="flex flex-col gap-1">
-                {blockedBy.map((b) => (
-                  <DependencyCard
-                    key={b.dep_id}
-                    dep={b}
-                    direction="blocked_by"
-                    onRemove={canManage ? () => void remove(b.dep_id) : undefined}
-                  />
-                ))}
+        {blockedBy.length === 0 && blocking.length === 0 ? (
+          <p className="text-xs text-muted-foreground">{t("deps.none")}</p>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {blockedBy.length > 0 ? (
+              <div>
+                <p className="mb-1.5 text-2xs font-medium uppercase tracking-wide text-muted-foreground">
+                  {t("deps.dependsOn", { count: blockedBy.length })}
+                </p>
+                <div className="flex flex-col gap-1.5">
+                  {blockedBy.map((b) => (
+                    <DependencyCard
+                      key={b.dep_id}
+                      dep={b}
+                      teamId={task.team_id}
+                      projectId={task.project_id}
+                      direction="blocked_by"
+                      onRemove={canManage ? () => void remove(b.dep_id) : undefined}
+                    />
+                  ))}
+                </div>
               </div>
-            </div>
-          ) : null}
-          {blocking.length > 0 ? (
-            <div>
-              <p className="mb-1 text-2xs uppercase tracking-wide text-muted-foreground">
-                {t("deps.blocking", { count: blocking.length })}
-              </p>
-              <div className="flex flex-col gap-1">
-                {blocking.map((b) => (
-                  <DependencyCard key={b.dep_id} dep={b} direction="blocking" />
-                ))}
+            ) : null}
+            {blocking.length > 0 ? (
+              <div>
+                <p className="mb-1.5 text-2xs font-medium uppercase tracking-wide text-muted-foreground">
+                  {t("deps.blocking", { count: blocking.length })}
+                </p>
+                <div className="flex flex-col gap-1.5">
+                  {blocking.map((b) => (
+                    <DependencyCard
+                      key={b.dep_id}
+                      dep={b}
+                      teamId={task.team_id}
+                      projectId={task.project_id}
+                      direction="blocking"
+                    />
+                  ))}
+                </div>
               </div>
-            </div>
-          ) : null}
-        </div>
-      )}
+            ) : null}
+          </div>
+        )}
+      </div>
 
       {graphOpen ? (
         <Suspense fallback={null}>

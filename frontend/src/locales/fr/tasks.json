@@ -177,11 +177,22 @@
     "rejectedWithNote": "Rejeté — « {{note}} »",
     "subtasks": {
       "aria": "Sous-tâches",
-      "title": "Sous-tâches ({{count, number}})"
+      "title": "Sous-tâches ({{count, number}})",
+      "add": "Ajouter une sous-tâche",
+      "completedOf": "{{closed, number}} sur {{total, number}} terminées",
+      "empty": "Aucune sous-tâche pour le moment.",
+      "openAria": "Ouvrir la sous-tâche {{title}}"
     },
     "description": {
+      "title": "Description",
+      "edit": "Modifier",
+      "save": "Enregistrer",
+      "cancel": "Annuler",
       "editAria": "Modifier la description",
-      "add": "Ajouter une description…"
+      "add": "Ajouter une description…",
+      "emptyHint": "Ajoutez du contexte, des critères d'acceptation ou des liens pour votre équipe.",
+      "emptyReadOnly": "Aucune description fournie.",
+      "unsavedHint": "Modifications non enregistrées"
     },
     "comments": {
       "aria": "Commentaires",
@@ -190,21 +201,75 @@
     },
     "checklist": {
       "aria": "Checklist",
-      "title": "Vérifications",
+      "title": "Checklist",
       "progressAria": "Avancement de la tâche",
       "placeholder": "Ajouter un élément de checklist…",
       "newItemAria": "Nouvel élément de checklist",
       "addAria": "Ajouter un élément de checklist",
       "toggleAria": "Basculer {{title}}",
-      "deleteAria": "Supprimer {{title}}"
+      "editAria": "Modifier {{title}}",
+      "deleteAria": "Supprimer {{title}}",
+      "empty": "Découpez cette tâche en éléments de checklist concrets.",
+      "emptyReadOnly": "Aucun élément de checklist.",
+      "completedOf": "{{done, number}} sur {{total, number}} terminés"
     },
     "attachments": {
       "aria": "Pièces jointes",
       "title": "Pièces jointes ({{count, number}})",
+      "upload": "Téléverser",
+      "uploading": "Téléversement…",
       "uploadAria": "Téléverser une pièce jointe",
+      "dropHint": "Glissez-déposez un fichier ici ou cliquez sur Téléverser",
+      "downloadAria": "Télécharger {{name}}",
       "emptyReadOnly": "Aucun fichier joint.",
-      "empty": "Déposez des fichiers via le bouton + ci-dessus.",
+      "empty": "Joignez des fichiers pour partager spécifications, captures ou documents.",
       "deleteAria": "Supprimer {{name}}"
+    },
+    "collaboration": {
+      "title": "Collaboration",
+      "tabAll": "Tout",
+      "tabComments": "Commentaires",
+      "tabActivity": "Activité",
+      "noComments": "Aucun commentaire pour le moment. Lancez la discussion ou @mentionnez un coéquipier."
+    },
+    "properties": {
+      "title": "Propriétés",
+      "peopleGroup": "Personnes",
+      "scheduleGroup": "Planification",
+      "detailsGroup": "Détails",
+      "status": "Statut",
+      "priority": "Priorité",
+      "assignee": "Assigné",
+      "reporter": "Rapporteur",
+      "createdBy": "Créé par",
+      "dueDate": "Date d'échéance",
+      "deadline": "Date butoir",
+      "labels": "Étiquettes",
+      "parentTask": "Tâche parente",
+      "template": "Modèle",
+      "completed": "Terminée",
+      "searchMembers": "Rechercher des membres…",
+      "noMembersMatch": "Aucun membre correspondant",
+      "noLabelsSelected": "Aucune",
+      "clearDate": "Effacer la date",
+      "notSet": "Non définie",
+      "overdue": "En retard"
+    },
+    "workflowBanner": {
+      "nextAction": "Prochaine étape",
+      "waitingOnAssignee": "En attente de {{name}} pour faire avancer cette tâche.",
+      "waitingOnUnassigned": "Assignez un coéquipier pour prendre en charge cette tâche.",
+      "waitingOnReporterSubmit": "Travail résolu — en attente de {{name}} pour soumettre en revue.",
+      "waitingOnReporterReview": "En revue — en attente de {{name}} pour accepter ou demander des modifications.",
+      "yourTurnAssignee": "Assignée à vous — faites avancer le statut au fil du travail.",
+      "yourTurnSubmit": "Travail marqué résolu — soumettez-le pour revue d'acceptation.",
+      "yourTurnReview": "Prête pour votre revue — acceptez pour fermer ou rejetez avec un motif.",
+      "closedBanner": "Terminée et verrouillée. Les tâches fermées sont conservées en lecture seule."
+    },
+    "preview": {
+      "openWorkspace": "Pleine page",
+      "closeAria": "Fermer l'aperçu",
+      "quickPreviewLabel": "Aperçu rapide"
     },
     "deleteReplies": {
       "title_one": "Supprimer ce commentaire et sa {{count, number}} réponse ?",
@@ -266,6 +331,12 @@
       "duplicated": "Tâche dupliquée",
       "duplicateFailed": "Impossible de dupliquer la tâche",
       "backAria": "Retour au projet",
+      "backToProject": "Retour à {{project}}",
+      "copyLinkBtn": "Copier le lien",
+      "propertiesToggle": "Propriétés",
+      "parentTaskLink": "Tâche parente",
+      "cancelTitleAria": "Annuler le renommage",
+      "titleEmptyError": "Le titre ne peut pas être vide.",
       "breadcrumbAria": "Fil d'Ariane",
       "team": "Équipe",
       "titleAria": "Titre de la tâche",

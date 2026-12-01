@@ -1,4 +1,5 @@
 import { memo, useMemo, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   DndContext,
@@ -22,6 +23,7 @@ import { Badge, Skeleton } from "@/components/ui/badge";
 import { Avatar } from "@/components/ui/avatar";
 import { PriorityBadge } from "./TaskBadges";
 import { LabelChip } from "./LabelChip";
+import { taskUrl } from "@/components/task-detail/task-utils";
 import { cn, PRIORITIES, priorityKey, statusKey, TASK_STATUSES, type TaskStatus } from "@/lib/utils";
 
 function statusToClass(status: string): string {
@@ -52,6 +54,8 @@ const TaskCard = memo(function TaskCard({
   overlay?: boolean;
 }) {
   const { t } = useTranslation("tasks");
+  const navigate = useNavigate();
+  const location = useLocation();
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: task.id,
     data: { task },
@@ -81,6 +85,12 @@ const TaskCard = memo(function TaskCard({
         if (e.key === "Enter") onOpen?.(task);
       }}
       onClick={() => onOpen?.(task)}
+      onDoubleClick={() => {
+        if (overlay) return;
+        navigate(taskUrl(task), {
+          state: { from: `${location.pathname}${location.search}` },
+        });
+      }}
       className={cn(
         "cursor-grab rounded-sg border bg-card p-3 shadow-sm transition-[box-shadow,transform] duration-150 ease-out hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         overlay && "scale-[1.02] shadow-lg",

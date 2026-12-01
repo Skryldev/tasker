@@ -76,6 +76,7 @@ export function CommentThread({
     <article className="border-b py-3 first:pt-0 last:border-0 group" data-testid={`comment-${parent.id}`}>
       <CommentRow
         comment={parent}
+        teamId={task.team_id}
         parent
         hoverTitle={hoverTitle}
         onEdit={onEdit}
@@ -96,6 +97,7 @@ export function CommentThread({
             <li key={reply.id} className="py-2 first:pt-1" data-testid={`reply-${reply.id}`}>
               <CommentRow
                 comment={reply}
+                teamId={task.team_id}
                 parent={false}
                 hoverTitle={hoverTitle}
                 onEdit={onEdit}
@@ -179,6 +181,7 @@ export function CommentThread({
 
 function CommentRow({
   comment,
+  teamId,
   parent,
   hoverTitle,
   onEdit,
@@ -190,6 +193,7 @@ function CommentRow({
   onReplyClick,
 }: {
   comment: Comment;
+  teamId: string;
   parent: boolean;
   hoverTitle: (id: string | undefined, name: string) => string | undefined;
   onEdit: (commentId: string, body: string) => Promise<unknown>;
@@ -277,7 +281,7 @@ function CommentRow({
           </div>
         </div>
       ) : (
-        <CommentBody body={comment.body} teamId={comment.task_id} />
+        <CommentBody body={comment.body} teamId={teamId} />
       )}
     </>
   );

@@ -637,13 +637,17 @@ function TaskDetailLoader({
     queryFn: () => api.getTask(taskId),
   });
   const navigate = useNavigate();
+  const location = useLocation();
+  const originState = { from: `${location.pathname}${location.search}` };
   const openFullPage = () => {
     const task = query.data;
     if (!task) return;
     // The full page mounts as its own route; the quick view hides (Bug 3)
     // and history-back restores it.
     onOpenFullPage?.();
-    navigate(`/teams/${task.team_id}/projects/${task.project_id}/tasks/${task.id}`);
+    navigate(`/teams/${task.team_id}/projects/${task.project_id}/tasks/${task.id}`, {
+      state: originState,
+    });
   };
   // The ⌘⇧O shortcut handler lives for as long as a task is in the quick
   // view — registered on mount/data, cleared on unmount (previously it was
@@ -653,12 +657,14 @@ function TaskDetailLoader({
   useEffect(() => {
     if (!openTask) return undefined;
     setOpenFullPageHandler(() =>
-      navigate(`/teams/${openTask.team_id}/projects/${openTask.project_id}/tasks/${openTask.id}`),
+      navigate(`/teams/${openTask.team_id}/projects/${openTask.project_id}/tasks/${openTask.id}`, {
+        state: { from: `${location.pathname}${location.search}` },
+      }),
     );
     return () => {
       setOpenFullPageHandler(null);
     };
-  }, [openTask, navigate]);
+  }, [openTask, navigate, location.pathname, location.search]);
   return (
     <TaskDetailPanel
       task={query.data}

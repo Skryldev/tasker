@@ -1,10 +1,12 @@
 import { Fragment, useMemo, useState, type ReactNode } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, Flag, ListChecks } from "lucide-react";
+import { ChevronDown, Flag, ListChecks, Maximize2 } from "lucide-react";
 import type { Task } from "@/api/client";
 import { useUserInfo } from "@/api/hooks";
 import { Avatar } from "@/components/ui/avatar";
 import { Checkbox } from "@/components/ui/checkbox";
+import { taskUrl } from "@/components/task-detail/task-utils";
 import { PriorityBadge, StatusBadge } from "./TaskBadges";
 import { LabelChip } from "./LabelChip";
 import { cn, statusKey, TASK_STATUSES, type TaskStatus } from "@/lib/utils";
@@ -122,6 +124,8 @@ export function TaskTable({
   onReorder?: (task: Task, beforeTaskId?: string) => void;
 }) {
   const { t } = useTranslation("tasks");
+  const location = useLocation();
+  const originFrom = `${location.pathname}${location.search}`;
   // One batched identity request powers every hover card in the table.
   const assigneeIds = useMemo(
     () => [...new Set(tasks.map((t) => t.assignee?.id).filter((id): id is string => Boolean(id)))],
@@ -214,7 +218,7 @@ export function TaskTable({
           }
         }}
         className={cn(
-          "h-9 cursor-pointer border-b transition-colors duration-100 last:border-0 hover:bg-accent/60 focus-visible:bg-accent focus-visible:outline-none",
+          "group h-9 cursor-pointer border-b transition-colors duration-100 last:border-0 hover:bg-accent/60 focus-visible:bg-accent focus-visible:outline-none",
           selected &&
             "border-s-2 border-s-primary bg-primary/5 hover:bg-primary/5 focus-visible:bg-primary/5",
         )}
@@ -226,7 +230,7 @@ export function TaskTable({
         </td>
         <td className="max-w-[24rem] px-3">
           <span className="flex items-center gap-2">
-            <span className="min-w-0">
+            <span className="min-w-0 flex-1">
               <span className="block truncate font-medium leading-tight">
                 <bdi>{task.title}</bdi>
               </span>
@@ -259,6 +263,17 @@ export function TaskTable({
                 className="hidden md:inline-flex max-w-[6rem]"
               />
             ))}
+            <Link
+              to={taskUrl(task)}
+              state={{ from: originFrom }}
+              onClick={(e) => e.stopPropagation()}
+              aria-label={t("detail.aria.openFullPage")}
+              title={t("detail.aria.openFullPage")}
+              data-testid={`row-open-full-${task.id}`}
+              className="ms-auto shrink-0 rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-accent hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100"
+            >
+              <Maximize2 className="h-3.5 w-3.5" aria-hidden />
+            </Link>
           </span>
         </td>
         <td className="px-3">

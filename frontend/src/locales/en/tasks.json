@@ -177,11 +177,22 @@
     "rejectedWithNote": "Rejected — \"{{note}}\"",
     "subtasks": {
       "aria": "Subtasks",
-      "title": "Subtasks ({{count, number}})"
+      "title": "Subtasks ({{count, number}})",
+      "add": "Add subtask",
+      "completedOf": "{{closed, number}} of {{total, number}} completed",
+      "empty": "No subtasks yet.",
+      "openAria": "Open subtask {{title}}"
     },
     "description": {
+      "title": "Description",
+      "edit": "Edit",
+      "save": "Save",
+      "cancel": "Cancel",
       "editAria": "Edit description",
-      "add": "Add a description…"
+      "add": "Add a description…",
+      "emptyHint": "Add context, acceptance criteria, or links for your team.",
+      "emptyReadOnly": "No description provided.",
+      "unsavedHint": "Unsaved changes"
     },
     "comments": {
       "aria": "Comments",
@@ -190,21 +201,75 @@
     },
     "checklist": {
       "aria": "Checklist",
-      "title": "Check",
+      "title": "Checklist",
       "progressAria": "Task progress",
       "placeholder": "Add checklist item…",
       "newItemAria": "New checklist item",
       "addAria": "Add checklist item",
       "toggleAria": "Toggle {{title}}",
-      "deleteAria": "Delete {{title}}"
+      "editAria": "Edit {{title}}",
+      "deleteAria": "Delete {{title}}",
+      "empty": "Break this task into actionable checklist items.",
+      "emptyReadOnly": "No checklist items.",
+      "completedOf": "{{done, number}} of {{total, number}} done"
     },
     "attachments": {
       "aria": "Attachments",
       "title": "Attachments ({{count, number}})",
+      "upload": "Upload file",
+      "uploading": "Uploading…",
       "uploadAria": "Upload attachment",
+      "dropHint": "Drag & drop a file here or click Upload",
+      "downloadAria": "Download {{name}}",
       "emptyReadOnly": "No files were attached.",
-      "empty": "Drop in files via the + button above.",
+      "empty": "Attach files to share specs, screenshots, or documents.",
       "deleteAria": "Delete {{name}}"
+    },
+    "collaboration": {
+      "title": "Collaboration",
+      "tabAll": "All",
+      "tabComments": "Comments",
+      "tabActivity": "Activity",
+      "noComments": "No comments yet. Start the discussion or @mention a teammate."
+    },
+    "properties": {
+      "title": "Properties",
+      "peopleGroup": "People",
+      "scheduleGroup": "Schedule",
+      "detailsGroup": "Details",
+      "status": "Status",
+      "priority": "Priority",
+      "assignee": "Assignee",
+      "reporter": "Reporter",
+      "createdBy": "Created by",
+      "dueDate": "Due date",
+      "deadline": "Deadline",
+      "labels": "Labels",
+      "parentTask": "Parent task",
+      "template": "Template",
+      "completed": "Completed",
+      "searchMembers": "Search members…",
+      "noMembersMatch": "No matching members",
+      "noLabelsSelected": "None",
+      "clearDate": "Clear date",
+      "notSet": "Not set",
+      "overdue": "Overdue"
+    },
+    "workflowBanner": {
+      "nextAction": "Next action",
+      "waitingOnAssignee": "Waiting on {{name}} to move this task forward.",
+      "waitingOnUnassigned": "Assign a teammate to pick up and execute this task.",
+      "waitingOnReporterSubmit": "Work is resolved — waiting on {{name}} to submit for review.",
+      "waitingOnReporterReview": "In review — waiting on {{name}} to accept or request changes.",
+      "yourTurnAssignee": "Assigned to you — advance the workflow as work progresses.",
+      "yourTurnSubmit": "Work is marked resolved — submit it for acceptance review.",
+      "yourTurnReview": "Ready for your review — accept to close or reject with feedback.",
+      "closedBanner": "Completed and locked. Closed tasks are preserved as read-only history."
+    },
+    "preview": {
+      "openWorkspace": "Open full view",
+      "closeAria": "Close preview",
+      "quickPreviewLabel": "Quick preview"
     },
     "deleteReplies": {
       "title_one": "Delete this comment and its {{count, number}} reply?",
@@ -265,6 +330,12 @@
       "duplicated": "Task duplicated",
       "duplicateFailed": "Could not duplicate task",
       "backAria": "Back to the project",
+      "backToProject": "Back to {{project}}",
+      "copyLinkBtn": "Copy link",
+      "propertiesToggle": "Properties",
+      "parentTaskLink": "Parent task",
+      "cancelTitleAria": "Cancel rename",
+      "titleEmptyError": "Title cannot be empty.",
       "breadcrumbAria": "Breadcrumb",
       "team": "Team",
       "titleAria": "Task title",
